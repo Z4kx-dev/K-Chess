@@ -30,19 +30,6 @@ describe('configuração UCI', () => {
     })
   })
 
-  it('converte o teto de precisão em limites efetivos de Skill Level e Elo', async () => {
-    const engine = new UciEngine()
-    const worker = FakeWorker.instances[0]
-    const startup = engine.initialize()
-    worker.emit({ type: 'engine-ready' })
-    await startup
-    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 54 })
-    expect(worker.messages).toContain('setoption name Skill Level value 11')
-    expect(worker.messages).toContain('setoption name UCI_LimitStrength value true')
-    expect(worker.messages).toContain('setoption name UCI_Elo value 2330')
-    engine.dispose()
-  })
-
   it('converte centipawns para peões e mantém a avaliação do ponto de vista das brancas', () => {
     const white = parseInfoLine('info depth 12 score cp 34 nodes 1200 nps 50000 time 24 pv e2e4 e7e5', 'w')
     const black = parseInfoLine('info depth 12 score cp 34 nodes 1200 nps 50000 time 24 pv e7e5', 'b')
@@ -72,6 +59,19 @@ describe('ciclo de vida do Worker UCI', () => {
     vi.stubGlobal('Worker', FakeWorker)
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('converte o teto de precisão em limites efetivos de Skill Level e Elo', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 54 })
+    expect(worker.messages).toContain('setoption name Skill Level value 11')
+    expect(worker.messages).toContain('setoption name UCI_LimitStrength value true')
+    expect(worker.messages).toContain('setoption name UCI_Elo value 2330')
+    engine.dispose()
+  })
 
   it('aguarda o WASM, negocia UCI, aplica Threads e encerra o Worker', async () => {
     const engine = new UciEngine()
