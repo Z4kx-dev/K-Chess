@@ -27,6 +27,17 @@ describe('visualizador Live', () => {
     expect(screen.getByText(/Player incorporado/)).toBeTruthy()
   })
 
+  it('recarrega a mesma transmissão quando o visitante pede atualização', () => {
+    render(<LiveViewer />)
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar transmissão' }))
+    const initial = screen.getByTitle('Lichess TV, transmissão pública de xadrez')
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar transmissão' }))
+    const refreshed = screen.getByTitle('Lichess TV, transmissão pública de xadrez')
+    expect(refreshed).not.toBe(initial)
+    expect(refreshed.getAttribute('src')).toBe(initial.getAttribute('src'))
+    expect(screen.getByText('Carregando player...')).toBeTruthy()
+  })
+
   it('recarrega o player quando o canal muda depois da incorporação', () => {
     render(<LiveViewer />)
     fireEvent.click(screen.getByRole('button', { name: 'Carregar transmissão' }))
