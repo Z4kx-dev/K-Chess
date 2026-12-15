@@ -10,6 +10,7 @@ type InfoLine = Extract<EngineLine, { type: 'info' }>
 type AnalysisPosition = { fen: string; san: string; color: 'w' | 'b'; ply: number }
 
 export function buildAnalysisPositions(pgn: string, currentFen: string): AnalysisPosition[] {
+  if (pgn.length > 100_000) throw new Error('O PGN excede o limite de 100 KB.')
   const game = new Chess()
   if (pgn.trim()) game.loadPgn(pgn, { strict: false })
   const moves = game.history({ verbose: true })
