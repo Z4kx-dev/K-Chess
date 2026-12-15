@@ -30,6 +30,14 @@ jobs:
           repository: lichess-org/stockfish-web
           ref: fd63ef45525e9f0af3d96a96a962127ca279439b
           path: .engine-builder
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .engine-builder/fishes/sf_dev
+            .engine-builder/sf_dev.js
+            .engine-builder/sf_dev.wasm
+            public/engines
+          key: stockfish-dev-84eda064-tool-fd63ef4-emsdk7-${{ hashFiles('licenses/stockfish-web-sf_dev.patch') }}
       - name: Build pinned Stockfish development WASM
         shell: bash
         run: |
@@ -54,7 +62,9 @@ jobs:
           cp .engine-builder/patches/sf_dev.patch public/engines/stockfish-web-sf_dev.patch
           NNUE="$(grep -Eo 'nn-[0-9a-f]+\.nnue' .engine-builder/fishes/sf_dev/src/evaluate.h | head -n 1)"
           test -n "$NNUE"
-          curl --fail --location "https://tests.stockfishchess.org/api/nn/$NNUE" --output "public/engines/$NNUE"
+          if [ ! -f "public/engines/$NNUE" ]; then
+            curl --fail --location "https://tests.stockfishchess.org/api/nn/$NNUE" --output "public/engines/$NNUE"
+          fi
           EXPECTED="$(printf '%s' "$NNUE" | sed -E 's/^nn-([0-9a-f]{12})\.nnue$/\1/')"
           ACTUAL="$(sha256sum "public/engines/$NNUE" | cut -c1-${#EXPECTED})"
           test "$ACTUAL" = "$EXPECTED"
