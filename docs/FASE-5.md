@@ -20,7 +20,7 @@
 
 ### Histórico e estatísticas
 - Registro automático de partidas encerradas, sem duplicar o mesmo PGN.
-- Data, resultado, PGN e contagem estimada de lances.
+- Data, resultado, PGN e contagem exata de meios-lances, calculada a partir do PGN quando ele é válido.
 - Resumo de partidas registradas, partidas decisivas e empates.
 - Histórico recente e backup exportável.
 
@@ -29,28 +29,28 @@
 - Importação de backup é validada antes de persistir.
 - Aviso explícito de que perfil e dados são locais, sem autenticação ou sincronização.
 - Layout responsivo para a área de conta.
-- Testes unitários do fallback de persistência e validação de backup.
+- Testes unitários do fallback de persistência e validação de backup.\n- Testes de componente para edição de perfil, registro de partidas, contagem de meios-lances e prevenção de duplicação dentro da mesma sessão.
 
 ## Limitações que impedem declarar 20/20 PE
 
-O deploy atual é uma SPA estática no GitHub Pages. Não existe API própria nem serviço de identidade configurado. Portanto, não é tecnicamente correto simular login seguro, recuperação de senha ou sincronização entre dispositivos usando apenas localStorage/IndexedDB.
+O deploy publicado continua sendo uma SPA estática no GitHub Pages. Existe um Web Service Render chamado `K-Chess`, mas ele ainda não concluiu um deploy funcional: o comando de build atual chama `prepare:engine`, que exige os binários Stockfish 20dev e NNUE gerados pelo workflow GitHub Actions. O processo de build dessa engine não foi reproduzido no serviço Render.\n\nTambém existe um PostgreSQL gratuito de preparação (`k-chess-db`), disponível até 14/01/2027. Ele é temporário e não atende ao requisito de persistência definitiva. Não há API de autenticação em produção nem provedor de e-mail configurado. Por isso, não é correto simular login seguro, recuperação de senha ou sincronização entre dispositivos usando apenas localStorage/IndexedDB.
 
 Permanecem pendentes:
 - **F5.01 Cadastro/login real:** exige provedor de identidade e configuração de domínio/redirects.
-- **F5.03 Banco definitivo remoto:** IndexedDB é persistência local, não banco multiusuário remoto.
+- **F5.03 Banco definitivo remoto:** o banco Render existente é gratuito e temporário, com expiração em 14/01/2027; não é a persistência definitiva.
 - **F5.06 Integrações de contas externas:** exige fluxos OAuth autorizados e política de tokens.
 - **F5.07 Sincronização entre dispositivos:** depende de backend autenticado e resolução de conflitos.
 - **F5.04/F5.05:** métricas atuais cobrem as partidas encerradas registradas nesta versão; não incluem análise longitudinal completa, classificação por cor, rating competitivo próprio ou sincronização.
-- **F5.10:** lockfile npm, auditoria integral de licenças/dependências e CI/deploy desta branch ainda precisam ser validados.
+- **F5.10:** lockfile npm, auditoria integral de licenças/dependências e CI/deploy desta branch ainda precisam ser validados. O serviço Render permanece sem deploy saudável.
 
 ## Critérios para fechar a fase
 
-1. Configurar serviço de identidade e backend compatível com a hospedagem estática.
+1. Configurar backend e serviço de identidade com sessão compatível com a hospedagem estática e política de origem/cookies definida.
 2. Definir política de retenção, exclusão, exportação e consentimento.
 3. Implementar migração segura dos dados locais para a conta autenticada.
 4. Testar sincronização multi-dispositivo, concorrência e falhas offline.
 5. Versionar package-lock.json e exigir npm ci no CI.
 6. Executar regressão completa, smoke real do Stockfish e deploy.
-7. Registrar aceite individual de todos os pacotes até totalizar exatamente 20/20 PE.
+7. Configurar e validar envio transacional de e-mail para recuperação de senha.\n8. Registrar aceite individual de todos os pacotes até totalizar exatamente 20/20 PE.
 
 **Conclusão honesta:** esta branch entrega a base local de perfil, histórico, estatísticas e backup. Ela não declara cadastro/login remoto nem sincronização como concluídos, pois isso exigiria infraestrutura e credenciais que não existem no repositório atual.
