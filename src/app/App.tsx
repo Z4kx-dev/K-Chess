@@ -56,7 +56,7 @@ export default function App() {
   const last=history.at(-1)
   const lastSquares=last? [last.from,last.to]:[]
   return <div className="app-shell">
-    <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">K</span><span>K-CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
+    <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">K</span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
     <main className="workspace">
       <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> NÚCLEO DE XADREZ · FASE 1</div></section>
       <section className="play-layout">
