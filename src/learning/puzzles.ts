@@ -1,4 +1,4 @@
-import { Chess, type Square } from 'chess.js'
+import { Chess, type PieceSymbol, type Square } from 'chess.js'
 
 export type Puzzle = {
   id: string
@@ -26,7 +26,7 @@ function validatePuzzle(puzzle: Puzzle): Puzzle {
     const to = expected.slice(2,4) as Square
     const piece = game.get(from)
     const promotes = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))
-    const move = game.move({ from, to, ...(promotes ? { promotion: expected.slice(4,5) || 'q' } : {}) })
+    const move = game.move({ from, to, ...(promotes ? { promotion: (expected.slice(4,5) || 'q') as PieceSymbol } : {}) })
     if (!move || uci(move) !== expected) throw new Error('A solução contém um lance ilegal.')
   }
   return puzzle
