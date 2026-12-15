@@ -23,6 +23,7 @@ function evaluatePosition(engine: UciEngine, fen: string, depth: number, onInfo:
 export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [pgn, setPgn] = useState(currentPgn)
   const [depth, setDepth] = useState(9)
+  const [multiPv, setMultiPv] = useState(3)
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState(0)
   const [points, setPoints] = useState<Point[]>([])
@@ -51,13 +52,14 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
       engine = new UciEngine(); engineRef.current = engine
       await engine.initialize()
       if (cancelRef.current) return
-      await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1 })
+      await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv, threads: 1 })
       const next: Point[] = []
       let previous: number | null = null
       for (let index = 0; index < positions.length; index++) {
         if (cancelRef.current) return
         const position = positions[index]
-        const result = await evaluatePosition(engine, position.fen, depth, setCurrentLines)
+        setCurrentLines([])
+        const result = await evaluatePosition(engine, position.fen, depth, line => setCurrentLines(previous => [...previous.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv)))
         if (cancelRef.current) return
         const score = result?.score ?? (result?.mate !== null && result?.mate !== undefined ? (result.mate > 0 ? 100 : -100) : null)
         const grade = index === 0 ? { grade: 'Sem avaliação' as MoveGrade, loss: null } : classifyMove(previous, score, position.color)
@@ -86,8 +88,8 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> ANÁLISE · FASE 3</span><h2 id="analysis-title">Revisão de partida e posição</h2></div><span className="analysis-count">{points.length ? `${points.length - 1} lances` : 'STOCKFISH'}</span></div>
     <p className="analysis-description">Cole um PGN para avaliar cada posição ou deixe o campo vazio para analisar a posição atual. A avaliação é exibida do ponto de vista das brancas; valores positivos favorecem as brancas.</p>
     <label className="analysis-input-label">Partida PGN <textarea value={pgn} onChange={event => setPgn(event.target.value)} placeholder="Cole aqui uma partida PGN. Vazio = analisar a posição atual." disabled={running}/></label>
-    <div className="analysis-controls"><label>Profundidade <b>{depth}</b><input type="range" min="6" max="14" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={running}/></label>{!running ? <button className="gold-button" onClick={runAnalysis}><Search size={15}/> Analisar com Stockfish</button> : <button className="engine-stop" onClick={stop}><Square size={13}/> Cancelar análise</button>}</div>
-    {running && <div className="analysis-progress"><div><span>Calculando posições</span><b>{progress}%</b></div><div className="analysis-progress-track"><span style={{ width: `${progress}%` }}/></div>{current && <small>Última avaliação: {scoreLabel(current.score, current.mate)} · profundidade {current.depth}</small>}</div>}
+    <div className="analysis-controls"><label>Profundidade <b>{depth}</b><input type="range" min="6" max="14" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={running}/></label><label>Linhas MultiPV<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))} disabled={running}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value} linha(s)</option>)}</select></label>{!running ? <button className="gold-button" onClick={runAnalysis}><Search size={15}/> Analisar com Stockfish</button> : <button className="engine-stop" onClick={stop}><Square size={13}/> Cancelar análise</button>}</div>
+    {running && <div className="analysis-progress"><div><span>Calculando posições</span><b>{progress}%</b></div><div className="analysis-progress-track"><span style={{ width: `${progress}%` }}/></div>{current && <small>Última avaliação: {scoreLabel(current.score, current.mate)} · profundidade {current.depth}</small>}{currentLines.length>0 && <div className="analysis-pv-lines">{currentLines.map(line=><span key={line.multipv}>PV {line.multipv}: <b>{scoreLabel(line.score,line.mate)}</b> · {line.pv.slice(0,7).join(' ')}</span>)}</div>}</div>}
     {error && <div className="engine-error" role="alert">{error}</div>}
     {summary && <p className="analysis-summary">{summary}</p>}
     {points.length > 0 && <>
