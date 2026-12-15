@@ -9,7 +9,7 @@ describe('interface principal', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('gridcell', { name: 'e2 peça branca' }))
     fireEvent.click(screen.getByRole('gridcell', { name: 'e4 vazia' }))
-    expect(screen.getByText('e4')).toBeTruthy()
+    expect(document.querySelector('.move-list')?.textContent).toContain('e4')
     expect(screen.getByText('1 lance realizados')).toBeTruthy()
     expect(document.querySelector('.piece-arrival')).toBeTruthy()
   })
