@@ -4,8 +4,9 @@ import { BookOpen, BookmarkPlus, Check, ChevronRight, Clock3, GraduationCap, Lib
 import { OPENINGS, LESSONS } from './data'
 import { fetchPuzzle, getOfflinePuzzle, type Puzzle } from './puzzles'
 import { loadLearningProgress, saveLearningProgress, type LearningProgress } from './storage'
+import StudyExplorer from './StudyExplorer'
 
-type Section = 'openings' | 'repertoire' | 'puzzles' | 'academy'
+type Section = 'openings' | 'studies' | 'repertoire' | 'puzzles' | 'academy'
 const FILES = 'abcdefgh'
 
 function PuzzleBoard({ game, disabled, onMove }: { game: Chess; disabled: boolean; onMove: (from: Square, to: Square) => void }) {
@@ -163,6 +164,7 @@ export default function LearningHub() {
 
   const nav: { id: Section; label: string; icon: typeof BookOpen }[] = [
     { id:'openings', label:'Aberturas', icon:BookOpen },
+    { id:'studies', label:'Estudos', icon:BookOpen },
     { id:'repertoire', label:'Repertório', icon:BookmarkPlus },
     { id:'puzzles', label:'Puzzles', icon:Target },
     { id:'academy', label:'Academia', icon:GraduationCap },
@@ -191,6 +193,8 @@ export default function LearningHub() {
         <article className="opening-detail"><div className="opening-detail-head"><div><span className="opening-eco large">{selectedOpening.eco}</span><h3>{selectedOpening.name}</h3></div><span className="learning-tag">{selectedOpening.family}</span></div><p>{selectedOpening.description}</p><div className="opening-moves"><span>LINHA PRINCIPAL · SAN</span><p>{selectedOpening.moves.map((move,index)=><b key={index}>{index%2===0&&<i>{Math.floor(index/2)+1}.</i>} {move} </b>)}</p><small>FEN após a sequência: {openingPreview.fen}</small></div><div className="opening-ideas"><b>Ideias estratégicas</b>{selectedOpening.ideas.map(idea=><p key={idea}>• {idea}</p>)}</div><div className="opening-ideas"><b>Variantes para explorar</b><div className="opening-variation-list">{selectedOpening.variations.map(variation=><span key={variation}>{variation}</span>)}</div></div><div className="repertoire-add"><label>Adicionar ao repertório como<select value={repertoireColor} onChange={event=>setRepertoireColor(event.target.value as 'white'|'black')}><option value="white">Brancas</option><option value="black">Pretas</option></select></label><textarea value={repertoireNote} onChange={event=>setRepertoireNote(event.target.value)} placeholder="Anotações pessoais (opcional)"/><button className="gold-button" onClick={addToRepertoire} disabled={progress.repertoire.some(entry=>entry.openingId===selectedOpening.id&&entry.color===repertoireColor)}><BookmarkPlus size={15}/> Adicionar linha</button></div></article>
       </div>
     </div>}
+
+    {section==='studies' && <StudyExplorer />}
 
     {section==='repertoire' && <div className="learning-content"><div className="learning-section-title"><div><span>SEU ESTUDO</span><h3>Repertório pessoal</h3></div><small>Salvo neste dispositivo</small></div><p className="learning-intro">Organize as aberturas que deseja estudar com cada cor. Suas anotações ficam no navegador e não exigem conta.</p>{progress.repertoire.length? <div className="repertoire-list">{progress.repertoire.map(entry=>{const opening=OPENINGS.find(item=>item.id===entry.openingId);if(!opening)return null;return <article key={entry.openingId+entry.color}><div className="repertoire-card-head"><div><span className="opening-eco">{opening.eco}</span><b>{opening.name}</b><small>{entry.color==='white'?'Repertório de brancas':'Repertório de pretas'}</small></div><button aria-label="Remover do repertório" onClick={()=>removeRepertoire(entry.openingId,entry.color)}><Trash2 size={15}/></button></div><p>{opening.moves.join(' ')}</p><textarea value={entry.notes} onChange={event=>updateRepertoire(entry.openingId,entry.color,event.target.value)} placeholder="Suas ideias, planos e variantes..."/></article>})}</div>:<div className="learning-empty large"><BookmarkPlus size={24}/><b>Seu repertório ainda está vazio.</b><span>Abra a Enciclopédia, escolha uma abertura e adicione-a com as brancas ou pretas.</span><button onClick={()=>setSection('openings')}>Explorar aberturas</button></div>}</div>}
 
