@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. O repositório contém o núcleo Standard, Stockfish 20dev WASM, Engine Lab, análise, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Progresso formal aceito: 80% do projeto.** Fases 1, 2, 3 e 4: 20/20 PE cada. Fase 5: 0/20 PE, ainda não iniciada. A distribuição global permanece em cinco blocos rigorosamente iguais de 20 PE.
+**Progresso formal aceito: 80% do projeto.** Fases 1, 2, 3 e 4: 20/20 PE cada. Fase 5: base local implementada nesta branch; aceite integral pendente. A distribuição global permanece em cinco blocos rigorosamente iguais de 20 PE.
 
 **Site publicado:** https://z4kx-dev.github.io/K-Chess/
 
@@ -27,7 +27,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - Integração de partidas públicas Chess.com/Lichess com inspeção de PGN; visualizador Lichess TV e Engine Live com histórico de posições.
 - Enciclopédia com 22 aberturas e ECO, árvore interativa com detecção de transposições, 13 linhas de estudo, repertório local, oito categorias táticas filtráveis, puzzles e Puzzle Rush.
 - Academia com oito aulas, questionários, explicações e progresso por competência.
-- Smoke test automatizado da engine UCI/NNUE.
+- Centro de Conta local com perfil, histórico de partidas, estatísticas básicas, backup e restauração validados.\n- Smoke test automatizado da engine UCI/NNUE.
 
 ## Documentação
 
@@ -36,7 +36,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - [Fase 1](docs/FASE-1.md)
 - [Fase 2](docs/FASE-2.md)
 - [Fase 3](docs/FASE-3.md)
-- [Fase 4](docs/FASE-4.md)
+- [Fase 4](docs/FASE-4.md)\n- [Fase 5](docs/FASE-5.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Contratos entre módulos](docs/CONTRATOS.md)
 - [Estratégia de testes](docs/TEST-STRATEGY.md)
@@ -70,7 +70,7 @@ npm run preview
 
 ## Dados
 
-Preferências, repertório e progresso de aprendizagem usam armazenamento local no navegador. A partida atual permanece em memória nesta etapa; PGN/FEN podem ser exportados. IndexedDB está definido para coleções maiores futuras, não deve ser confundido com persistência já entregue.
+Preferências, repertório e progresso de aprendizagem usam armazenamento local no navegador. A partida em andamento permanece em memória; partidas encerradas podem ser registradas no histórico local da área Conta. Perfil, histórico e progresso usam armazenamento do navegador e backup JSON. Não há autenticação remota nem sincronização multi-dispositivo nesta versão.
 
 ## Licenças
 
