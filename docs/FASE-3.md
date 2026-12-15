@@ -125,4 +125,6 @@ Testes automatizados adicionados/expandidos para:
 - O feed Engine Live desta fase utiliza Lichess TV. Não há feed público equivalente do Chess.com implementado.
 - Ratings e avaliações exibidos são dados do provedor ou cálculos locais, não certificações oficiais do K-Chess.
 - A qualidade e latência da Engine Live dependem do dispositivo, do navegador e do feed externo.
-\n\n**Commit validado:** `02bbeeffa15b78d54804a884acf902dc584193da`. A mesma execução validou a integração final da Fase 3 com a Fase 4.
+
+
+**Commit validado:** `02bbeeffa15b78d54804a884acf902dc584193da`. A mesma execução validou a integração final da Fase 3 com a Fase 4.
