@@ -59,7 +59,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
         const position = positions[index]
         const result = await evaluatePosition(engine, position.fen, depth, setCurrentLines)
         if (cancelRef.current) return
-        const score = result?.score ?? null
+        const score = result?.score ?? (result?.mate !== null && result?.mate !== undefined ? (result.mate > 0 ? 100 : -100) : null)
         const grade = index === 0 ? { grade: 'Sem avaliação' as MoveGrade, loss: null } : classifyMove(previous, score, position.color)
         next.push({ ...position, score, mate: result?.mate ?? null, grade: grade.grade, loss: grade.loss })
         previous = score
