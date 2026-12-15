@@ -5,91 +5,90 @@
 1. Local-first: recursos essenciais funcionam sem conta ou backend.
 2. Static-hosting compatible: deploy composto por HTML, CSS, JS, WASM e assets.
 3. Separação de responsabilidades: interface, domínio de xadrez, engine, persistência e provedores externos isolados.
-4. Progressive enhancement: indisponibilidade de Live ou engine não derruba o restante da aplicação.
+4. Progressive enhancement: indisponibilidade de Live ou engine não derruba o restante.
 5. Testabilidade: lógica de domínio sem dependência de componentes visuais.
 6. Segurança por padrão: nenhum segredo no cliente e dados importados tratados como entrada não confiável.
 
-## 2. Visão em camadas
+## 2. Stack e decisão arquitetural
+
+Stack em uso: Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Stockfish WASM, Vitest, Testing Library, ESLint e GitHub Actions.
+
+O produto usa GitHub Pages e gera uma SPA estática. A manutenção de Vite, em vez do Next.js citado no requisito inicial, foi registrada como exceção deliberada na [ADR 0002](decisoes/0002-stack-frontend.md). Não há servidor Next.js nem runtime Node em produção. Next.js também permite exportação estática, mas recursos server-only não estariam disponíveis no Pages.
+
+## 3. Visão em camadas
 
 ```text
-React UI / Routes
-      |
-Feature modules (Play, Analysis, Live, Openings, ...)
-      |
-Application services
-      |--------------------|---------------------|
-Chess domain          Engine adapter        External providers
-(chess.js)             (UCI Worker)          (Lichess / validated)
-      |
-Repositories / storage adapters
-      |
-IndexedDB + localStorage
+React UI
+  |
+Feature modules (Play, Analysis, Live, Openings, Puzzles, Academy)
+  |
+Application services / typed contracts
+  |---------------------|----------------------|
+Chess domain          Engine adapter         External providers
+(chess.js)             (UCI Worker)           (Lichess / validated)
+  |
+Repository interfaces
+  |----------------------------|
+localStorage                IndexedDB
+(preferences, small data)   (larger collections, staged)
 ```
 
 ### UI
+Renderização, acessibilidade, navegação, interação e feedback. Não implementa regras de xadrez nem protocolo UCI.
 
-Responsável por renderização, acessibilidade, navegação, interação e feedback. Não deve implementar regras de xadrez nem protocolo UCI diretamente.
-
-### Domínio de xadrez
-
-Encapsula chess.js, tipos de posição, histórico, SAN, FEN, PGN e validações. A camada visual consome contratos estáveis.
+### Domínio
+Encapsula chess.js, posição, histórico, SAN, FEN, PGN e validações. A interface consome contratos estáveis.
 
 ### Engine adapter
-
-Gerencia Worker, inicialização UCI, opções, fila de comandos, cancelamento e parsing de respostas. O restante do app não deve conhecer detalhes de mensagens brutas da engine.
+Gerencia Worker, handshake UCI, opções, fila, cancelamento e parsing. O restante do app não conhece mensagens brutas.
 
 ### Serviços externos
-
-Cada provedor possui adaptador próprio, normalização de dados, política de cache, rate limit e tratamento de falhas. Nunca enviar lances ou comandos de jogo a provedores Live.
+Cada provedor possui adaptador, normalização, cache, rate limit e tratamento de falhas. Live nunca envia lances ou comandos.
 
 ### Persistência
+Repositórios isolam os mecanismos de armazenamento. A implementação atual usa localStorage para preferências e aprendizagem. IndexedDB está definido como destino para coleções maiores, com migração versionada quando esse escopo for implementado. Não se deve confundir decisão futura com recurso já entregue.
 
-Repositórios isolam IndexedDB/localStorage. Versionar schema e fornecer migrações. A UI não acessa tabelas diretamente.
+## 4. Contratos
 
-## 3. Contratos conceituais
+Os contratos normativos estão em [CONTRATOS.md](CONTRATOS.md): ChessPosition, GameRecord, EngineConfig, EngineLine, AnalysisResult, OpeningEntry, PuzzleRecord, LiveGameSnapshot e AppError.
 
-- `ChessPosition`: estado serializável da posição, incluindo FEN.
-- `GameRecord`: cabeçalho PGN, lista de lances, resultado e timestamps locais.
-- `AnalysisResult`: avaliação, melhor lance, linhas MultiPV, profundidade e duração.
-- `EngineConfig`: skill, limite de força, Elo opcional, MultiPV, depth, movetime, threads e hash.
-- `OpeningEntry`: nome, código ECO, sequência SAN/UCI, variantes e referências.
-- `PuzzleRecord`: posição FEN, solução, tema, dificuldade interna e metadados.
-- `UserProgress`: progresso local em aulas, puzzles e trilhas.
-- `LiveGameSnapshot`: fonte, identificador externo, posição, jogadores, relógios quando disponíveis e timestamp de atualização.
+Mudanças incompatíveis exigem versão nova e testes. Adaptadores convertem formatos externos para os tipos internos.
 
-Os tipos finais serão implementados e revisados na Fase 1 e fases correspondentes. Estes contratos são conceituais, não uma API pública congelada.
-
-## 4. Fluxo Stockfish
+## 5. Fluxo Stockfish
 
 1. UI solicita análise ou lance.
 2. Serviço de aplicação envia pedido ao Engine adapter.
 3. Adapter inicializa Worker e realiza handshake UCI.
-4. Adapter configura opções suportadas e envia posição FEN/lances.
+4. Adapter configura opções suportadas e envia posição/lances.
 5. Engine produz info/bestmove.
 6. Adapter converte respostas em eventos tipados.
 7. UI recebe resultado sem bloquear o thread principal.
-8. Cancelamento interrompe a busca e libera recursos conforme necessário.
+8. Cancelamento interrompe a busca e libera recursos.
 
-## 5. Persistência e migração
+## 6. Persistência e migração
 
-IndexedDB guarda entidades maiores e coleções. localStorage guarda apenas preferências pequenas. Cada store tem schema versionado. Migrações devem ser transacionais quando possível e falhas devem preservar opção de exportação/recuperação. Não assumir que armazenamento do navegador é permanente.
+- localStorage: preferências pequenas e dados leves já utilizados.
+- IndexedDB: biblioteca de partidas, análises e coleções maiores quando implementadas.
+- Repositórios isolam o backend de armazenamento.
+- Schema versionado, migrações e recuperação/exportação.
+- Tratar indisponibilidade, quota e dados inválidos.
+- Não presumir que o armazenamento do navegador é permanente.
 
-## 6. Roteamento e GitHub Pages
+## 7. GitHub Pages e caminhos
 
-A aplicação será compilada como SPA. O roteamento deverá funcionar com fallback compatível com hospedagem estática, preferencialmente rotas hash ou configuração de fallback validada no Pages. URLs devem funcionar sob o subcaminho do projeto, não apenas na raiz do domínio. Vite deverá receber base path adequado para GitHub Pages.
+Build SPA estático, compatível com subpath `/K-Chess/`. Assets e engine Worker/WASM devem usar caminhos compatíveis com o base path. Rotas não podem depender de rewrites de servidor inexistentes no Pages.
 
-## 7. Estratégia de testes
+## 8. Qualidade
 
-- Domínio: Vitest.
-- Adaptadores: mocks de Worker, IndexedDB e fetch.
-- E2E: Playwright.
-- Contratos: fixtures FEN/PGN e mensagens UCI.
-- Falhas: offline, timeout, worker indisponível, quota excedida e API externa limitada.
+A [estratégia de testes](TEST-STRATEGY.md) define a pirâmide unitária, componentes, integração, smoke da engine e E2E Playwright. O CI valida TypeScript, lint, testes, engine e build antes do deploy.
 
-## 8. Decisões ainda abertas para implementação
+## 9. Segurança e licenças
 
-- Versões exatas das dependências serão fixadas na Fase 1.
-- Roteamento será escolhido após validar o subpath do GitHub Pages.
-- Build exato do Stockfish 20dev será selecionado e auditado na Fase 2.
-- Provedor Chess.com dependerá de validação técnica e de termos na Fase 3.
-- Licença do código original deverá ser decidida antes de distribuição funcional.
+Nenhum segredo no frontend. Importações são validadas. Provedores externos são read-only e respeitam termos/limites. Stockfish e dependências preservam licenças e atribuições. O inventário está em [DEPENDENCIAS-E-LICENCAS.md](DEPENDENCIAS-E-LICENCAS.md).
+
+## 10. Decisões registradas
+
+- [ADR 0001: hospedagem estática e local-first](decisoes/0001-hospedagem-estatica.md)
+- [ADR 0002: stack de frontend](decisoes/0002-stack-frontend.md)
+
+Decisões abertas de produto ou integração devem virar ADR antes de alterar arquitetura.
