@@ -15,6 +15,8 @@ export default function App() {
   const [game,setGame] = useState(() => new Chess())
   const [selected,setSelected] = useState<Square|null>(null)
   const [orientation,setOrientation] = useState<'w'|'b'>('w')
+  const [humanColor,setHumanColor] = useState<'w'|'b'>('w')
+  useEffect(()=>{ setOrientation(humanColor) },[humanColor])
   const [preferences,setPreferences] = useState<Preferences>(loadPreferences)
   const [tab,setTab] = useState<'moves'|'settings'>('moves')
   const [message,setMessage] = useState('')
@@ -79,7 +81,7 @@ export default function App() {
       <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> NÚCLEO DE XADREZ · FASE 1</div></section>
       <section className="play-layout" id="play">
         <div className="board-column">
-          <div className="player-card"><div className="avatar dark-avatar">♟</div><div><b>Adversário</b><small>Jogador local · Pretas</small></div><strong>{game.turn()==='b'?'●':'○'}</strong></div>
+          <div className="player-card"><div className="avatar dark-avatar">{humanColor==='w'?'♟':'♙'}</div><div><b>Stockfish</b><small>{humanColor==='w'?'Pretas':'Brancas'}</small></div><strong>{game.turn()===(humanColor==='w'?'b':'w')?'●':'○'}</strong></div>
           <div className={'board-frame board-theme-'+preferences.boardTheme+' piece-set-'+preferences.pieceSet}><div className="chessboard" role="grid" aria-label="Tabuleiro de xadrez">
             {board.flatMap((row,r)=>row.map((piece,c)=>{
               const rank=orientation==='w'?8-r:r+1, file=orientation==='w'?files[c]:files[7-c], square=(file+rank) as Square
@@ -94,7 +96,7 @@ export default function App() {
             }))
             }
           </div></div>
-          <div className="player-card bottom-player"><div className="avatar gold-avatar">♙</div><div><b>Você</b><small>{humanCanMove?'Seu turno':'Aguardando a engine'}</small></div><strong>{game.turn()==='w'?'●':'○'}</strong></div>
+          <div className="player-card bottom-player"><div className="avatar gold-avatar">{humanColor==='w'?'♙':'♟'}</div><div><b>Você</b><small>{humanColor==='w'?'Brancas':'Pretas'} · {humanCanMove?'Seu turno':'Aguardando a engine'}</small></div><strong>{game.turn()===humanColor?'●':'○'}</strong></div>
           <div className="board-tools"><button onClick={()=>setOrientation(v=>v==='w'?'b':'w')}><ArrowDownUp size={16}/> Girar</button><button onClick={undo} disabled={!history.length}><Undo2 size={16}/> Desfazer</button><button onClick={reset}><RotateCcw size={16}/> Nova partida</button></div>
         </div>
         <aside className="side-panel">
@@ -104,7 +106,7 @@ export default function App() {
           <div className="integrity-note"><CircleHelp size={15}/><span>Regras oficiais de xadrez Standard. A engine Stockfish pode ser ativada abaixo. O jogo continua local.</span></div>
         </aside>
       </section>
-      <div id="engine"><EnginePanel fen={game.fen()} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove}/></div>
+      <div id="engine"><EnginePanel fen={game.fen()} pgn={exportPgn(game)} result={game.isCheckmate()?(game.turn()==='w'?'0-1':'1-0'):game.isDraw()?'1/2-1/2':'*'} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove} onHumanColor={setHumanColor}/></div>
       <div id="analysis"><AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/></div>
       <div id="live"><LiveViewer/></div>
       <div id="academy"><LearningHub/></div>
