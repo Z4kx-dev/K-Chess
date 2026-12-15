@@ -4,6 +4,7 @@ export class UciEngine {
   private worker: Worker
   private listeners = new Set<(line:EngineLine)=>void>()
   private readyResolve?:()=>void
+  private uciResolve?:()=>void
   private bestResolve?: (move:string)=>void
   private timeout?:number
   constructor() {
@@ -14,7 +15,7 @@ export class UciEngine {
   onLine(listener:(line:EngineLine)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener)}
   private emit(line:EngineLine){this.listeners.forEach(listener=>listener(line))}
   private parse(raw:string){
-    if(raw==='uciok') return
+    if(raw==='uciok'){this.uciResolve?.();this.uciResolve=undefined;return}
     if(raw==='readyok'){this.readyResolve?.();this.readyResolve=undefined;this.emit({type:'ready'});return}
     if(raw.startsWith('info ')){
       const depth=Number(raw.match(/\\bdepth (\\d+)/)?.[1]??0)
@@ -31,9 +32,16 @@ export class UciEngine {
   private send(command:string){this.worker.postMessage(command)}
   async initialize(){
     this.send('uci')
-    await new Promise<void>(resolve=>{this.readyResolve=resolve;this.timeout=window.setTimeout(()=>resolve(),12000)})
+    await new Promise<void>((resolve,reject)=>{
+      this.uciResolve=resolve
+      this.timeout=window.setTimeout(()=>{this.uciResolve=undefined;reject(new Error('Stockfish não respondeu ao comando UCI.'))},15000)
+    })
+    if(this.timeout)window.clearTimeout(this.timeout)
     this.send('isready')
-    await new Promise<void>(resolve=>{this.readyResolve=resolve;this.timeout=window.setTimeout(()=>resolve(),12000)})
+    await new Promise<void>((resolve,reject)=>{
+      this.readyResolve=resolve
+      this.timeout=window.setTimeout(()=>{this.readyResolve=undefined;reject(new Error('Stockfish não ficou pronto a tempo.'))},15000)
+    })
     if(this.timeout)window.clearTimeout(this.timeout)
   }
   async configure(options:{skill:number;limitStrength:boolean;elo:number;threads:number;hash:number}){
