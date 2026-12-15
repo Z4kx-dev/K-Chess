@@ -27,7 +27,7 @@ export function scoreForAnalysis(result: InfoLine | null, fen: string): number |
   if (!result) return null
   if (result.score !== null) return result.score
   if (result.mate === null) return null
-  if (result.mate !== 0) return result.mate > 0 ? 100 : -100
+  if (result.mate !== 0) return Math.sign(result.mate) * (100 - Math.min(Math.abs(result.mate), 99) * 0.01)
   const terminal = new Chess(fen)
   if (!terminal.isCheckmate()) return 0
   return terminal.turn() === 'b' ? 100 : -100
