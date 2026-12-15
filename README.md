@@ -1,34 +1,51 @@
 # K-Chess
 
-Plataforma web de xadrez com jogo offline contra Stockfish, análise de partidas, biblioteca de aberturas, puzzles e academia de treinamento.
+Plataforma web de xadrez em português brasileiro. A Fase 1 entrega a fundação executável e o núcleo de xadrez Standard local.
 
-> **Status:** Fase 0 concluída. Fase 1 ainda não iniciada.
+**Estado:** Fase 0 concluída. Fase 1 implementada, aguardando validação automatizada no GitHub Actions.
 
-## Visão do produto
+## Funcionalidades atuais
 
-O K-Chess será uma aplicação responsiva, prioritariamente local-first, com experiência completa em português brasileiro. O núcleo deverá funcionar sem conta e sem backend próprio, incluindo jogo contra engine, análise local e armazenamento no dispositivo.
+- Tabuleiro responsivo com interação por toque/clique e arrastar/soltar.
+- Regras legais via chess.js, histórico SAN e estado de partida.
+- Promoção de peão, roque, en passant, xeque, mate e empates.
+- Girar tabuleiro, desfazer lance e iniciar nova partida.
+- Importar FEN/PGN e exportar posição/partida.
+- Preferências locais de coordenadas e tema do tabuleiro.
+- Interface dark premium adaptada a celular e desktop.
+
+A engine Stockfish, análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes.
 
 ## Documentação
 
-- [Fundamentação da Fase 0](docs/FASE-0.md)
-- [Arquitetura técnica](docs/ARQUITETURA.md)
-- [Roadmap e controle de progresso](docs/ROADMAP.md)
-- [ADR 0001: hospedagem estática e arquitetura local-first](docs/decisoes/0001-hospedagem-estatica.md)
-- [Contribuição e fluxo de trabalho](CONTRIBUTING.md)
+- [Fase 0](docs/FASE-0.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Contribuição](CONTRIBUTING.md)
 - [Segurança e privacidade](SECURITY.md)
 
-## Stack definida
+## Stack
 
-Vite, React, TypeScript strict, Tailwind CSS, chess.js, tabuleiro React próprio, Stockfish WASM em Web Worker, Vitest e Playwright. A publicação será feita pelo GitHub Actions no GitHub Pages.
+Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/K-Chess/` para GitHub Pages.
 
-## Desenvolvimento
+## Desenvolvimento local
 
-A Fase 1 implementará a fundação da aplicação e o núcleo de xadrez. Os comandos, dependências e estrutura executável serão introduzidos nessa fase, seguindo a arquitetura documentada.
+Requer Node.js 22 ou superior.
+
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+## Dados
+
+Preferências são salvas no localStorage. A partida atual permanece em memória nesta primeira etapa; exporte PGN/FEN para guardar uma cópia. Persistência de biblioteca e histórico será ampliada na Fase 5.
 
 ## Licenças
 
-O código original do projeto deverá receber uma licença explícita antes da primeira distribuição funcional. Stockfish é GPLv3 e deverá ser distribuído em conformidade com suas obrigações próprias. Consulte a seção de licenças em [FASE-0.md](docs/FASE-0.md#licencas-e-atribuicoes).
-
-## Publicação
-
-O workflow em `.github/workflows/pages.yml` prepara a publicação de um site estático no GitHub Pages. A página provisória em `site/` existe apenas para validar a infraestrutura, não representa a interface final do produto.
+Stockfish será integrado na Fase 2, com cumprimento de GPLv3 e avisos aplicáveis. A licença do código original do K-Chess ainda deverá ser escolhida antes da distribuição funcional pública.
