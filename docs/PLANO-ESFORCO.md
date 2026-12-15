@@ -112,7 +112,7 @@
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2026-12-15 | Baseline global de 100 PE, 20 PE por fase, registrado antes da Fase 1 |
-| 1.1 | 2026-12-15 | Aceite da Fase 2: 20/20 PE, sem alterar pesos ou escopo global |
+| 1.1 | 2026-12-15 | Aceite da Fase 2: 20/20 PE, sem alterar pesos ou escopo global |\n| 1.2 | 2026-12-15 | Implementação completa da Fase 3 registrada para validação; pesos mantidos em 20 PE |
 
 ## Registro de aceite da Fase 2
 
@@ -131,3 +131,8 @@
 | **Total** | **20.0/20.0** | [Workflow 49527807750](https://github.com/Z4kx-dev/K-Chess/actions/runs/49527807750), CI e deploy aprovados |
 
 Os pesos aprovados antes da execução foram mantidos. Os perfis de rating e o índice do relatório são heurísticas internas com limitações explicitadas em [FASE-2.md](FASE-2.md); não são ratings nem métricas oficiais de provedores.
+
+
+## Registro de execução da Fase 3
+
+Os dez pacotes F3.01–F3.10 foram implementados dentro dos pesos originais, sem alteração da distribuição global. A evidência de código e critérios técnicos está em [FASE-3.md](FASE-3.md). O aceite formal permanece condicionado ao workflow de CI da revisão, incluindo testes, smoke test da engine, build e deploy. Não contabilizar os 20 PE até a confirmação verde desse workflow.
