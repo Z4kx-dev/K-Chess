@@ -77,6 +77,34 @@ describe('ciclo de vida do Worker UCI', () => {
     expect(worker.terminated).toBe(true)
   })
 
+
+  it('envia posição, orçamento de profundidade e resolve o bestmove UCI', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    const pending = engine.bestMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 12 })
+    expect(worker.messages).toContain('position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+    expect(worker.messages).toContain('go depth 12')
+    worker.emit('bestmove e2e4 ponder e7e5')
+    await expect(pending).resolves.toBe('e2e4')
+    engine.dispose()
+  })
+
+  it('envia orçamento de tempo e permite interromper a busca', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    engine.analyze('8/8/8/8/8/8/4K3/6k1 b - - 0 1', { mode: 'time', moveTimeMs: 750 })
+    expect(worker.messages).toContain('go movetime 750')
+    engine.stop()
+    expect(worker.messages.at(-1)).toBe('stop')
+    engine.dispose()
+  })
+
   it('rejeita inicialização quando o Worker reporta erro', async () => {
     const engine = new UciEngine()
     const worker = FakeWorker.instances[0]
