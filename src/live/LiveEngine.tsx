@@ -29,6 +29,7 @@ export default function LiveEngine() {
   const activeRef = useRef(false)
   const lastFenRef = useRef('')
   const lastGameIdRef = useRef('')
+  const positionCountRef = useRef(0)
 
   const stop = () => {
     activeRef.current = false
@@ -48,7 +49,7 @@ export default function LiveEngine() {
 
   const start = async () => {
     if (active) return
-    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''; lastGameIdRef.current = ''
+    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''; lastGameIdRef.current = ''; positionCountRef.current = 0
     activeRef.current = true
     setActive(true); setStatus('Preparando Stockfish...')
     const controller = new AbortController()
@@ -101,11 +102,13 @@ export default function LiveEngine() {
                 setGameId(data.id)
                 setPositions([])
                 setHistoryIndex(-1)
+                positionCountRef.current = 0
               }
               if (lastFenRef.current !== data.fen) {
                 lastFenRef.current = data.fen
+                positionCountRef.current = Math.min(200, positionCountRef.current + 1)
                 setPositions(previous => [...previous.slice(-199), data.fen!])
-                setHistoryIndex(previous => Math.min(199, previous + 1))
+                setHistoryIndex(positionCountRef.current - 1)
               }
               engine.analyze(data.fen, { mode: 'time', moveTimeMs: 900 })
             }
