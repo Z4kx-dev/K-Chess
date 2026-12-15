@@ -1,65 +1,85 @@
 # Korczak Chess | Roadmap e controle de progresso
 
-## Regra de progresso
-A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases 1 a 5 têm peso fixo de 20% cada.
+## Regra oficial de distribuição
+
+A Fase 0 é preparação e não entra no cálculo. As Fases 1 a 5 têm peso fixo de 20% cada. O percentual só avança após os critérios de aceite e CI correspondente.
 
 | Fase | Peso | Escopo | Estado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída; CI e deploy aprovados |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Concluída; build WASM, smoke test UCI e CI aprovados |
-| Fase 3 | 20% | Análise e Live | Concluída; 39 testes, CI e deploy aprovados |
-| Fase 4 | 20% | Conhecimento e treinamento | Concluída; 46 testes, CI e deploy aprovados |
-| Fase 5 | 20% | Perfil e finalização | Não iniciada |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída |
+| Fase 2 | 20% | Stockfish e jogo contra IA | Concluída |
+| Fase 3 | 20% | Análise profissional e Live Chess | Concluída |
+| Fase 4 | 20% | Academia e conhecimento enxadrístico | Implementação concluída; validação final em CI |
+| Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
-**Progresso aprovado: 80% (Fases 1 a 4 concluídas). O CI e o deploy do GitHub Pages passaram na execução [49521958467](https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467), no commit `8cad9b3e268cebb28c20ad381085a96755d3c0d6`. A URL pública final ainda não foi verificada separadamente.**
+**Progresso aprovado antes desta validação: 60%.** Com a Fase 4 aprovada, o total passa a **80%**. A Fase 5 permanece reservada aos seus próprios entregáveis, sem absorver pendências da Fase 4.
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
-- [x] Inicializar Vite, React e TypeScript strict.
-- [x] Configurar Tailwind, lint e scripts de qualidade.
-- [x] Configurar base path e deploy para GitHub Pages.
-- [x] Implementar layout responsivo e identidade visual K-Chess.
-- [x] Implementar tabuleiro, orientação e interação por clique/toque e drag-and-drop.
-- [x] Integrar chess.js e validar lances legais.
-- [x] Histórico SAN, promoção e estados de partida.
-- [x] Histórico preservado durante lances consecutivos e desfazer.
-- [x] Importar/exportar FEN e PGN.
-- [x] Preferências locais de coordenadas e temas aplicados ao tabuleiro.
-- [x] Testes unitários para regras, conversões e casos especiais.
-- [x] CI para typecheck, lint, testes e build.
-
-**Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada confirma compilação, tipagem, lint, testes e geração do artefato.
+- [x] Layout responsivo, identidade visual e navegação.
+- [x] Tabuleiro interativo, peças, orientação, seleção e movimentos.
+- [x] Regras legais, promoção, roque, en passant, xeque, mate e empate.
+- [x] Histórico SAN, importação/exportação PGN e FEN.
+- [x] Preferências locais de aparência e tabuleiro.
+- [x] Testes automatizados, TypeScript strict, lint e build.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 
-- [x] Fixar o código-fonte oficial Stockfish dev-20261213-84eda064 (commit 84eda064146c63fa3b75464ad423d6bffce4d659) e compilar WASM SIMD reproduzível em CI, com rede NNUE e licenças.
-- [x] Implementar Worker módulo, carregamento validado do NNUE, isolamento COOP/COEP via Service Worker e protocolo UCI com timeouts, cancelamento e descarte seguro.
-- [x] Configurações de força (Skill 0-20, Elo limitado), Hash, Threads adaptadas ao dispositivo, MultiPV (1-5) e orçamento por profundidade ou tempo.
-- [x] Engine Lab para análise de posição e partida completa contra IA, com bloqueio dos lances fora do turno humano.
-- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing, ciclo de vida do Worker, mensagens inesperadas, cancelamento, limites e smoke test real do UCI com bestmove.
+- [x] Stockfish 20dev compilado para WASM com NNUE.
+- [x] Worker e protocolo UCI com cancelamento e descarte seguro.
+- [x] Dificuldade, Elo, Skill Level, Hash, Threads e MultiPV configuráveis.
+- [x] Engine Lab e partidas completas contra a engine.
+- [x] Smoke test real do UCI e testes automatizados.
 
-## Fase 3 | Análise e Live | 20%
-- [x] Análise local de FEN e PGN com Stockfish WASM, profundidade configurável, progresso e cancelamento.
-- [x] Reconstrução de posições a partir do PGN, preservando FEN inicial personalizado e validando entradas.
-- [x] Avaliação em perspectiva das brancas, linhas MultiPV, gráfico de vantagem por meio-lance e tratamento de avaliações de mate.
-- [x] Classificação heurística explicável por perda de avaliação: melhor lance, excelente, bom, imprecisão, erro e blunder.
-- [x] Cancelamento que resolve a operação pendente e encerra o Worker sem deixar a análise presa.
-- [x] Live Chess somente leitura via embed oficial da Lichess TV, com seleção de canal/tema, atualização e link externo; sem autenticação nem envio de lances.
-- [x] Testes de regressão para MultiPV, cancelamento, mate, PGN/FEN, limites de entrada e comportamento do iframe.
-- [x] Validar integração oficial: Lichess documenta iframe de TV, canais e temas; chamadas diretas à API não são necessárias para este embed.
+## Fase 3 | Análise profissional e Live Chess | 20%
 
-## Fase 4 | Conhecimento e treinamento | 20%
-- [ ] Enciclopédia de aberturas e ECO.
-- [ ] Variantes e repertórios locais.
-- [ ] Puzzles, Puzzle Rush e rating interno identificado como próprio.
-- [ ] Academia teórica/prática e progresso local.
+- [x] Análise de FEN/PGN, MultiPV e avaliação em centipawns/mate.
+- [x] Classificação heurística de lances e gráfico de avaliação.
+- [x] Navegação de posições e cancelamento de análise.
+- [x] Live público somente leitura via embed oficial Lichess TV.
+- [x] Testes de regressão para análise e Live.
 
-## Fase 5 | Perfil e finalização | 20%
-- [ ] Perfil, estatísticas e histórico.
-- [ ] Backup/restauração e exportação.
-- [ ] Acessibilidade, otimização e regressão completa.
-- [ ] Revisão de licenças, privacidade e deploy estável.
+## Fase 4 | Academia e conhecimento enxadrístico | 20%
 
-## Medição
-Cada tarefa recebe peso interno proporcional ao esforço e risco. Pesos de cada fase somam 20%. Só concluir tarefa após critérios de aceite. Mudanças de escopo exigem redistribuição prévia. Teste visual manual não bloqueia avanço quando validação automatizada suficiente está disponível.
+- [x] Enciclopédia curada de 22 aberturas com ECO, ideias e linhas principais.
+- [x] Árvore compartilhada de variantes e reprodução guiada de 13 linhas SAN.
+- [x] Repertórios de brancas e pretas, com notas e persistência local.
+- [x] Puzzles Lichess com validação de FEN/solução e fallback offline.
+- [x] Puzzle Rush de três minutos, rating próprio, sequências e recorde.
+- [x] Oito categorias temáticas de tática com descrições e acesso ao treino temático Lichess.
+- [x] Academia com oito aulas, questionários e progresso por competência.
+- [x] Persistência versionada e recuperação segura de dados.
+- [x] Testes de linhas de estudo, árvore de variantes, taxonomia tática e armazenamento.
+
+**Distribuição interna do esforço da Fase 4 (20 pontos percentuais):**
+
+| Entrega | Peso |
+|---|---:|
+| Enciclopédia e classificação ECO | 2,5 |
+| Variantes em árvore e reprodução de estudos | 4,0 |
+| Repertório pessoal | 2,0 |
+| Banco de puzzles e validação | 3,5 |
+| Categorias temáticas de tática | 2,0 |
+| Rating e Puzzle Rush | 2,0 |
+| Academia e competências individuais | 3,0 |
+| Persistência e recuperação | 1,0 |
+| **Total da Fase 4** | **20,0** |
+
+## Fase 5 | Conta, estatísticas e finalização | 20%
+
+- [ ] Cadastro, login e perfil.
+- [ ] Persistência definitiva em banco de dados.
+- [ ] Estatísticas, evolução e histórico de partidas.
+- [ ] Integrações e sincronização de contas externas quando disponíveis.
+- [ ] Segurança, privacidade, acessibilidade e otimização.
+- [ ] Regressão completa, revisão de licenças e publicação estável.
+
+## Regra de medição
+
+Cada fase de implementação mantém exatamente 20% do esforço total estimado. A distribuição interna é registrada antes de executar cada fase; mudanças de escopo exigem redistribuição documentada antes de começar. Nenhuma tarefa é transferida automaticamente para a Fase 5. Testes visuais manuais não bloqueiam avanço quando a validação automatizada é suficiente.
+
+## Validação
+
+- Fase 4: execução de CI vinculada ao commit de implementação registrada em docs/FASE-4.md.
+- GitHub Pages: deploy do artefato será considerado concluído somente quando o job de deploy terminar com sucesso. A URL pública final precisa de verificação separada.
