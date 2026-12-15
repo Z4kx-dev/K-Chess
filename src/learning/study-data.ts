@@ -21,6 +21,9 @@ export const STUDY_LINES: StudyLine[] = [
   { id:'scotch-main', openingId:'scotch', title:'Escocesa: linha clássica', eco:'C45', side:'white', focus:'Abrir o centro e desenvolver as peças com ganho de tempo.', moves:['e4','e5','Nf3','Nc6','d4','exd4','Nxd4','Nf6','Nc3','Bb4'] },
   { id:'london-main', openingId:'london', title:'Sistema Londres: estrutura clássica', eco:'D02', side:'white', focus:'Construir uma estrutura compacta e preparar e3 e Bd3.', moves:['d4','d5','Nf3','Nf6','Bf4','e6','e3','Bd6','Bg3','O-O'] },
   { id:'kings-indian-classical', openingId:'kings-indian', title:'Índia do Rei: estrutura clássica', eco:'E99', side:'black', focus:'Completar o desenvolvimento e preparar a ruptura ...e5.', moves:['d4','Nf6','c4','g6','Nc3','Bg7','e4','d6','Nf3','O-O','Be2','e5'] },
+  { id:'italian-two-knights', openingId:'italian', title:'Defesa dos Dois Cavalos', eco:'C58', side:'black', focus:'Contra-atacar no centro e aceitar posições táticas concretas.', moves:['e4','e5','Nf3','Nc6','Bc4','Nf6','d4','exd4','O-O','Nxe4','Re1','d5','Bxd5','Qxd5','Nc3'] },
+  { id:'sicilian-dragon', openingId:'sicilian', title:'Variante Dragão', eco:'B70', side:'black', focus:'Fianqueto ativo e corrida de ataques em flancos opostos.', moves:['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','g6','Be3','Bg7','f3','O-O','Qd2','Nc6','O-O-O'] },
+  { id:'french-tarrasch', openingId:'french', title:'Variante Tarrasch', eco:'C05', side:'black', focus:'Estrutura central flexível e pressão contra o centro branco.', moves:['e4','e6','d4','d5','Nd2','c5','exd5','exd5','Ngf3','Nc6','Bb5','Bd6'] },
 ]
 
 export function replayStudyLine(line: StudyLine, ply = line.moves.length) {
@@ -39,4 +42,23 @@ export function validateStudyLines() {
       return { id: line.id, valid: false, error: error instanceof Error ? error.message : String(error) }
     }
   })
+}
+
+export type StudyTreeNode = { san: string | null; ply: number; children: StudyTreeNode[]; lineIds: string[] }
+
+export function buildStudyTree(openingId: string): StudyTreeNode {
+  const root: StudyTreeNode = { san: null, ply: 0, children: [], lineIds: [] }
+  for (const line of STUDY_LINES.filter(item => item.openingId === openingId)) {
+    let node = root
+    for (const san of line.moves) {
+      let child = node.children.find(item => item.san === san)
+      if (!child) {
+        child = { san, ply: node.ply + 1, children: [], lineIds: [] }
+        node.children.push(child)
+      }
+      if (!child.lineIds.includes(line.id)) child.lineIds.push(line.id)
+      node = child
+    }
+  }
+  return root
 }
