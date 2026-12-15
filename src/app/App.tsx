@@ -32,6 +32,17 @@ export default function App() {
   const move = (from:Square,to:Square,promo='q') => {
     try { playMove(game,from,to,promo); refresh(game) } catch { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null) }
   }
+  const dropPiece = (from:Square,to:Square) => {
+    if (!humanCanMove) return
+    const moving = game.get(from)
+    const legal = game.moves({square:from,verbose:true}).some(candidate=>candidate.to===to)
+    if (!legal || !moving) { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null); return }
+    if (moving.type==='p' && ((moving.color==='w' && to[1]==='8') || (moving.color==='b' && to[1]==='1'))) {
+      setPromotion({from,to})
+      return
+    }
+    move(from,to)
+  }
   const chooseSquare = (square:Square) => {
     if (promotion || !humanCanMove) return
     const piece = game.get(square)
@@ -60,10 +71,13 @@ export default function App() {
   const last=history.at(-1)
   const lastSquares=last? [last.from,last.to]:[]
   return <div className="app-shell">
-    <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">K</span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
-    <main className="workspace">
-      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> ESTUDO E TREINAMENTO · FASE 4</div></section>
-      <section className="play-layout">
+    <header className="topbar"><a className="brand" href="#home" aria-label="Korczak Chess, início"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 24 10 8l6 8 6-8 3 16H7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9 21h14M12 25h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg></span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
+    <nav className="primary-nav" aria-label="Navegação principal">
+      <a href="#play">Jogar</a><a href="#engine">Engine Lab</a><a href="#analysis">Análise</a><a href="#live">Live Chess</a><a href="#academy">Academia</a>
+    </nav>
+    <main className="workspace" id="home">
+      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> NÚCLEO DE XADREZ · FASE 1</div></section>
+      <section className="play-layout" id="play">
         <div className="board-column">
           <div className="player-card"><div className="avatar dark-avatar">♟</div><div><b>Adversário</b><small>Jogador local · Pretas</small></div><strong>{game.turn()==='b'?'●':'○'}</strong></div>
           <div className={'board-frame board-theme-'+preferences.boardTheme+' piece-set-'+preferences.pieceSet}><div className="chessboard" role="grid" aria-label="Tabuleiro de xadrez">
@@ -71,7 +85,7 @@ export default function App() {
               const rank=orientation==='w'?8-r:r+1, file=orientation==='w'?files[c]:files[7-c], square=(file+rank) as Square
               const light=(r+c)%2===0, isSelected=selected===square, isLast=lastSquares.includes(square)
               const legal=selected?game.moves({square:selected,verbose:true}).some(m=>m.to===square):false
-              return <button key={square} role="gridcell" aria-label={`${square} ${piece?piece.color==='w'?'peça branca':'peça preta':'vazia'}`} className={`square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last-move':''} ${legal?'legal-target':''}`} onClick={()=>chooseSquare(square)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!humanCanMove)return;const from=e.dataTransfer.getData('text/plain') as Square;if(from)move(from,square)}}>
+              return <button key={square} role="gridcell" aria-label={`${square} ${piece?piece.color==='w'?'peça branca':'peça preta':'vazia'}`} className={`square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last-move':''} ${legal?'legal-target':''}`} onClick={()=>chooseSquare(square)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain') as Square;if(from)dropPiece(from,square)}} aria-pressed={isSelected}>
                 {piece&&<span className={`piece ${piece.color==='w'?'white-piece':'black-piece'} ${last?.to===square?'piece-arrival':''}`} draggable={humanCanMove} onDragStart={e=>{e.dataTransfer.setData('text/plain',square);setSelected(square)}}>{glyph[piece.color+piece.type]}</span>}
                 {preferences.coordinates&&c===0&&<span className="rank-coordinate">{rank}</span>}
                 {preferences.coordinates&&r===7&&<span className="file-coordinate">{file}</span>}
@@ -90,12 +104,12 @@ export default function App() {
           <div className="integrity-note"><CircleHelp size={15}/><span>Regras oficiais de xadrez Standard. A engine Stockfish pode ser ativada abaixo. O jogo continua local.</span></div>
         </aside>
       </section>
-      <EnginePanel fen={game.fen()} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove}/>
-      <AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/>
-      <LiveViewer/>
-      <LearningHub/>
-      {promotion&&<div className="modal-backdrop"><div className="modal"><h2>Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{['q','r','b','n'].map(type=><button key={type} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div></div></div>}
-      {showImport&&<div className="modal-backdrop"><div className="modal import-modal"><button className="modal-close" onClick={()=>setShowImport(false)}>×</button><h2>Importar posição ou partida</h2><label>FEN<textarea value={fenInput} onChange={e=>setFenInput(e.target.value)} placeholder="Cole uma posição FEN..."/></label><button className="gold-button" onClick={()=>importData('fen')} disabled={!fenInput.trim()}>Carregar FEN</button><label>PGN<textarea value={pgnInput} onChange={e=>setPgnInput(e.target.value)} placeholder="Cole a partida em PGN..."/></label><button className="gold-button" onClick={()=>importData('pgn')} disabled={!pgnInput.trim()}>Carregar PGN</button></div></div>}
+      <div id="engine"><EnginePanel fen={game.fen()} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove}/></div>
+      <div id="analysis"><AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/></div>
+      <div id="live"><LiveViewer/></div>
+      <div id="academy"><LearningHub/></div>
+      {promotion&&<div className="modal-backdrop"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title"><h2 id="promotion-title">Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{(['q','r','b','n'] as const).map(type=><button key={type} aria-label={{q:'Dama',r:'Torre',b:'Bispo',n:'Cavalo'}[type]} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div><button className="modal-cancel" onClick={()=>setPromotion(null)}>Cancelar</button></div></div>}
+      {showImport&&<div className="modal-backdrop"><div className="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" aria-label="Fechar importação" onClick={()=>setShowImport(false)}>×</button><h2 id="import-title">Importar posição ou partida</h2><label>FEN<textarea value={fenInput} onChange={e=>setFenInput(e.target.value)} placeholder="Cole uma posição FEN..."/></label><button className="gold-button" onClick={()=>importData('fen')} disabled={!fenInput.trim()}>Carregar FEN</button><label>PGN<textarea value={pgnInput} onChange={e=>setPgnInput(e.target.value)} placeholder="Cole a partida em PGN..."/></label><button className="gold-button" onClick={()=>importData('pgn')} disabled={!pgnInput.trim()}>Carregar PGN</button></div></div>}
     </main>
     <footer><span>© KORCZAK CHESS</span><span>FEITO PARA PENSAR MELHOR.</span></footer>
   </div>
