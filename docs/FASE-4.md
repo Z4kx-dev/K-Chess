@@ -1,98 +1,149 @@
-# Korczak Chess | Fase 4: conhecimento e treinamento
+# Korczak Chess | Fase 4: Academia e conhecimento enxadrístico
 
-**Estado:** concluída e validada, 100%.  
-**Peso:** 20 pontos percentuais do projeto.  
-**Escopo entregue:** enciclopédia curada de aberturas com códigos ECO, linhas principais e referências de variantes, repertório pessoal local, puzzles com integração Lichess, Puzzle Rush e Academia com progresso.
+**Peso oficial:** 20% do esforço total de implementação.  
+**Estado de implementação:** concluída.  
+**Estado de validação:** aguardando o resultado final do CI desta revisão.  
+**Critério para aprovação:** TypeScript strict, ESLint, todos os testes, build de produção, smoke test Stockfish e deploy do GitHub Pages aprovados.
 
-## 1. Enciclopédia de aberturas
+## Distribuição interna do esforço
 
-Implementada em `src/learning/data.ts` e apresentada em `src/learning/LearningHub.tsx`.
+| Entrega | Peso |
+|---|---:|
+| Enciclopédia e classificação ECO | 2,5 |
+| Variantes em árvore e reprodução de estudos | 4,0 |
+| Repertório pessoal | 2,0 |
+| Banco de puzzles e validação | 3,5 |
+| Categorias temáticas de tática | 2,0 |
+| Rating e Puzzle Rush | 2,0 |
+| Academia e competências individuais | 3,0 |
+| Persistência e recuperação | 1,0 |
+| **Total** | **20,0** |
 
-- Catálogo inicial curado de 22 aberturas e sistemas comuns.
-- Código ECO, família, descrição, linha principal em SAN, ideias estratégicas e referências a variantes.
-- Busca por nome, ECO, família ou descrição.
+## 1. Enciclopédia de aberturas e ECO
+
+Implementada em src/learning/data.ts e apresentada em src/learning/LearningHub.tsx.
+
+- Catálogo curado com 22 aberturas e sistemas comuns.
+- Código ECO, família, descrição, linha principal em SAN, ideias estratégicas e variantes de referência.
+- Busca por nome, código ECO, família ou descrição.
 - Filtro por família.
-- A posição resultante da linha principal é reconstruída e validada com `chess.js`.
-- As variantes são referências de estudo resumidas, não uma árvore exaustiva de todas as ramificações ECO.
+- Reconstrução e validação das linhas com chess.js.
 
-## 2. Repertório pessoal
+O catálogo é curado, não uma base exaustiva de todos os códigos ECO.
 
-- Adicionar uma abertura como repertório de brancas ou pretas.
-- Anotações livres por linha.
-- Remoção de linhas e edição de anotações.
-- Impede duplicar a mesma abertura para a mesma cor.
-- Persistência local versionada em `localStorage`; não exige conta ou backend.
+## 2. Árvore de variantes e reprodução de estudos
 
-## 3. Puzzles e Puzzle Rush
+Implementada em src/learning/study-data.ts e src/learning/StudyExplorer.tsx.
 
-Implementados em `src/learning/puzzles.ts`.
+- 13 linhas de estudo reproduzíveis, distribuídas entre 10 aberturas.
+- Árvore de variantes com prefixos compartilhados e ramificações alternativas.
+- Navegação por abertura e variante.
+- Tabuleiro sincronizado com o lance selecionado.
+- Controles de início, lance anterior, próximo lance e seleção direta de um lance SAN.
+- Reconstrução de FEN/PGN e validação dos lances com chess.js.
+- Testes para legalidade das linhas, navegação e ramificações da árvore.
 
-- Integração com os endpoints públicos de puzzle diário e próximo puzzle da API Lichess.
-- Reconstrução do FEN a partir do PGN e do `initialPly` retornados pela API.
-- Validação local de cada lance da solução antes de apresentar o exercício.
-- Tabuleiro interativo por toque/clique, com seleção de peça e casas de destino.
-- Respostas adversárias forçadas são reproduzidas automaticamente quando fazem parte da solução.
-- Se a API estiver indisponível ou a rede falhar, dois exercícios locais de mate em um mantêm o treino disponível.
-- Puzzle Rush de três minutos; uma resposta incorreta encerra a rodada.
-- Rating interno próprio, iniciado em 800, com ajuste de +5 por acerto e -3 por erro, sequência atual, melhor sequência e recorde do Rush.
-- O rating é local e não representa rating oficial Lichess, FIDE ou outro provedor.
+## 3. Repertório pessoal
 
-A API Lichess documenta os endpoints de puzzles e a disponibilidade pública do conjunto de puzzles. A integração segue as orientações de uso: uma requisição por vez e espera de um minuto após HTTP 429. Fontes: https://lichess-org.github.io/api/ e https://lichess.org/page/api-tips.
+- Adicionar uma abertura ao repertório de brancas ou pretas.
+- Notas editáveis por linha.
+- Remoção de entradas.
+- Bloqueio de duplicação da mesma abertura para a mesma cor.
+- Persistência local versionada.
 
-## 4. Academia Korczak
+## 4. Banco de puzzles
 
-- Oito aulas teóricas com conteúdo progressivo.
+Implementado em src/learning/puzzles.ts.
+
+- Integração com puzzle diário e próximo puzzle da API pública Lichess.
+- Reconstrução da posição usando PGN e initialPly.
+- Validação local de cada lance da solução antes de exibir o puzzle.
+- Tabuleiro interativo por toque/clique.
+- Respostas adversárias da linha de solução reproduzidas automaticamente.
+- Fallback offline local quando a API ou a rede falhar.
+- Rating da posição e temas originais preservados.
+
+A contingência offline contém dois puzzles simples de mate em um; o banco online é fornecido pela Lichess. A integração respeita os limites de uso, com uma requisição por vez e espera após HTTP 429.
+
+## 5. Categorias temáticas de tática
+
+Implementadas em src/learning/tactics.ts.
+
+Oito grupos legíveis são apresentados na área de puzzles:
+
+1. Xeque-mate.
+2. Garfo.
+3. Cravada.
+4. Espeto.
+5. Ataque descoberto.
+6. Promoção.
+7. Defesa e desvio.
+8. Finais.
+
+Os temas retornados pela Lichess são classificados sem substituir nem inventar os metadados originais. Cada categoria oferece acesso ao treino temático correspondente na Lichess. Quando o puzzle não contém uma etiqueta reconhecida, a interface informa “Tática geral”.
+
+## 6. Rating e Puzzle Rush
+
+- Rating interno inicial de 800.
+- +5 por solução correta e -3 por erro.
+- Limites de rating entre 100 e 3000.
+- Sequência atual, melhor sequência e total de tentativas.
+- Puzzle Rush de três minutos.
+- Um erro encerra a rodada.
+- Recorde pessoal persistido localmente.
+
+O rating é próprio do Korczak Chess e não equivale a rating FIDE, Lichess ou Chess.com.
+
+## 7. Academia e competências individuais
+
+- Oito aulas teóricas progressivas.
 - Trilhas de fundamentos, aberturas, tática, estratégia e finais.
-- Cada aula inclui uma pergunta de verificação com três alternativas e explicação da resposta.
-- Uma aula é marcada como concluída ao acertar sua pergunta.
-- Barra de progresso e seleção de aulas.
-- Progresso salvo localmente, sem conta ou backend.
+- Questões de verificação com explicação.
+- Conclusão de aula mediante resposta correta.
+- Progresso geral e indicadores por competência.
+- Aulas selecionáveis e navegação para a próxima aula.
+- Progresso persistido localmente.
 
-## 5. Persistência
+## 8. Persistência
 
-Implementada em `src/learning/storage.ts`.
+Implementada em src/learning/storage.ts.
 
-- Chave versionada `korczak-chess.learning.v1`.
-- Salva repertório, anotações, aulas concluídas, rating e estatísticas de puzzles.
-- Valida dados recuperados e retorna valores padrão quando o armazenamento está corrompido ou indisponível.
+- Chave versionada korczak-chess.learning.v1.
+- Repertório, anotações, aulas concluídas, rating e estatísticas de puzzles.
+- Validação de dados recuperados.
+- Recuperação segura para valores padrão quando o armazenamento está corrompido ou indisponível.
 
-## 6. Testes e critérios de aceite
+## 9. Testes e critérios de aceite
 
-- [x] Catálogo com pelo menos 20 entradas ECO.
-- [x] Validação automatizada das linhas SAN com `chess.js`.
-- [x] Aulas com conteúdo, questionário e resposta correta definida.
-- [x] Puzzles offline com solução legal e mate.
-- [x] Reconstrução de posição a partir de PGN/ply e validação da solução Lichess.
+- [x] Catálogo com mais de 20 aberturas.
+- [x] Linhas SAN do catálogo validadas com chess.js.
+- [x] Árvore com prefixos compartilhados e ramificações.
+- [x] 13 linhas de estudo reproduzíveis e verificadas.
+- [x] Testes de navegação e reconstrução de posições.
+- [x] Oito categorias temáticas com mapeamento testado.
+- [x] Puzzles online validados e fallback offline disponível.
+- [x] Aulas, questionários e progresso por competência.
 - [x] Persistência e recuperação de progresso.
-- [x] TypeScript strict.
-- [x] ESLint.
-- [x] Vitest: 46 testes em 9 arquivos aprovados.
-- [x] Build de produção Vite.
-- [x] Artefato GitHub Pages enviado.
-- [x] Jobs `quality` e `deploy` concluídos com sucesso.
+- [ ] TypeScript strict, ESLint, Vitest, Stockfish smoke test e build de produção aprovados na execução final.
+- [ ] Deploy do artefato GitHub Pages aprovado.
 
-## 7. Execução final de CI
+## 10. Arquivos principais
 
-- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467
-- Commit validado: `8cad9b3e268cebb28c20ad381085a96755d3c0d6`.
-- Stockfish smoke test: `bestmove a2a3 ponder a7a6`.
-- Testes: **46/46 aprovados em 9 arquivos**.
-- TypeScript strict, ESLint e build de produção: sucesso.
-- Artefato `github-pages`: 97.232.281 bytes.
-- Jobs `quality` e `deploy`: sucesso.
+- src/learning/data.ts
+- src/learning/study-data.ts
+- src/learning/study-data.test.ts
+- src/learning/StudyExplorer.tsx
+- src/learning/tactics.ts
+- src/learning/tactics.test.ts
+- src/learning/storage.ts
+- src/learning/puzzles.ts
+- src/learning/LearningHub.tsx
+- src/styles.css
 
-O deploy do artefato foi concluído pelo GitHub Actions. A URL pública final não foi verificada separadamente neste registro.
+## Limitações transparentes
 
-## 8. Arquivos principais
-
-- `src/learning/data.ts`
-- `src/learning/storage.ts`
-- `src/learning/puzzles.ts`
-- `src/learning/LearningHub.tsx`
-- `src/learning/data.test.ts`
-- `src/learning/storage.test.ts`
-- `src/learning/puzzles.test.ts`
-- `src/app/App.tsx`
-- `src/styles.css`
-
-**Limites conhecidos:** o catálogo contém 22 aberturas selecionadas, não todas as linhas do código ECO; as variantes estão descritas como referências curtas; o modo online de puzzles depende da Lichess, com dois exercícios locais de contingência. Todo o progresso pessoal permanece no navegador e pode ser apagado pelo usuário ao limpar os dados locais do site.
+- As 22 aberturas formam uma seleção didática, não uma enciclopédia ECO exaustiva.
+- As 13 linhas de estudo são linhas selecionadas, não uma base profissional completa de partidas comentadas.
+- O banco online depende da disponibilidade e dos limites da API Lichess.
+- O fallback local contém dois exercícios de mate em um.
+- O rating, repertório e progresso permanecem no navegador, sem conta ou sincronização entre dispositivos.
