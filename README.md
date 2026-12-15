@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. As Fases 1 a 4 implementam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Estado:** Fases 0 a 3 aprovadas. A implementação da Fase 4 está concluída e em validação automatizada no GitHub Actions. Progresso implementado: 80%; aprovação final da Fase 4 depende do CI e do deploy desta revisão.
+**Estado:** Fases 0 a 4 concluídas. O CI aprovou Stockfish WASM, smoke test UCI, TypeScript, ESLint, 46 testes, build de produção, artefato Pages e deploy. Progresso aprovado: 80%. A URL pública final ainda não foi verificada separadamente.
 
 ## Funcionalidades atuais
 
