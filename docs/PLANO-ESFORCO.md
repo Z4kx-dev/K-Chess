@@ -112,7 +112,10 @@
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2026-12-15 | Baseline global de 100 PE, 20 PE por fase, registrado antes da Fase 1 |
-| 1.1 | 2026-12-15 | Aceite da Fase 2: 20/20 PE, sem alterar pesos ou escopo global |\n| 1.2 | 2026-12-15 | Implementação completa da Fase 3 registrada para validação; pesos mantidos em 20 PE |
+| 1.1 | 2026-12-15 | Aceite da Fase 2: 20/20 PE, sem alterar pesos ou escopo global |
+| 1.2 | 2026-12-15 | Registro de execução da Fase 3, mantendo os 20 PE aprovados |
+| 1.3 | 2026-12-15 | Aceite da Fase 3: 20/20 PE após CI, testes e deploy |
+| 1.4 | 2026-12-15 | Aceite da Fase 4: 20/20 PE após integração da árvore, testes e deploy |
 
 ## Registro de aceite da Fase 2
 
@@ -133,6 +136,37 @@
 Os pesos aprovados antes da execução foram mantidos. Os perfis de rating e o índice do relatório são heurísticas internas com limitações explicitadas em [FASE-2.md](FASE-2.md); não são ratings nem métricas oficiais de provedores.
 
 
-## Registro de execução da Fase 3
 
-Os dez pacotes F3.01–F3.10 foram implementados dentro dos pesos originais, sem alteração da distribuição global. A evidência de código e critérios técnicos está em [FASE-3.md](FASE-3.md). O aceite formal permanece condicionado ao workflow de CI da revisão, incluindo testes, smoke test da engine, build e deploy. Não contabilizar os 20 PE até a confirmação verde desse workflow.
+## Registro de aceite da Fase 3
+
+| Pacote | PE aceitos | Evidência |
+|---|---:|---|
+| F3.01 Análise FEN/PGN | 2.5/2.5 | Reconstrução, validação, cancelamento e navegação |
+| F3.02 MultiPV e variantes | 2.0/2.0 | Linhas alternativas e reprodução SAN/FEN |
+| F3.03 Avaliação | 1.5/1.5 | Centipawns, mate e perspectiva |
+| F3.04 Classificação | 2.0/2.0 | Categorias heurísticas e testes |
+| F3.05 Gráfico | 1.5/1.5 | Gráfico selecionável por clique/teclado |
+| F3.06 Chess.com | 2.0/2.0 | Dados públicos e PGN |
+| F3.07 Lichess | 2.0/2.0 | Partidas públicas, PGN e rate limit |
+| F3.08 Live | 2.0/2.0 | Lichess TV, NDJSON e reconexão |
+| F3.09 Espectador | 1.5/1.5 | Modo read-only |
+| F3.10 Engine Live | 3.0/3.0 | Stockfish, feed e histórico de posições |
+| **Total** | **20.0/20.0** | [Workflow 49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205) |
+
+## Registro de aceite da Fase 4
+
+| Pacote | PE aceitos | Evidência |
+|---|---:|---|
+| F4.01 Enciclopédia e ECO | 2.0/2.0 | 22 aberturas, ECO e SAN validados |
+| F4.02 Árvore de variantes | 2.5/2.5 | Árvore interativa, ramificações e transposições |
+| F4.03 Repertórios | 2.0/2.0 | Cor, notas, remoção e persistência |
+| F4.04 Estudos | 2.0/2.0 | 13 linhas e reprodução navegável |
+| F4.05 Puzzles | 2.0/2.0 | API, validação, fallback e rate limit |
+| F4.06 Táticas | 1.5/1.5 | Oito categorias, filtro e explicações |
+| F4.07 Rating | 1.5/1.5 | Rating interno, limites e estatísticas |
+| F4.08 Puzzle Rush | 2.0/2.0 | Três minutos, pontuação e recorde |
+| F4.09 Academia | 2.5/2.5 | Oito aulas, questionários e explicações |
+| F4.10 Competências e progresso | 2.0/2.0 | Indicadores, persistência e recuperação |
+| **Total** | **20.0/20.0** | [Workflow 49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205) |
+
+**Progresso formal aceito: 80/100 PE.** Fases 1 a 4 aceitas com 20/20 PE cada. Fase 5 permanece com 20 PE reservados. A execução conjunta concluiu 96/96 testes em 19 arquivos, TypeScript strict, ESLint, Stockfish UCI smoke test, build de produção e deploy GitHub Pages. Nenhum peso foi movido entre fases.

@@ -11,11 +11,11 @@ A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm 
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída documentalmente; ADR Vite/Next.js e política de lockfile registradas |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 2 | 20% | Stockfish e jogo contra IA | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
-| Fase 3 | 20% | Análise profissional e Live Chess | Implementação ampliada; aguardando CI final e aceite formal |
-| Fase 4 | 20% | Academia e conhecimento enxadrístico | Funcionalidades implementadas; árvore visual de variantes e documentação precisam de revisão |
+| Fase 3 | 20% | Análise profissional e Live Chess | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
+| Fase 4 | 20% | Academia e conhecimento enxadrístico | **Concluída: 20/20 PE aceitos; árvore, testes, CI e deploy aprovados** |
 | Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
-**Progresso formal aceito: 40% (Fase 1: 20/20 PE; Fase 2: 20/20 PE).** As implementações antigas das Fases 3 e 4 não são contabilizadas como concluídas até seus próprios critérios de aceite serem auditados. Não transferir pendências automaticamente para a Fase 5.
+**Progresso formal aceito: 80% (Fases 1, 2, 3 e 4: 20/20 PE cada).** A Fase 5 permanece não iniciada. Nenhum peso foi transferido entre fases.
 
 ## Fase 0 | Fundamentação
 
@@ -75,36 +75,37 @@ Aceite: **20/20 PE**. Workflow [49527807750](https://github.com/Z4kx-dev/K-Chess
 
 ## Fase 3 | Análise profissional e Live Chess | 20%
 
-Relatório detalhado: [FASE-3.md](FASE-3.md). Orçamento fixo: 20 PE.
+Relatório: [FASE-3.md](FASE-3.md). Orçamento fixo: 20 PE.
 
-- [x] F3.01 Análise de FEN/PGN, reconstrução de posições, validação, fila, cancelamento e navegação.
-- [x] F3.02 MultiPV 1–5, seleção de variantes e reprodução navegável SAN/FEN.
-- [x] F3.03 Centipawns, mate, perspectiva e normalização de avaliação.
-- [x] F3.04 Classificação heurística por perda de avaliação e testes de limites.
-- [x] F3.05 Gráfico de avaliação com seleção por clique/teclado.
-- [x] F3.06 Chess.com Published-Data API para arquivos públicos e PGN.
-- [x] F3.07 Lichess API para partidas públicas e PGN.
-- [x] F3.08 Lichess TV incorporada, feed NDJSON e reconexão com respeito a HTTP 429.
-- [x] F3.09 Espectador read-only, sem autenticação ou envio de lances.
-- [x] F3.10 Engine Live com Stockfish, atualização de FEN e navegação por até 200 posições.
+- [x] F3.01 Análise FEN/PGN, reconstrução, fila, cancelamento e navegação.
+- [x] F3.02 MultiPV 1–5 e variantes SAN/FEN navegáveis.
+- [x] F3.03 Centipawns, mate e perspectiva.
+- [x] F3.04 Classificação heurística dos lances.
+- [x] F3.05 Gráfico de avaliação selecionável.
+- [x] F3.06 Chess.com Published-Data API e inspeção PGN.
+- [x] F3.07 Lichess API e inspeção PGN.
+- [x] F3.08 Lichess TV, feed NDJSON e reconexão com rate limit.
+- [x] F3.09 Espectador somente leitura.
+- [x] F3.10 Engine Live Stockfish e histórico de até 200 posições.
 
-**Estado:** implementação concluída; aceite de 20/20 PE depende da conclusão verde do workflow da revisão. Nenhum peso foi movido entre fases. Limitações de disponibilidade, cache e latência dos provedores estão registradas no relatório.
+**Aceite:** 20/20 PE. CI e deploy aprovados no workflow [49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205). Limitações de disponibilidade e cache dos provedores permanecem documentadas.
 
-## Fase 4 | Academia e conhecimento | 20%
+## Fase 4 | Academia e conhecimento enxadrístico | 20%
 
-Implementações existentes:
-- [x] Enciclopédia curada de aberturas e ECO.
-- [x] Linhas SAN e função de construção de árvore.
-- [x] Repertórios e notas locais.
-- [x] Puzzles, fallback offline e Puzzle Rush.
-- [x] Temas táticos e Academia.
-- [x] Persistência versionada.
-- [x] Testes automatizados e CI previamente aprovados.
+Relatório: [FASE-4.md](FASE-4.md). Orçamento fixo: 20 PE.
 
-Pendências:
-- [ ] Conectar árvore de variantes à experiência visual/interativa do StudyExplorer.
-- [ ] Harmonizar README e relatórios com o resultado atual de testes.
-- [ ] Relatório de aceite e auditoria final.
+- [x] F4.01 Enciclopédia curada com 22 aberturas e ECO.
+- [x] F4.02 Árvore visual interativa com ramificações e detecção de transposições.
+- [x] F4.03 Repertório por cor, notas e persistência local.
+- [x] F4.04 13 linhas de estudo reproduzíveis e navegação SAN/FEN.
+- [x] F4.05 Puzzles Lichess, validação e fallback offline.
+- [x] F4.06 Oito categorias táticas, explicações e filtro.
+- [x] F4.07 Rating interno com limites e estatísticas.
+- [x] F4.08 Puzzle Rush de três minutos, recordes e encerramento seguro.
+- [x] F4.09 Oito aulas com questionários e explicações.
+- [x] F4.10 Progresso por competência e persistência versionada.
+
+**Aceite:** 20/20 PE. Árvore, integração, testes, CI e deploy aprovados no workflow [49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205).
 
 ## Fase 5 | Conta, estatísticas e finalização | 20%
 
@@ -119,12 +120,11 @@ Pendências:
 
 A estratégia detalhada está em [TEST-STRATEGY.md](TEST-STRATEGY.md). Testes unitários, componentes, integração, smoke test da engine e E2E automatizados são a base de aceite. Revisão visual manual não bloqueia avanço quando há validação automatizada adequada.
 
-## Validação conhecida da Fase 4
+## Validação conjunta das Fases 3 e 4
 
-- Workflow anterior: https://github.com/Z4kx-dev/K-Chess/actions/runs/49523788906
-- Commit de código então validado: 5de786954573faf191316a338551610b07dbf110
-- Resultado então registrado: 52/52 testes em 11 arquivos.
-- TypeScript strict, ESLint, Stockfish UCI smoke test e build aprovados.
-- Artefato GitHub Pages e deploy concluídos; URL pública não verificada separadamente.
-
-Esse resultado histórico não substitui a auditoria das pendências descritas acima.
+- Workflow: [49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205)
+- Commit: `02bbeeffa15b78d54804a884acf902dc584193da`.
+- 96 testes aprovados em 19 arquivos.
+- TypeScript strict, ESLint, Stockfish 20dev UCI smoke test e build de produção aprovados.
+- Artefato GitHub Pages enviado: 97.234.067 bytes.
+- Jobs quality e deploy concluídos com sucesso.

@@ -1,8 +1,8 @@
 # Korczak Chess | Fase 3: análise profissional e Live Chess
 
-**Estado da implementação:** escopo implementado, aguardando aceite final do CI desta revisão.  
+**Estado:** aceita, 20/20 PE concluídos. CI, testes, build e deploy aprovados.  
 **Orçamento:** 20/20 PE planejados, equivalentes a 20% do projeto.  
-**Progresso acumulado após aceite:** 60%.  
+**Progresso acumulado após aceite:** 60% (Fases 1, 2 e 3).  
 **Limite de escopo:** somente dados públicos e recursos oficiais em modo de leitura. O K-Chess não autentica contas externas nem envia lances.
 
 ## 1. Análise de posições e partidas | F3.01 · 2,5 PE
@@ -117,7 +117,7 @@ Testes automatizados adicionados/expandidos para:
 - importação de partidas públicas Chess.com/Lichess, validação de usuário e HTTP 429;
 - iframe Live somente após clique, canais, temas e atualização manual.
 
-**Critério final:** 20/20 PE somente serão aceitos após o workflow desta revisão concluir Stockfish smoke test, TypeScript strict, ESLint, Vitest, build de produção, upload do artefato e deploy GitHub Pages. O sucesso do CI não substitui testes de disponibilidade dos serviços externos, que podem variar por região, CORS, cache ou manutenção do provedor.
+**Aceite final:** 20/20 PE aceitos. Workflow [49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205) concluiu Stockfish UCI smoke test, TypeScript strict, ESLint, 96 testes do repositório, build de produção, upload do artefato e deploy GitHub Pages. As integrações externas continuam sujeitas à disponibilidade, CORS, cache e manutenção dos provedores.
 
 ## Limitações explícitas
 
@@ -125,3 +125,4 @@ Testes automatizados adicionados/expandidos para:
 - O feed Engine Live desta fase utiliza Lichess TV. Não há feed público equivalente do Chess.com implementado.
 - Ratings e avaliações exibidos são dados do provedor ou cálculos locais, não certificações oficiais do K-Chess.
 - A qualidade e latência da Engine Live dependem do dispositivo, do navegador e do feed externo.
+\n\n**Commit validado:** `02bbeeffa15b78d54804a884acf902dc584193da`. A mesma execução validou a integração final da Fase 3 com a Fase 4.

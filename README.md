@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. O repositório contém o núcleo Standard, Stockfish 20dev WASM, Engine Lab, análise, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Progresso formal aceito: 40% do projeto.** A implementação da Fase 3 está em validação de CI e ainda não foi contabilizada. Fase 1: 20/20 PE. Fase 2: 20/20 PE. As funcionalidades anteriores das Fases 3 e 4 ainda dependem de seus critérios de aceite e não são contabilizadas automaticamente. A Fase 5 não foi iniciada.
+**Progresso formal aceito: 80% do projeto.** Fases 1, 2, 3 e 4: 20/20 PE cada. Fase 5: 0/20 PE, ainda não iniciada. A distribuição global permanece em cinco blocos rigorosamente iguais de 20 PE.
 
 **Site publicado:** https://z4kx-dev.github.io/K-Chess/
 
@@ -25,8 +25,8 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - Relatório pós-partida com classificação de lances, perda média e índice interno estimado (não oficial).
 - Análise de PGN/FEN, gráfico selecionável, variantes MultiPV navegáveis e classificação heurística.
 - Integração de partidas públicas Chess.com/Lichess com inspeção de PGN; visualizador Lichess TV e Engine Live com histórico de posições.
-- Enciclopédia curada de aberturas, repertório local, puzzles e Puzzle Rush.
-- Academia com aulas, questionários e progresso.
+- Enciclopédia com 22 aberturas e ECO, árvore interativa com detecção de transposições, 13 linhas de estudo, repertório local, oito categorias táticas filtráveis, puzzles e Puzzle Rush.
+- Academia com oito aulas, questionários, explicações e progresso por competência.
 - Smoke test automatizado da engine UCI/NNUE.
 
 ## Documentação
@@ -34,7 +34,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - [Plano global de esforço (100 PE)](docs/PLANO-ESFORCO.md)
 - [Fase 0](docs/FASE-0.md)
 - [Fase 1](docs/FASE-1.md)
-- [Fase 2](docs/FASE-2.md)
+- [Fase 2](docs/FASE-2.md)\n- [Fase 3](docs/FASE-3.md)\n- [Fase 4](docs/FASE-4.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Contratos entre módulos](docs/CONTRATOS.md)
 - [Estratégia de testes](docs/TEST-STRATEGY.md)
