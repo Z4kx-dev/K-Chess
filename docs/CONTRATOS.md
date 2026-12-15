@@ -39,8 +39,13 @@ type GameRecord = {
 };
 ```
 
-### EngineConfig e AnalysisResult
+### EngineConfig, RatingReference, PostGameReport e AnalysisResult
 ```ts
+type RatingReference = {
+  platform: "chesscom-rapid" | "lichess-rapid" | "fide";
+  rating: number;
+};
+
 type EngineConfig = {
   skillLevel: number;
   limitStrength: boolean;
@@ -50,6 +55,15 @@ type EngineConfig = {
   moveTimeMs?: number;
   threads: number;
   hashMb: number;
+  ratingReference?: RatingReference;
+};
+
+type PostGameReport = {
+  pgn: string;
+  result: "1-0" | "0-1" | "1/2-1/2" | "*";
+  analyzedPlies: number;
+  depth: number;
+  metricsAreOfficial: false;
 };
 
 type EngineLine = {

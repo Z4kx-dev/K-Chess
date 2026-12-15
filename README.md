@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. O repositório contém o núcleo Standard, Stockfish 20dev WASM, Engine Lab, análise, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Progresso formal aceito: 20% do projeto.** A Fase 1 está concluída em 20/20 pontos de esforço, com CI e deploy aprovados. As funcionalidades das Fases 2 a 4 já presentes no repositório ainda dependem de seus próprios critérios de aceite; não são contabilizadas automaticamente como 60% concluídos. A Fase 5 não foi iniciada.
+**Progresso formal aceito: 40% do projeto.** Fase 1: 20/20 PE. Fase 2: 20/20 PE. As funcionalidades anteriores das Fases 3 e 4 ainda dependem de seus critérios de aceite e não são contabilizadas automaticamente. A Fase 5 não foi iniciada.
 
 **Site publicado:** https://z4kx-dev.github.io/K-Chess/
 
@@ -14,14 +14,15 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - Promoção explícita de peão por qualquer método de movimento.
 - Dois conjuntos visuais de peças, três temas e coordenadas configuráveis.
 
-- Tabuleiro responsivo com interação por toque/clique e arrastar/soltar.
 - Regras legais via chess.js, histórico SAN e estado de partida.
 - Promoção, roque, en passant, xeque, mate e empates.
 - Girar tabuleiro, desfazer lance e iniciar nova partida.
 - Importar FEN/PGN e exportar posição/partida.
 - Preferências locais de aparência e tabuleiro.
-- Partidas contra Stockfish dev-20261213-84eda064 WASM.
-- Engine Lab com Skill Level, Elo limitado, Hash, Threads, MultiPV, profundidade e tempo.
+- Partidas completas contra Stockfish dev-20261213-84eda064 WASM, com escolha de cor e controle de turnos.
+- Engine Lab com Skill Level 0–20, Elo interno, referências Chess.com Rapid/Lichess Rapid/FIDE, Hash, Threads, MultiPV, profundidade e tempo.
+- Preferências da engine persistidas localmente.
+- Relatório pós-partida com classificação de lances, perda média e índice interno estimado (não oficial).
 - Análise de PGN/FEN, gráfico, variantes MultiPV e classificação heurística.
 - Visualizador público read-only da Lichess TV.
 - Enciclopédia curada de aberturas, repertório local, puzzles e Puzzle Rush.
@@ -33,6 +34,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - [Plano global de esforço (100 PE)](docs/PLANO-ESFORCO.md)
 - [Fase 0](docs/FASE-0.md)
 - [Fase 1](docs/FASE-1.md)
+- [Fase 2](docs/FASE-2.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Contratos entre módulos](docs/CONTRATOS.md)
 - [Estratégia de testes](docs/TEST-STRATEGY.md)

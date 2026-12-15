@@ -49,3 +49,12 @@ npm run build
 ## CI
 
 O workflow deve executar as verificações de qualidade antes de publicar. O deploy só recebe o artefato produzido pelo job de qualidade. Pull requests executam qualidade sem publicar. A instalação deve ser reproduzível por lockfile versionado; a ausência de lockfile é falha de preparação a corrigir antes de aceitar alterações de dependências.
+
+## Cobertura adicionada na Fase 2
+
+- Perfis de rating por plataforma, limites e persistência do Engine Lab.
+- Protocolo UCI: handshake, opções, bestmove, orçamento de profundidade/tempo e cancelamento.
+- Seleção de lado humano e sincronização da orientação do tabuleiro.
+- Fluxo de encerramento de partida e geração/cancelamento do relatório pós-partida.
+- Resumo das métricas por cor e limites do índice interno.
+- Workflow de aceite da Fase 2: 75 testes Vitest em 14 arquivos, smoke test real da engine, TypeScript strict, ESLint, build e deploy.

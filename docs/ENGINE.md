@@ -36,9 +36,28 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 2. Analisar posição: executa busca na posição FEN atual sem inserir lances no tabuleiro.
 3. Engine Lab: altera força, Elo, Hash, Threads, MultiPV e orçamento antes de iniciar.
 
+
+## Perfis de rating por plataforma e persistência
+
+O Engine Lab oferece referências manuais para Chess.com Rapid, Lichess Rapid e FIDE clássico. O usuário seleciona a plataforma e informa seu rating; uma escala interna linear transforma essa referência em Skill Level (0–20) e `UCI_Elo` (1320–3190). Os limites de entrada variam conforme o pool selecionado.
+
+Essa operação não consulta contas externas, não autentica provedores e não representa uma conversão estatística entre ratings. A interface informa explicitamente que o resultado é uma referência de dificuldade, não rating oficial nem equivalência garantida.
+
+As preferências de Engine Lab são persistidas no navegador pela chave `korczak-chess.engine.v1`. O armazenamento valida e limita valores, recuperando os padrões se os dados locais estiverem corrompidos.
+
+## Partidas completas e revisão pós-partida
+
+- O jogador escolhe brancas ou pretas; o tabuleiro e os cartões de jogador acompanham a escolha.
+- O turno humano é bloqueado enquanto a engine calcula. O `bestmove` é aplicado ao núcleo `chess.js`, que valida as regras e detecta estados finais.
+- Ao terminar uma partida iniciada contra a IA, o Worker da partida é encerrado e o painel oferece um relatório opcional.
+- O relatório reconstrói o PGN, avalia a posição inicial e cada meio-lance com Stockfish 20dev em profundidade 8, uma thread e Hash 16 MB. O limite é de 80 meios-lances por execução.
+- As avaliações são comparadas pela perspectiva do jogador que realizou o lance. O relatório agrupa melhor lance, excelente, bom, imprecisão, erro e blunder, com perda média e contagens por cor.
+- O índice de 0–100 é uma métrica interna aproximada derivada da perda média de avaliação. Não é accuracy oficial de Chess.com ou Lichess. A classificação depende da profundidade e da versão do motor.
+- A revisão informa progresso, permite cancelamento e pode ser refeita. Falhas do Worker ou timeout são exibidos sem travar o tabuleiro.
+
 ## Validação automatizada
 
-O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O teste carrega a rede NNUE, aguarda `uciok` e `readyok`, executa `position startpos` e `go depth 1`, e exige uma resposta `bestmove` válida. Os testes Vitest também cobrem parsing de avaliação/mate/MultiPV, limites de configuração, inicialização do Worker, falha de carregamento, mensagens inesperadas, cancelamento de busca e encerramento do Worker.
+O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O teste carrega a rede NNUE, aguarda `uciok` e `readyok`, executa `position startpos` e `go depth 1`, e exige uma resposta `bestmove` válida. Os testes Vitest também cobrem parsing de avaliação/mate/MultiPV, limites de configuração, inicialização do Worker, falha de carregamento, mensagens inesperadas, cancelamento de busca, encerramento do Worker, perfis de rating, persistência de configurações, seleção de cor, resumo pós-partida e fluxo de relatório.
 
 ## UCI
 

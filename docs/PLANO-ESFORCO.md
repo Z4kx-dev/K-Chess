@@ -112,3 +112,22 @@
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2026-12-15 | Baseline global de 100 PE, 20 PE por fase, registrado antes da Fase 1 |
+| 1.1 | 2026-12-15 | Aceite da Fase 2: 20/20 PE, sem alterar pesos ou escopo global |
+
+## Registro de aceite da Fase 2
+
+| Pacote | PE aceitos | Evidência |
+|---|---:|---|
+| F2.01 Stockfish 20dev e proveniência | 2.0/2.0 | Commit oficial, tag, build e NNUE verificadas no CI |
+| F2.02 WASM e carregamento | 2.0/2.0 | Build WASM, inicialização e tratamento de isolamento/NNUE |
+| F2.03 Worker e isolamento | 2.0/2.0 | Worker dedicado, descarte, falhas e cancelamento testados |
+| F2.04 Protocolo UCI | 2.5/2.5 | Handshake, opções, posição, go, bestmove e stop |
+| F2.05 Dificuldade 0–20 | 1.5/1.5 | Skill Level e limites validados |
+| F2.06 Elo e perfis | 1.5/1.5 | Referências Chess.com Rapid, Lichess Rapid e FIDE |
+| F2.07 Orçamento de cálculo | 2.0/2.0 | Tempo, profundidade, Hash, Threads e MultiPV |
+| F2.08 Engine Lab | 1.5/1.5 | Controles avançados e persistência local |
+| F2.09 Partidas contra IA | 3.0/3.0 | Cores, turnos, estado final e reinício |
+| F2.10 Relatórios pós-partida | 2.0/2.0 | Análise de PGN, resumo por cor e métricas explicadas |
+| **Total** | **20.0/20.0** | [Workflow 49527807750](https://github.com/Z4kx-dev/K-Chess/actions/runs/49527807750), CI e deploy aprovados |
+
+Os pesos aprovados antes da execução foram mantidos. Os perfis de rating e o índice do relatório são heurísticas internas com limitações explicitadas em [FASE-2.md](FASE-2.md); não são ratings nem métricas oficiais de provedores.

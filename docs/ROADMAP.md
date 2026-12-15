@@ -10,12 +10,12 @@ A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm 
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída documentalmente; ADR Vite/Next.js e política de lockfile registradas |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Implementada em grande parte; critérios complementares pendentes |
+| Fase 2 | 20% | Stockfish e jogo contra IA | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 3 | 20% | Análise profissional e Live Chess | Parcial; integração completa de provedores/Engine Live pendente |
 | Fase 4 | 20% | Academia e conhecimento enxadrístico | Funcionalidades implementadas; árvore visual de variantes e documentação precisam de revisão |
 | Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
-**Progresso formal aceito: 20% (Fase 1: 20/20 PE).** As implementações antigas das Fases 2 a 4 não são contabilizadas como concluídas até seus próprios critérios de aceite serem auditados. Não transferir pendências automaticamente para a Fase 5.
+**Progresso formal aceito: 40% (Fase 1: 20/20 PE; Fase 2: 20/20 PE).** As implementações antigas das Fases 3 e 4 não são contabilizadas como concluídas até seus próprios critérios de aceite serem auditados. Não transferir pendências automaticamente para a Fase 5.
 
 ## Fase 0 | Fundamentação
 
@@ -58,17 +58,20 @@ Workflow validado: [49526036718](https://github.com/Z4kx-dev/K-Chess/actions/run
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 
-Implementações existentes:
-- [x] Stockfish 20dev WASM e NNUE.
-- [x] Worker e protocolo UCI.
-- [x] Skill Level, Elo limitado, Hash, Threads e MultiPV.
-- [x] Engine Lab e partidas contra engine.
-- [x] Smoke test UCI.
+Relatório de aceite: [FASE-2.md](FASE-2.md). Detalhes técnicos: [ENGINE.md](ENGINE.md).
 
-Pendências de certificação:
-- [ ] Confirmar perfis de rating por plataforma.
-- [ ] Integrar relatório pós-partida ao fluxo completo.
-- [ ] Relatório de aceite dedicado e auditoria final.
+- [x] F2.01 Stockfish 20dev oficial, commit, licença e NNUE rastreáveis.
+- [x] F2.02 WASM SIMD/pthreads, carregamento e falhas de isolamento documentadas.
+- [x] F2.03 Worker dedicado, ciclo de vida, erros e cancelamento.
+- [x] F2.04 Protocolo UCI completo, incluindo bestmove e stop.
+- [x] F2.05 Skill Level 0–20.
+- [x] F2.06 Referências de rating Chess.com Rapid, Lichess Rapid e FIDE, com limites e ressalvas.
+- [x] F2.07 Orçamento por profundidade/tempo, Hash, Threads e MultiPV.
+- [x] F2.08 Engine Lab com configurações persistidas.
+- [x] F2.09 Partidas com escolha de cor, controle de turnos, término e reinício.
+- [x] F2.10 Relatório pós-partida com avaliação de posições, categorias e métricas explicadas.
+
+Aceite: **20/20 PE**. Workflow [49527807750](https://github.com/Z4kx-dev/K-Chess/actions/runs/49527807750), 75 testes em 14 arquivos, Stockfish UCI smoke test, build e deploy aprovados.
 
 ## Fase 3 | Análise profissional e Live Chess | 20%
 

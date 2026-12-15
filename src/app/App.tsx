@@ -78,7 +78,7 @@ export default function App() {
       <a href="#play">Jogar</a><a href="#engine">Engine Lab</a><a href="#analysis">Análise</a><a href="#live">Live Chess</a><a href="#academy">Academia</a>
     </nav>
     <main className="workspace" id="home">
-      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> NÚCLEO DE XADREZ · FASE 1</div></section>
+      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> NÚCLEO + STOCKFISH · FASE 2</div></section>
       <section className="play-layout" id="play">
         <div className="board-column">
           <div className="player-card"><div className="avatar dark-avatar">{humanColor==='w'?'♟':'♙'}</div><div><b>Stockfish</b><small>{humanColor==='w'?'Pretas':'Brancas'}</small></div><strong>{game.turn()===(humanColor==='w'?'b':'w')?'●':'○'}</strong></div>
