@@ -146,3 +146,17 @@
 .tactic-filter{display:flex;align-items:center;gap:9px;margin:0 0 10px;color:#aeb5c1;font-size:10px}
 .tactic-filter select{min-width:190px;background:#11151c;border:1px solid #3b4350;border-radius:7px;color:#e7e9ef;padding:8px 10px;font-size:10px}
 @media(max-width:480px){.tactic-filter{align-items:stretch;flex-direction:column}.tactic-filter select{width:100%}}
+
+
+/* Independent desktop screen-recognition capture */
+.screen-recognition-panel{max-width:1160px;margin:10px auto 36px;padding:22px;background:#191d25;border:1px solid #303744;border-radius:12px}
+.screen-capture-state{font-size:9px;letter-spacing:.12em;color:#9299a8;border:1px solid #414958;border-radius:30px;padding:7px 10px}
+.screen-capture-state.active{color:#72b99a;border-color:#477c68}
+.screen-capture-actions{display:flex;align-items:center;gap:14px;margin:16px 0;color:#9299a8;font-size:10px}
+.screen-preview{position:relative;min-height:180px;max-height:520px;display:grid;place-items:center;overflow:hidden;background:#11151c;border:1px dashed #414958;border-radius:9px}
+.screen-preview canvas{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+.screen-preview-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:20px;text-align:center;color:#9299a8}
+.screen-preview-empty svg{color:#d7b875}
+.screen-preview-empty b{font-size:12px;color:#d2d6df}
+.screen-preview-empty span{font-size:11px;max-width:360px;line-height:1.5}
+@media(max-width:600px){.screen-recognition-panel{padding:16px}.screen-capture-actions{align-items:flex-start;flex-direction:column}}
