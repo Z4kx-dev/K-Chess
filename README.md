@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições e um visualizador público de partidas ao vivo.
 
-**Estado:** Fases 0, 1, 2 e 3 concluídas. O CI validou Stockfish WASM, smoke test UCI, TypeScript, ESLint, 28 testes, build de produção, artefato Pages e job de deploy. A URL pública final não foi verificada separadamente.
+**Estado:** Fases 0, 1, 2 e 3 concluídas. A validação mais recente aprovou Stockfish WASM, smoke test UCI, TypeScript, ESLint, 39 testes, build de produção, artefato Pages e job de deploy. A URL pública final ainda não foi verificada separadamente.
 
 ## Funcionalidades atuais
 
@@ -16,7 +16,7 @@ Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o nú
 - Partidas locais contra Stockfish dev-20261213-84eda064 WASM, escolhendo jogar de brancas ou pretas.
 - Engine Lab com Skill Level, Elo limitado, Hash, Threads, MultiPV, profundidade ou tempo por lance.
 - Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
-- Análise de PGN/FEN posição a posição, gráfico de avaliação e classificação heurística de lances.
+- Análise de PGN/FEN posição a posição, gráfico de avaliação, variantes MultiPV e classificação heurística de lances.
 - Visualizador público somente leitura da Lichess TV, com canais e temas selecionáveis.
 - Smoke test automatizado que inicia a engine, negocia UCI, carrega NNUE e exige uma resposta `bestmove` real.
 
