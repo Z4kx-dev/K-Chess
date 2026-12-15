@@ -1,8 +1,30 @@
-import { describe, expect, it } from 'vitest'
-import { clampEngineSettings, parseInfoLine } from './uci'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clampEngineSettings, parseInfoLine, UciEngine } from './uci'
+
+class FakeWorker {
+  static instances: FakeWorker[] = []
+  onmessage: ((event: MessageEvent) => void) | null = null
+  onerror: ((event: ErrorEvent) => void) | null = null
+  messages: string[] = []
+  terminated = false
+
+  constructor() { FakeWorker.instances.push(this) }
+
+  postMessage(message: string) {
+    this.messages.push(message)
+    if (message === 'uci') queueMicrotask(() => this.emit('uciok'))
+    if (message === 'isready') queueMicrotask(() => this.emit('readyok'))
+  }
+
+  emit(data: unknown) {
+    this.onmessage?.({ data } as MessageEvent)
+  }
+
+  terminate() { this.terminated = true }
+}
 
 describe('configuração UCI', () => {
-  it('limita força, Elo e memória aos intervalos suportados pela interface', () => {
+  it('limita força, Elo, memória, MultiPV e threads', () => {
     expect(clampEngineSettings({ skillLevel: 25, limitStrength: true, elo: 900, hashMb: 128, multiPv: 9, threads: 20 })).toEqual({
       skillLevel: 20, limitStrength: true, elo: 1320, hashMb: 64, multiPv: 5, threads: 8,
     })
@@ -28,5 +50,54 @@ describe('configuração UCI', () => {
 
   it('ignora mensagens que não são linhas info', () => {
     expect(parseInfoLine('bestmove e2e4')).toBeNull()
+  })
+})
+
+describe('ciclo de vida do Worker UCI', () => {
+  beforeEach(() => {
+    FakeWorker.instances = []
+    vi.stubGlobal('Worker', FakeWorker)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('aguarda o WASM, negocia UCI, aplica Threads e encerra o Worker', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+
+    await engine.configure({ skillLevel: 12, limitStrength: true, elo: 1900, hashMb: 32, multiPv: 3, threads: 2 })
+    expect(worker.messages).toContain('uci')
+    expect(worker.messages).toContain('setoption name Threads value 2')
+    expect(worker.messages).toContain('setoption name MultiPV value 3')
+    expect(worker.messages).toContain('isready')
+
+    engine.dispose()
+    expect(worker.terminated).toBe(true)
+  })
+
+  it('rejeita inicialização quando o Worker reporta erro', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-error', message: 'NNUE ausente' })
+    await expect(startup).rejects.toThrow('NNUE ausente')
+    engine.dispose()
+  })
+
+  it('cancela uma busca pendente sem deixar a Promise presa', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+
+    const pending = engine.bestMove('8/8/8/8/8/8/4K3/6k1 w - - 0 1', { mode: 'depth', depth: 8 })
+    expect(worker.messages).toContain('go depth 8')
+    engine.stop()
+    await expect(pending).resolves.toBeNull()
+    expect(worker.messages).toContain('stop')
+    engine.dispose()
   })
 })
