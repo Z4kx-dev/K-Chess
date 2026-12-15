@@ -6,6 +6,12 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 
 ## Funcionalidades atuais
 
+- Navegação por áreas: Jogar, Engine Lab, Análise, Live Chess e Academia.
+- Marca vetorial Korczak Chess e interface adaptada a celular e desktop.
+- Tabuleiro Standard com seleção, casas legais, toque/clique e drag-and-drop.
+- Promoção explícita de peão por qualquer método de movimento.
+- Dois conjuntos visuais de peças, três temas e coordenadas configuráveis.
+
 - Tabuleiro responsivo com interação por toque/clique e arrastar/soltar.
 - Regras legais via chess.js, histórico SAN e estado de partida.
 - Promoção, roque, en passant, xeque, mate e empates.
@@ -22,7 +28,9 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 
 ## Documentação
 
+- [Plano global de esforço (100 PE)](docs/PLANO-ESFORCO.md)
 - [Fase 0](docs/FASE-0.md)
+- [Fase 1](docs/FASE-1.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Contratos entre módulos](docs/CONTRATOS.md)
 - [Estratégia de testes](docs/TEST-STRATEGY.md)
