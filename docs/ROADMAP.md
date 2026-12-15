@@ -2,12 +2,14 @@
 
 ## Regra oficial de distribuição
 
+O inventário quantitativo completo está em [PLANO-ESFORCO.md](PLANO-ESFORCO.md). Ele foi registrado antes da execução da Fase 1 e distribui 100 PE em cinco blocos rigorosamente iguais de 20 PE.
+
 A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm peso fixo de 20% cada. Cada fase mantém seu próprio inventário de tarefas e pesos internos, registrado antes da execução. Mudanças de escopo exigem redistribuição documentada antes de começar.
 
 | Fase | Peso | Escopo | Estado auditado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída documentalmente; ADR Vite/Next.js e política de lockfile registradas |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementada em grande parte; certificação integral pendente |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e testes ampliados; aceite final condicionado ao CI do commit atual |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Implementada em grande parte; critérios complementares pendentes |
 | Fase 3 | 20% | Análise profissional e Live Chess | Parcial; integração completa de provedores/Engine Live pendente |
 | Fase 4 | 20% | Academia e conhecimento enxadrístico | Funcionalidades implementadas; árvore visual de variantes e documentação precisam de revisão |
@@ -34,17 +36,21 @@ A Fase 0 está concluída como fundamentação. O item do lockfile é uma condi�
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
-Implementações existentes:
-- [x] Layout responsivo, identidade visual e navegação.
-- [x] Tabuleiro, peças, orientação, seleção e movimentos.
-- [x] Regras legais, promoção, roque, en passant, xeque, mate e empate.
-- [x] Histórico SAN, PGN e FEN.
-- [x] Preferências locais.
-- [x] Testes automatizados, TypeScript strict, lint e build.
+Relatório de aceite: [FASE-1.md](FASE-1.md). Orçamento detalhado: [PLANO-ESFORCO.md](PLANO-ESFORCO.md).
 
-Pendências de certificação:
-- [ ] Relatório de aceite completo e E2E Playwright dos fluxos críticos.
-- [ ] Auditoria final de todos os critérios originais.
+Implementação desta rodada:
+- [x] Navegação por áreas e âncoras funcionais para Jogo, Engine Lab, Análise, Live e Academia.
+- [x] Marca vetorial e identidade visual.
+- [x] Tabuleiro 8×8, seleção, lances legais, toque/clique e drag-and-drop.
+- [x] Dois conjuntos visuais de peças, temas, animação e movimento reduzido.
+- [x] Promoção explícita de peça por clique e drag-and-drop.
+- [x] Regras Standard, estado da partida, histórico SAN, FEN/PGN.
+- [x] Preferências locais e interface responsiva.
+- [x] Testes ampliados de domínio e interação.
+
+Aceite final:
+- [ ] CI do commit final verde (typecheck, lint, testes, smoke da engine e build).
+- [ ] Revisão final do resultado automatizado e sincronização do relatório de aceite.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 
