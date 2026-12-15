@@ -126,3 +126,19 @@
 .live-history-controls{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .live-history-controls span{font-size:8px;color:#9299a8}
 .live-history-controls button{display:inline-flex;align-items:center;gap:4px}
+
+
+/* Interactive opening-variation tree */
+.study-tree-panel{margin:13px 0;padding:12px;background:#191e26;border:1px solid #303744;border-radius:8px}
+.study-tree-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.study-tree-heading b{font-size:11px;color:#e0c98f}
+.study-tree-heading small{font-size:9px;color:#9299a8}
+.study-tree-scroll{max-height:230px;overflow:auto;padding:3px 2px}
+.study-tree-scroll ul{list-style:none;margin:0;padding-left:13px;border-left:1px solid #414958}
+.study-tree-scroll>ul{display:flex;flex-wrap:wrap;gap:7px;padding:0;border:0}
+.study-tree-scroll li{margin:4px 0 0;min-width:0}
+.study-tree-move{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 7px;background:#252c37;border:1px solid #3b4350;border-radius:5px;color:#cbd1db;font-size:9px;white-space:nowrap}
+.study-tree-move:hover,.study-tree-move.selected{border-color:#b99d5c;background:#302b20;color:#f0d99f}
+.study-tree-move small{color:#9299a8;font-size:8px}
+.study-tree-move.selected small{color:#d7b875}
+@media(max-width:760px){.study-tree-heading{align-items:flex-start;flex-direction:column;gap:4px}.study-tree-scroll{max-height:190px}}
