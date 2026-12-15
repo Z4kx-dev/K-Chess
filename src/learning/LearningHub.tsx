@@ -130,7 +130,11 @@ export default function LearningHub() {
     if (!puzzle || !puzzleGame || puzzleSolved || puzzleLoading) return
     const next = new Chess(puzzleGame.fen())
     let played
-    try { played = next.move({ from, to, promotion: 'q' }) } catch { return }
+    try {
+      const piece = next.get(from)
+      const promotes = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))
+      played = next.move({ from, to, ...(promotes ? { promotion: 'q' } : {}) })
+    } catch { return }
     if (!played) return
     const playedUci = played.from + played.to + (played.promotion ?? '')
     if (playedUci !== puzzle.solution[solutionIndex]) {
@@ -143,7 +147,11 @@ export default function LearningHub() {
     const puzzleSide = puzzle.fen.split(' ')[1] as 'w'|'b'
     while (index < puzzle.solution.length && next.turn() !== puzzleSide) {
       const reply = puzzle.solution[index]
-      next.move({ from: reply.slice(0,2), to: reply.slice(2,4), promotion: reply.slice(4,5) || 'q' })
+      const from = reply.slice(0,2) as Square
+      const to = reply.slice(2,4) as Square
+      const piece = next.get(from)
+      const promotes = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))
+      next.move({ from, to, ...(promotes ? { promotion: reply.slice(4,5) || 'q' } : {}) })
       index += 1
     }
     setPuzzleGame(next); setSolutionIndex(index)
