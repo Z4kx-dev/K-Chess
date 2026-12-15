@@ -44,6 +44,7 @@ describe('preparação da análise', () => {
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1'
     expect(buildAnalysisPositions('', fen)[0].fen).toBe(fen)
     expect(() => buildAnalysisPositions('', '')).toThrow('Informe uma posição FEN ou uma partida PGN.')
+    expect(() => buildAnalysisPositions('x'.repeat(100_001), fen)).toThrow('O PGN excede o limite de 100 KB.')
   })
 
   it('preserva a posição inicial personalizada declarada no PGN', () => {
