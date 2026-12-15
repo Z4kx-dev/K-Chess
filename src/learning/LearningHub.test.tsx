@@ -42,6 +42,7 @@ describe('LearningHub', () => {
   it('locks the board when a Puzzle Rush round is ended', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'))
     render(<LearningHub />)
+    fireEvent.click(screen.getByRole('button', { name: 'Puzzles' }))
     fireEvent.click(screen.getByRole('button', { name: /Puzzle Rush/ }))
     fireEvent.click(screen.getByRole('button', { name: /Iniciar Rush de 3 minutos/ }))
     expect(await screen.findByText('Banco offline')).toBeTruthy()
@@ -58,7 +59,7 @@ describe('LearningHub', () => {
     fireEvent.click(screen.getByRole('gridcell', { name: 'g6' }))
     fireEvent.click(screen.getByRole('gridcell', { name: 'g7' }))
     expect(await screen.findByText(/Correto! Você encontrou a sequência/)).toBeTruthy()
-    expect(screen.getByText('805')).toBeTruthy()
+    expect(screen.getByText('805', { selector: '.puzzle-rating b' })).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('korczak-chess.learning.v1') ?? '{}').puzzlesSolved).toBe(1)
   })
 })
