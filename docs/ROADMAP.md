@@ -6,13 +6,13 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase | Peso | Escopo | Estado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Em correção; aguardando CI verde |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Implementada; CI em validação |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação concluída; CI e deploy em validação |
+| Fase 2 | 20% | Stockfish e jogo contra IA | Parcial; não aprovada |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso aprovado: 0% de 100%. A Fase 1 só será contabilizada após todos os critérios de aceite e CI verde.**
+**Progresso aprovado: 0% de 100% até a confirmação do deploy da Fase 1.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -32,7 +32,7 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 **Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada deve confirmar compilação, tipagem, lint, testes e geração do artefato. O estado final da fase será atualizado após o resultado do Actions.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
-- [ ] Selecionar build fixa Stockfish 20dev e cumprir GPLv3.
+- [ ] Selecionar build fixa Stockfish 20dev e cumprir GPLv3. (O código atual usa Stockfish.js 19.0.2, portanto não atende ao requisito.)
 - [ ] Implementar Worker e protocolo UCI.
 - [ ] Configurações de força e orçamento de cálculo.
 - [ ] Engine Lab e partida contra IA.
