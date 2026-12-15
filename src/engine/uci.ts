@@ -4,17 +4,8 @@ export type EngineLine =
   | { type: 'bestmove'; move: string }
   | { type: 'error'; message: string }
 
-export type EngineSettings = {
-  skillLevel: number
-  limitStrength: boolean
-  elo: number
-  hashMb: number
-  multiPv: number
-}
-
-export type SearchBudget =
-  | { mode: 'depth'; depth: number }
-  | { mode: 'time'; moveTimeMs: number }
+export type EngineSettings = { skillLevel: number; limitStrength: boolean; elo: number; hashMb: number; multiPv: number; threads: number }
+export type SearchBudget = { mode: 'depth'; depth: number } | { mode: 'time'; moveTimeMs: number }
 
 export function clampEngineSettings(settings: EngineSettings): EngineSettings {
   return {
@@ -23,6 +14,7 @@ export function clampEngineSettings(settings: EngineSettings): EngineSettings {
     elo: Math.max(1320, Math.min(3190, Math.round(settings.elo))),
     hashMb: Math.max(1, Math.min(64, Math.round(settings.hashMb))),
     multiPv: Math.max(1, Math.min(5, Math.round(settings.multiPv))),
+    threads: Math.max(1, Math.min(8, Math.round(settings.threads))),
   }
 }
 
@@ -38,24 +30,16 @@ export function parseInfoLine(raw: string, sideToMove: 'w' | 'b' = 'w'): EngineL
   const nps = Number(read(/\bnps (\d+)/) ?? 0)
   const timeMs = Number(read(/\btime (\d+)/) ?? 0)
   const multipv = Number(read(/\bmultipv (\d+)/) ?? 1)
-  return {
-    type: 'info',
-    depth,
-    score: cp === undefined ? null : sign * Number(cp) / 100,
-    mate: mateRaw === undefined ? null : sign * Number(mateRaw),
-    pv,
-    nodes: nodes || null,
-    nps: nps || null,
-    timeMs: timeMs || null,
-    multipv,
-  }
+  return { type: 'info', depth, score: cp === undefined ? null : sign * Number(cp) / 100, mate: mateRaw === undefined ? null : sign * Number(mateRaw), pv, nodes: nodes || null, nps: nps || null, timeMs: timeMs || null, multipv }
 }
 
 type Waiter = { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+type WaitKind = 'startup' | 'uci' | 'ready'
 
 export class UciEngine {
   private worker: Worker
   private listeners = new Set<(line: EngineLine) => void>()
+  private startupWaiter?: Waiter
   private uciWaiter?: Waiter
   private readyWaiter?: Waiter
   private bestMoveResolve?: (move: string | null) => void
@@ -64,15 +48,24 @@ export class UciEngine {
   private disposed = false
 
   constructor() {
-    this.worker = new Worker(`${import.meta.env.BASE_URL}engines/stockfish-19-lite-single.js`)
-    this.worker.onmessage = event => this.parse(String(event.data))
-    this.worker.onerror = () => {
-      const error = new Error('Falha ao carregar Stockfish. Verifique a conexão e tente novamente.')
-      this.uciWaiter?.reject(error)
-      this.readyWaiter?.reject(error)
-      this.bestMoveResolve?.(null)
-      this.emit({ type: 'error', message: error.message })
+    this.worker = new Worker(`${import.meta.env.BASE_URL}engines/stockfish-web.worker.js`, { type: 'module' })
+    this.worker.onmessage = event => {
+      const data: unknown = event.data
+      if (data && typeof data === 'object' && 'type' in data) {
+        const message = data as { type: string; message?: string }
+        if (message.type === 'engine-ready') {
+          this.finishWaiter(this.startupWaiter)
+          this.startupWaiter = undefined
+          return
+        }
+        if (message.type === 'engine-error') {
+          this.fail(new Error(message.message ?? 'Falha ao iniciar Stockfish.'))
+          return
+        }
+      }
+      this.parse(String(data))
     }
+    this.worker.onerror = () => this.fail(new Error('Falha ao carregar Stockfish WASM no Worker.'))
   }
 
   onLine(listener: (line: EngineLine) => void) {
@@ -80,27 +73,46 @@ export class UciEngine {
     return () => this.listeners.delete(listener)
   }
 
-  private emit(line: EngineLine) {
-    this.listeners.forEach(listener => listener(line))
+  private emit(line: EngineLine) { this.listeners.forEach(listener => listener(line)) }
+  private getWaiter(kind: WaitKind) { return kind === 'startup' ? this.startupWaiter : kind === 'uci' ? this.uciWaiter : this.readyWaiter }
+  private setWaiter(kind: WaitKind, waiter?: Waiter) {
+    if (kind === 'startup') this.startupWaiter = waiter
+    else if (kind === 'uci') this.uciWaiter = waiter
+    else this.readyWaiter = waiter
   }
-
+  private finishWaiter(waiter?: Waiter) {
+    if (!waiter) return
+    clearTimeout(waiter.timer)
+    waiter.resolve()
+  }
+  private rejectWaiter(kind: WaitKind, error: Error) {
+    const waiter = this.getWaiter(kind)
+    if (!waiter) return
+    clearTimeout(waiter.timer)
+    this.setWaiter(kind)
+    waiter.reject(error)
+  }
+  private waitFor(kind: WaitKind, timeoutMs = 15000) {
+    return new Promise<void>((resolve, reject) => {
+      const waiter: Waiter = { resolve, reject, timer: setTimeout(() => {
+        this.setWaiter(kind)
+        reject(new Error(kind === 'startup' ? 'A engine demorou demais para carregar. Verifique a conexão e o suporte a WASM multithread.' : kind === 'uci' ? 'Stockfish não respondeu ao protocolo UCI.' : 'Stockfish não ficou pronto a tempo.'))
+      }, timeoutMs) }
+      this.setWaiter(kind, waiter)
+    })
+  }
+  private fail(error: Error) {
+    this.rejectWaiter('startup', error)
+    this.rejectWaiter('uci', error)
+    this.rejectWaiter('ready', error)
+    this.cancelPendingMove()
+    this.emit({ type: 'error', message: error.message })
+  }
   private parse(raw: string) {
-    if (raw === 'uciok') {
-      this.finishWaiter(this.uciWaiter)
-      this.uciWaiter = undefined
-      return
-    }
-    if (raw === 'readyok') {
-      this.finishWaiter(this.readyWaiter)
-      this.readyWaiter = undefined
-      this.emit({ type: 'ready' })
-      return
-    }
+    if (raw === 'uciok') { this.finishWaiter(this.uciWaiter); this.uciWaiter = undefined; return }
+    if (raw === 'readyok') { this.finishWaiter(this.readyWaiter); this.readyWaiter = undefined; this.emit({ type: 'ready' }); return }
     const info = parseInfoLine(raw, this.sideToMove)
-    if (info) {
-      this.emit(info)
-      return
-    }
+    if (info) { this.emit(info); return }
     if (raw.startsWith('bestmove ')) {
       const move = raw.split(/\s+/)[1] ?? '(none)'
       if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
@@ -110,63 +122,36 @@ export class UciEngine {
       this.emit({ type: 'bestmove', move })
     }
   }
-
-  private finishWaiter(waiter?: Waiter) {
-    if (!waiter) return
-    clearTimeout(waiter.timer)
-    waiter.resolve()
-  }
-
-  private waitFor(kind: 'uci' | 'ready', timeoutMs = 15000) {
-    return new Promise<void>((resolve, reject) => {
-      const waiter: Waiter = {
-        resolve,
-        reject,
-        timer: setTimeout(() => {
-          if (kind === 'uci') this.uciWaiter = undefined
-          else this.readyWaiter = undefined
-          reject(new Error(kind === 'uci' ? 'Stockfish não respondeu ao protocolo UCI.' : 'Stockfish não ficou pronto a tempo.'))
-        }, timeoutMs),
-      }
-      if (kind === 'uci') this.uciWaiter = waiter
-      else this.readyWaiter = waiter
-    })
-  }
-
-  private send(command: string) {
-    if (!this.disposed) this.worker.postMessage(command)
-  }
+  private send(command: string) { if (!this.disposed) this.worker.postMessage(command) }
 
   async initialize() {
+    await this.waitFor('startup', 180000)
     const uci = this.waitFor('uci')
     this.send('uci')
     await uci
     await this.ready()
   }
-
   private async ready() {
     const pending = this.waitFor('ready')
     this.send('isready')
     await pending
   }
-
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
     this.send(`setoption name Skill Level value ${safe.skillLevel}`)
     this.send(`setoption name UCI_LimitStrength value ${safe.limitStrength ? 'true' : 'false'}`)
     this.send(`setoption name UCI_Elo value ${safe.elo}`)
+    this.send(`setoption name Threads value ${safe.threads}`)
     this.send(`setoption name Hash value ${safe.hashMb}`)
     this.send(`setoption name MultiPV value ${safe.multiPv}`)
     await this.ready()
   }
-
   private cancelPendingMove() {
     if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
     this.bestMoveTimer = undefined
     this.bestMoveResolve?.(null)
     this.bestMoveResolve = undefined
   }
-
   async bestMove(fen: string, budget: SearchBudget): Promise<string | null> {
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
@@ -183,23 +168,20 @@ export class UciEngine {
     this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
     return result
   }
-
   analyze(fen: string, budget: SearchBudget) {
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
     this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
   }
-
-  stop() {
-    this.cancelPendingMove()
-    this.send('stop')
-  }
-
+  stop() { this.cancelPendingMove(); this.send('stop') }
   dispose() {
     if (this.disposed) return
     this.stop()
     this.disposed = true
+    this.rejectWaiter('startup', new Error('Engine encerrada.'))
+    this.rejectWaiter('uci', new Error('Engine encerrada.'))
+    this.rejectWaiter('ready', new Error('Engine encerrada.'))
     this.worker.terminate()
     this.listeners.clear()
   }
