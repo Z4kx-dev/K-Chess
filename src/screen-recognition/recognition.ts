@@ -1,0 +1,145 @@
+import { Chess, type Square } from 'chess.js'
+
+export type BoardRect = { x: number; y: number; size: number }
+export type PieceCode = 'P'|'N'|'B'|'R'|'Q'|'K'|'p'|'n'|'b'|'r'|'q'|'k'
+export type CellCode = PieceCode | null
+export type RecognitionResult = { board: CellCode[]; confidence: number; uncertain: number[] }
+type Template = { code: PieceCode; values: Float32Array; norm: number }
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+const FILES = 'abcdefgh'
+const PIECES: PieceCode[] = ['r','n','b','q','k','p','R','N','B','Q','K','P']
+
+function expectedStart(row: number, col: number): PieceCode | null {
+  const back: PieceCode[] = ['r','n','b','q','k','b','n','r']
+  if (row === 0) return back[col]
+  if (row === 1) return 'p'
+  if (row === 6) return 'P'
+  if (row === 7) return back[col].toUpperCase() as PieceCode
+  return null
+}
+
+function squarePatch(image: ImageData, rect: BoardRect, row: number, col: number): Float32Array {
+  const size = 24, result = new Float32Array(size * size)
+  const x0 = rect.x + col * rect.size / 8
+  const y0 = rect.y + row * rect.size / 8
+  const cell = rect.size / 8
+  const inset = cell * 0.18
+  const span = cell - inset * 2
+  const values: number[] = []
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const px = Math.min(image.width - 1, Math.max(0, Math.floor(x0 + inset + (x + .5) * span / size)))
+    const py = Math.min(image.height - 1, Math.max(0, Math.floor(y0 + inset + (y + .5) * span / size)))
+    const index = (py * image.width + px) * 4
+    const [r,g,b] = [image.data[index],image.data[index+1],image.data[index+2]]
+    values[y * size + x] = (r * .299 + g * .587 + b * .114) / 255
+  }
+  // Remove each square's average luminance so the same piece template tolerates
+  // alternating light/dark squares and moderate display brightness differences.
+  const mean = values.reduce((sum,value)=>sum+value,0) / values.length
+  for (let i=0;i<values.length;i++) result[i] = values[i] - mean
+  return result
+}
+
+function norm(values: Float32Array) {
+  let total = 0
+  for (const value of values) total += value * value
+  return Math.sqrt(total) || 1
+}
+function similarity(a: Float32Array, aNorm: number, b: Float32Array, bNorm: number) {
+  let dot = 0
+  for (let i=0;i<a.length;i++) dot += a[i] * b[i]
+  return dot / (aNorm * bNorm)
+}
+function indexToSquare(index: number, flipped: boolean): Square {
+  const row = Math.floor(index / 8), col = index % 8
+  const file = flipped ? 7-col : col
+  const rank = flipped ? row+1 : 8-row
+  return (FILES[file] + rank) as Square
+}
+export function boardToFenPlacement(board: CellCode[]) {
+  const ranks: string[] = []
+  for (let row=0;row<8;row++) {
+    let line='', empty=0
+    for(let col=0;col<8;col++) {
+      const piece=board[row*8+col]
+      if (!piece) empty++
+      else { if(empty) line+=empty; empty=0; line+=piece }
+    }
+    if(empty) line+=empty
+    ranks.push(line)
+  }
+  return ranks.join('/')
+}
+export function boardSignature(board: CellCode[]) { return board.map(piece=>piece??'.').join('') }
+
+export class BoardPieceRecognizer {
+  private templates: Template[] = []
+  get calibrated() { return this.templates.length === 12 }
+
+  calibrateInitialPosition(image: ImageData, rect: BoardRect, flipped = false) {
+    const templates: Template[] = []
+    for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
+      const code = expectedStart(row,col)
+      if(!code) continue
+      const patch=squarePatch(image,rect,row,col)
+      templates.push({code,values:patch,norm:norm(patch)})
+    }
+    // Calibration is only valid if all twelve piece classes occur in the
+    // standard initial arrangement; duplicated classes intentionally share samples.
+    this.templates=PIECES.map(code=>{
+      const source=templates.find(item=>item.code===code)
+      if(!source) throw new Error('Não foi possível criar o modelo visual das peças.')
+      return source
+    })
+    void flipped
+  }
+
+  recognize(image: ImageData, rect: BoardRect, flipped = false): RecognitionResult {
+    if(!this.calibrated) throw new Error('Calibre o reconhecimento usando uma posição inicial padrão.')
+    const board: CellCode[]=[]
+    const uncertain:number[]=[]
+    let totalConfidence=0
+    for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
+      const patch=squarePatch(image,rect,row,col)
+      const energy=norm(patch)
+      if(energy < 0.055) { board.push(null); totalConfidence+=1; continue }
+      const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
+      const best=ranked[0]
+      const margin=best.score-ranked[1].score
+      const confidence=Math.max(0,Math.min(1,(best.score+1)/2))*Math.min(1,margin*5)
+      if(best.score < 0.58 || margin < 0.035) {
+        board.push(null)
+        uncertain.push(row*8+col)
+      } else {
+        board.push(best.code)
+        totalConfidence+=confidence
+      }
+    }
+    // Orientation parameter is used by the caller to map visual indices to chess squares.
+    void flipped
+    return {board,confidence:totalConfidence/64,uncertain}
+  }
+}
+
+export function advancePosition(game: Chess, observed: CellCode[]) {
+  const signature=boardSignature(observed)
+  const current=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+  if(boardSignature(current)===signature) return {status:'unchanged' as const,game}
+  const candidates=game.moves({verbose:true})
+  for(const move of candidates) {
+    const copy=new Chess(game.fen())
+    copy.move({from:move.from,to:move.to,promotion:move.promotion})
+    const next=copy.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    if(boardSignature(next)===signature) return {status:'advanced' as const,game:copy,move:move.san}
+  }
+  return {status:'ambiguous' as const,game}
+}
+
+export function createSeedGame(fen?: string) {
+  return fen?.trim() ? new Chess(fen.trim()) : new Chess(START)
+}
+export function visualBoardToSquare(index:number,flipped:boolean) { return indexToSquare(index,flipped) }
+export function isValidBoardRect(rect:BoardRect,image:ImageData) {
+  return Number.isFinite(rect.x)&&Number.isFinite(rect.y)&&Number.isFinite(rect.size)&&rect.size>=80&&rect.x>=0&&rect.y>=0&&rect.x+rect.size<=image.width&&rect.y+rect.size<=image.height
+}
