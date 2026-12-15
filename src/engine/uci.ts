@@ -62,7 +62,7 @@ export class UciEngine {
   private disposed = false
 
   constructor() {
-    this.worker = new Worker(\`\${import.meta.env.BASE_URL}engines/stockfish-19-lite-single.js\`)
+    this.worker = new Worker(`${import.meta.env.BASE_URL}engines/stockfish-19-lite-single.js`)
     this.worker.onmessage = event => this.parse(String(event.data))
     this.worker.onerror = () => {
       const error = new Error('Falha ao carregar Stockfish. Verifique a conexão e tente novamente.')
@@ -150,10 +150,10 @@ export class UciEngine {
 
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
-    this.send(\`setoption name Skill Level value \${safe.skillLevel}\`)
-    this.send(\`setoption name UCI_LimitStrength value \${safe.limitStrength ? 'true' : 'false'}\`)
-    this.send(\`setoption name UCI_Elo value \${safe.elo}\`)
-    this.send(\`setoption name Hash value \${safe.hashMb}\`)
+    this.send(`setoption name Skill Level value ${safe.skillLevel}`)
+    this.send(`setoption name UCI_LimitStrength value ${safe.limitStrength ? 'true' : 'false'}`)
+    this.send(`setoption name UCI_Elo value ${safe.elo}`)
+    this.send(`setoption name Hash value ${safe.hashMb}`)
     await this.ready()
   }
 
@@ -167,7 +167,7 @@ export class UciEngine {
   async bestMove(fen: string, budget: SearchBudget): Promise<string | null> {
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
-    this.send(\`position fen \${fen}\`)
+    this.send(`position fen ${fen}`)
     const result = new Promise<string | null>(resolve => {
       this.bestMoveResolve = resolve
       this.bestMoveTimer = setTimeout(() => {
@@ -177,15 +177,15 @@ export class UciEngine {
         this.emit({ type: 'error', message: 'A busca excedeu o tempo limite. Reduza a profundidade ou o tempo de cálculo.' })
       }, 60000)
     })
-    this.send(budget.mode === 'depth' ? \`go depth \${Math.max(1, Math.min(24, budget.depth))}\` : \`go movetime \${Math.max(100, Math.min(10000, budget.moveTimeMs))}\`)
+    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
     return result
   }
 
   analyze(fen: string, budget: SearchBudget) {
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
-    this.send(\`position fen \${fen}\`)
-    this.send(budget.mode === 'depth' ? \`go depth \${Math.max(1, Math.min(24, budget.depth))}\` : \`go movetime \${Math.max(100, Math.min(10000, budget.moveTimeMs))}\`)
+    this.send(`position fen ${fen}`)
+    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
   }
 
   stop() {

@@ -113,7 +113,7 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
   }
 
   const scoreLabel = line?.type === 'info'
-    ? line.mate !== null ? \`Mate em \${Math.abs(line.mate)}\` : line.score === null ? 'Calculando...' : \`\${line.score > 0 ? '+' : ''}\${line.score.toFixed(2)}\`
+    ? line.mate !== null ? `Mate em ${Math.abs(line.mate)}` : line.score === null ? 'Calculando...' : `${line.score > 0 ? '+' : ''}${line.score.toFixed(2)}`
     : 'Aguardando análise'
 
   return <section className="engine-panel">
@@ -131,7 +131,7 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
       </label>
       <label>Perfil
         <select value={profile} onChange={event => applyProfile(Number(event.target.value))} disabled={!!mode || loading}>
-          {profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
+          <option value={-1}>Personalizado</option>{profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
         </select>
       </label>
     </div>

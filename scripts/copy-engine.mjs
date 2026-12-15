@@ -17,5 +17,5 @@ await writeFile(resolve(target,'ENGINE-SOURCE.md'),[
   'Corresponding source is available from the upstream repository and release source archive.',
   'License: GNU GPL version 3. See Copying.txt.',
   ''
-].join('\\n'))
+].join('\n'))
 console.log('Stockfish 19.0.2 lite single-threaded assets copied.')
