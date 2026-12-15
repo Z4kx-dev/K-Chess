@@ -66,3 +66,14 @@
 .study-opening-group>button>span:last-child{display:grid;gap:3px}
 .study-opening-group>button b{font-size:9px}
 .study-opening-group>button small{font-size:8px;color:#9299a8}
+
+/* Phase 1: primary navigation, brand mark and accessible dialog controls */
+.brand-mark svg{width:27px;height:27px;display:block}
+.primary-nav{display:flex;align-items:center;gap:7px;min-height:48px;padding:7px 0;border-bottom:1px solid #282d37;position:sticky;top:0;z-index:4;background:#111318eF;backdrop-filter:blur(14px)}
+.primary-nav a{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid transparent;border-radius:7px;color:#aeb5c1;text-decoration:none;font-size:11px;transition:color .16s ease,border-color .16s ease,background .16s ease}
+.primary-nav a:hover,.primary-nav a:focus-visible{color:#e7d19b;border-color:#51472f;background:#24231f;outline:none}
+.primary-nav a:focus-visible{box-shadow:0 0 0 2px #d7b87566}
+.modal-cancel{display:block;margin:12px auto 0;padding:8px 14px;background:transparent;border:1px solid #414958;border-radius:7px;color:#aeb5c1;font-size:11px}
+.modal-cancel:hover{border-color:#d7b875;color:#e7d19b}
+@media(max-width:700px){.primary-nav{gap:4px;overflow-x:auto;justify-content:flex-start;margin:0 -14px;padding:7px 14px;scrollbar-width:thin}.primary-nav a{flex:0 0 auto;padding:8px 10px;font-size:10px}.brand-mark{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.primary-nav a{transition:none}}
