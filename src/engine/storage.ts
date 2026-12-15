@@ -14,13 +14,14 @@ export type EnginePreferences = {
   multiPv: number
   ratingPlatform: RatingPlatform
   platformRating: number
+  maxAccuracy: number
 }
 
 export const ENGINE_PREFERENCES_KEY = 'korczak-chess.engine.v1'
 export const DEFAULT_ENGINE_PREFERENCES: EnginePreferences = {
   color: 'w', profile: 0, skill: 4, limitStrength: true, elo: 1500, hash: 16,
   threads: 1, budgetMode: 'depth', depth: 8, moveTime: 1000, multiPv: 1,
-  ratingPlatform: 'chesscom-rapid', platformRating: 900,
+  ratingPlatform: 'chesscom-rapid', platformRating: 900, maxAccuracy: 100,
 }
 
 export function loadEnginePreferences(): EnginePreferences {
@@ -44,6 +45,7 @@ export function loadEnginePreferences(): EnginePreferences {
       multiPv: Math.max(1, Math.min(5, Math.round(value.multiPv ?? 1))),
       ratingPlatform: platform,
       platformRating: Math.max(400, Math.min(3000, Math.round(value.platformRating ?? 900))),
+      maxAccuracy: Math.max(0, Math.min(100, Math.round(value.maxAccuracy ?? 100))),
     }
   } catch {
     return DEFAULT_ENGINE_PREFERENCES
