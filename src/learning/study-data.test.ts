@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { replayStudyLine, STUDY_LINES, validateStudyLines } from './study-data'
+import { buildStudyTree, replayStudyLine, STUDY_LINES, validateStudyLines } from './study-data'
 
 describe('opening study lines', () => {
   it('contains a meaningful set of replayable branches', () => {
@@ -9,6 +9,14 @@ describe('opening study lines', () => {
 
   it('validates every SAN move with chess.js', () => {
     expect(validateStudyLines().filter(line => !line.valid)).toEqual([])
+  })
+
+  it('builds a shared-prefix tree with alternative branches', () => {
+    const tree = buildStudyTree('italian')
+    expect(tree.children[0]?.san).toBe('e4')
+    expect(tree.children[0]?.children[0]?.san).toBe('e5')
+    expect(tree.children[0]?.children[0]?.children[0]?.san).toBe('Nf3')
+    expect(tree.children[0]?.children[0]?.children[0]?.children[0]?.children[0]?.children.length).toBeGreaterThan(1)
   })
 
   it('replays, steps backward and clamps the requested ply', () => {
