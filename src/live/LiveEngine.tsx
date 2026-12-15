@@ -34,7 +34,6 @@ export default function LiveEngine() {
 
   const stop = () => {
     activeRef.current = false
-    setLichessLiveStreamActive(false)
     abortRef.current?.abort()
     abortRef.current = null
     engineRef.current?.dispose()
@@ -45,7 +44,6 @@ export default function LiveEngine() {
 
   useEffect(() => () => {
     activeRef.current = false
-    setLichessLiveStreamActive(false)
     abortRef.current?.abort()
     engineRef.current?.dispose()
   }, [])
