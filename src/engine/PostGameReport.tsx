@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BarChart3, LoaderCircle, Play, Square } from 'lucide-react'
-import { UciEngine, type EngineLine } from './uci'
+import { UciEngine } from './uci'
 import { buildAnalysisPositions, evaluatePosition, scoreForAnalysis } from '../analysis/analysis-utils'
 import { classifyMove, type MoveGrade } from '../analysis/classify'
 
@@ -119,7 +119,7 @@ export default function PostGameReport({ pgn, result, humanColor }: { pgn: strin
     {error && <div className="engine-error" role="alert">{error}</div>}
     {complete && <>
       <div className="postgame-summary-grid">
-        {[{ label: playerLabel, data: player }, { label: opponentLabel, data: opponent }].map(item => <article key={item.label}><b>{item.label}</b><strong>{item.data.estimatedIndex === null ? '—' : item.data.estimatedIndex + '/100'}</strong><small>Índice interno estimado · {item.data.moves} lances</small><div className="postgame-counts"><span>{item.data.blunders} blunders</span><span>{item.data.errors} erros</span><span>{item.data.inaccuracies} imprecisões</span></div><small>Perda média: {item.data.averageLoss === null ? '—' : item.data.averageLoss.toFixed(2) + peões'}</small></article>)}
+        {[{ label: playerLabel, data: player }, { label: opponentLabel, data: opponent }].map(item => <article key={item.label}><b>{item.label}</b><strong>{item.data.estimatedIndex === null ? '—' : item.data.estimatedIndex + '/100'}</strong><small>Índice interno estimado · {item.data.moves} lances</small><div className="postgame-counts"><span>{item.data.blunders} blunders</span><span>{item.data.errors} erros</span><span>{item.data.inaccuracies} imprecisões</span></div><small>Perda média: {item.data.averageLoss === null ? '—' : item.data.averageLoss.toFixed(2) + ' peões'}</small></article>)}
       </div>
       <div className="postgame-moves"><b>Momentos críticos</b>{moves.filter(move => move.ply > 0 && ['Blunder', 'Erro', 'Imprecisão'].includes(move.grade)).map(move => <div key={move.ply}><span>{Math.ceil(move.ply / 2)}{move.color === 'w' ? '.' : '...'} {move.san}</span><b>{move.grade}</b><small>{move.loss?.toFixed(2)} peões perdidos</small></div>)}{moves.every(move => !['Blunder', 'Erro', 'Imprecisão'].includes(move.grade)) && <small>Nenhum erro grave detectado nesta profundidade.</small>}</div>
       <small className="postgame-footnote">O índice é uma estimativa interna calculada a partir da perda média de avaliação, não é accuracy oficial do Chess.com ou Lichess. Profundidade fixa 8, uma thread, até 80 meios-lances. A classificação pode variar com profundidade e versão da engine.</small>
