@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { Activity, ChevronLeft, ChevronRight, Play, Square } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { scoreLabel } from '../analysis/classify'
+import { setLichessLiveStreamActive } from './public-games'
 
 const pieceGlyph: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 type FeedEvent = { t?: string; d?: { fen?: string; id?: string; orientation?: string; lm?: string; players?: Array<{ name?: string; color?: string }> } }
@@ -33,6 +34,7 @@ export default function LiveEngine() {
 
   const stop = () => {
     activeRef.current = false
+    setLichessLiveStreamActive(false)
     abortRef.current?.abort()
     abortRef.current = null
     engineRef.current?.dispose()
@@ -43,6 +45,7 @@ export default function LiveEngine() {
 
   useEffect(() => () => {
     activeRef.current = false
+    setLichessLiveStreamActive(false)
     abortRef.current?.abort()
     engineRef.current?.dispose()
   }, [])
@@ -51,6 +54,7 @@ export default function LiveEngine() {
     if (active) return
     setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''; lastGameIdRef.current = ''; positionCountRef.current = 0
     activeRef.current = true
+    setLichessLiveStreamActive(true)
     setActive(true); setStatus('Preparando Stockfish...')
     const controller = new AbortController()
     abortRef.current = controller
@@ -134,6 +138,7 @@ export default function LiveEngine() {
         setStatus('Conexão encerrada')
       }
     } finally {
+      setLichessLiveStreamActive(false)
       if (engineRef.current === engine) { engine.dispose(); engineRef.current = null }
       if (activeRef.current) { activeRef.current = false; setActive(false) }
     }
