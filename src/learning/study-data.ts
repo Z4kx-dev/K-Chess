@@ -44,21 +44,35 @@ export function validateStudyLines() {
   })
 }
 
-export type StudyTreeNode = { san: string | null; ply: number; children: StudyTreeNode[]; lineIds: string[] }
+export type StudyTreeNode = { san: string | null; ply: number; fen: string; transpositionCount: number; children: StudyTreeNode[]; lineIds: string[] }
 
-export function buildStudyTree(openingId: string): StudyTreeNode {
-  const root: StudyTreeNode = { san: null, ply: 0, children: [], lineIds: [] }
-  for (const line of STUDY_LINES.filter(item => item.openingId === openingId)) {
+function positionKey(fen: string) {
+  return fen.split(' ').slice(0, 4).join(' ')
+}
+
+export function buildStudyTree(openingId: string, sourceLines: StudyLine[] = STUDY_LINES): StudyTreeNode {
+  const root: StudyTreeNode = { san: null, ply: 0, fen: new Chess().fen(), transpositionCount: 0, children: [], lineIds: [] }
+  const positions = new Map<string, StudyTreeNode[]>()
+  for (const line of sourceLines.filter(item => item.openingId === openingId)) {
     let node = root
+    const game = new Chess()
     for (const san of line.moves) {
+      game.move(san)
       let child = node.children.find(item => item.san === san)
       if (!child) {
-        child = { san, ply: node.ply + 1, children: [], lineIds: [] }
+        child = { san, ply: node.ply + 1, fen: game.fen(), transpositionCount: 0, children: [], lineIds: [] }
         node.children.push(child)
       }
       if (!child.lineIds.includes(line.id)) child.lineIds.push(line.id)
+      const key = positionKey(game.fen())
+      const matching = positions.get(key) ?? []
+      if (!matching.includes(child)) matching.push(child)
+      positions.set(key, matching)
       node = child
     }
+  }
+  for (const nodes of positions.values()) {
+    if (nodes.length > 1) nodes.forEach(node => { node.transpositionCount = nodes.length - 1 })
   }
   return root
 }
