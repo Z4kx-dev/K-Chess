@@ -56,6 +56,9 @@ describe('preparação da análise', () => {
     blackMated.loadPgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#')
     expect(scoreForAnalysis({ ...info(1, 0), score: null, mate: 0 }, whiteMated.fen())).toBe(-100)
     expect(scoreForAnalysis({ ...info(1, 0), score: null, mate: 0 }, blackMated.fen())).toBe(100)
+    const mateInThree = scoreForAnalysis({ ...info(1, 0), score: null, mate: 3 }, whiteMated.fen())
+    const mateInSeven = scoreForAnalysis({ ...info(1, 0), score: null, mate: 7 }, whiteMated.fen())
+    expect(mateInThree).toBeGreaterThan(mateInSeven!)
   })
 })
 
