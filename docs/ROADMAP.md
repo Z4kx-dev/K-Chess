@@ -8,11 +8,11 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída; CI e deploy aprovados |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Concluída; build WASM, smoke test UCI e CI aprovados |
-| Fase 3 | 20% | Análise e Live | Concluída; CI e deploy aprovados |
+| Fase 3 | 20% | Análise e Live | Concluída; 39 testes, CI e deploy aprovados |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso aprovado: 60% (Fases 1, 2 e 3 concluídas). O workflow de CI e o job de deploy do GitHub Pages passaram na execução 49509967146. A URL pública final ainda não foi verificada separadamente.**
+**Progresso aprovado: 60% (Fases 1, 2 e 3 concluídas). O workflow de CI e o job de deploy do GitHub Pages passaram na execução [49512028044](https://github.com/Z4kx-dev/K-Chess/actions/runs/49512028044), no commit `ad2c7e6918185aca903b65eefcce4c5ac823976a`. A URL pública final ainda não foi verificada separadamente.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -29,7 +29,7 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 - [x] Testes unitários para regras, conversões e casos especiais.
 - [x] CI para typecheck, lint, testes e build.
 
-**Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada deve confirmar compilação, tipagem, lint, testes e geração do artefato. O estado final da fase será atualizado após o resultado do Actions.
+**Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada confirma compilação, tipagem, lint, testes e geração do artefato.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 
@@ -41,10 +41,13 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 
 ## Fase 3 | Análise e Live | 20%
 - [x] Análise local de FEN e PGN com Stockfish WASM, profundidade configurável, progresso e cancelamento.
-- [x] Avaliação em perspectiva das brancas, linhas MultiPV no Engine Lab e gráfico de vantagem por meio-lance.
+- [x] Reconstrução de posições a partir do PGN, preservando FEN inicial personalizado e validando entradas.
+- [x] Avaliação em perspectiva das brancas, linhas MultiPV, gráfico de vantagem por meio-lance e tratamento de avaliações de mate.
 - [x] Classificação heurística explicável por perda de avaliação: melhor lance, excelente, bom, imprecisão, erro e blunder.
-- [x] Live Chess somente leitura via embed oficial da Lichess TV, com seleção de canal/tema e link externo; sem autenticação nem envio de lances.
-- [x] Validar integração oficial: Lichess documenta iframe de TV, canais e temas; limites gerais da API documentados e chamadas diretas não são necessárias para este embed.
+- [x] Cancelamento que resolve a operação pendente e encerra o Worker sem deixar a análise presa.
+- [x] Live Chess somente leitura via embed oficial da Lichess TV, com seleção de canal/tema, atualização e link externo; sem autenticação nem envio de lances.
+- [x] Testes de regressão para MultiPV, cancelamento, mate, PGN/FEN, limites de entrada e comportamento do iframe.
+- [x] Validar integração oficial: Lichess documenta iframe de TV, canais e temas; chamadas diretas à API não são necessárias para este embed.
 
 ## Fase 4 | Conhecimento e treinamento | 20%
 - [ ] Enciclopédia de aberturas e ECO.
