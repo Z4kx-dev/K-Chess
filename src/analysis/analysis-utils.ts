@@ -57,3 +57,19 @@ export function evaluatePosition(engine: UciEngine, fen: string, depth: number, 
     catch (error) { finish(null, error instanceof Error ? error : new Error('Falha ao iniciar análise.')) }
   })
 }
+
+export type PvPreviewMove = { uci: string; san: string; fen: string }
+
+export function previewPrincipalVariation(fen: string, pv: string[]): PvPreviewMove[] {
+  const game = new Chess(fen)
+  const result: PvPreviewMove[] = []
+  for (const uci of pv) {
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break
+    try {
+      const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+      if (!move) break
+      result.push({ uci, san: move.san, fen: game.fen() })
+    } catch { break }
+  }
+  return result
+}
