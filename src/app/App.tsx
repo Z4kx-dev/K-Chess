@@ -7,6 +7,7 @@ import EnginePanel from '../engine/EnginePanel'
 import AnalysisPanel from '../analysis/AnalysisPanel'
 import LiveViewer from '../live/LiveViewer'
 import LearningHub from '../learning/LearningHub'
+import ScreenRecognitionPanel from '../screen-recognition/ScreenRecognitionPanel'
 
 const glyph: Record<string,string> = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' }
 const files = 'abcdefgh'
@@ -75,7 +76,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#home" aria-label="Korczak Chess, início"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 24 10 8l6 8 6-8 3 16H7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9 21h14M12 25h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg></span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
     <nav className="primary-nav" aria-label="Navegação principal">
-      <a href="#play">Jogar</a><a href="#engine">Engine Lab</a><a href="#analysis">Análise</a><a href="#live">Live Chess</a><a href="#academy">Academia</a>
+      <a href="#play">Jogar</a><a href="#engine">Engine Lab</a><a href="#analysis">Análise</a><a href="#live">Live Chess</a><a href="#screen-recognition">Leitura de tela</a><a href="#academy">Academia</a>
     </nav>
     <main className="workspace" id="home">
       <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> ANÁLISE + LIVE CHESS · FASE 3</div></section>
