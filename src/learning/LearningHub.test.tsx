@@ -31,6 +31,14 @@ describe('LearningHub', () => {
     expect(JSON.parse(localStorage.getItem('korczak-chess.learning.v1') ?? '{}').completedLessons).toContain('center')
   })
 
+  it('filters the tactical training catalog by category', () => {
+    render(<LearningHub />)
+    fireEvent.click(screen.getByRole('button', { name: 'Puzzles' }))
+    fireEvent.change(screen.getByLabelText('Filtrar categoria'), { target: { value: 'fork' } })
+    expect(screen.getByRole('link', { name: /Garfo/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Cravada/ })).toBeNull()
+  })
+
   it('locks the board when a Puzzle Rush round is ended', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'))
     render(<LearningHub />)
