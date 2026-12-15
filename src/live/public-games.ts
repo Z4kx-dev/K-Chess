@@ -62,7 +62,7 @@ export async function fetchLichessGames(input: string, signal?: AbortSignal): Pr
   if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
   if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
   const body = await response.text()
-  const chunks = body.split(/(?=^\\[Event )/m).filter(chunk => chunk.trim())
+  const chunks = body.split(/(?=^\[Event )/m).filter(chunk => chunk.trim())
   return chunks.slice(0, 10).map((pgn, index) => ({
     id: tag(pgn, 'Site') || `${username}-${index}`,
     provider: 'Lichess',
