@@ -59,6 +59,16 @@ O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O 
 - O isolamento do navegador usa `coi-serviceworker`, licenciado sob MIT; aviso em `licenses/COI-SERVICEWORKER-MIT.txt`.
 - A licença do Korczak Chess é independente e ainda deverá ser escolhida.
 
+## Análise da Fase 3
+
+O módulo `src/analysis/AnalysisPanel.tsx` revisa FEN ou PGN localmente. Para PGN, reconstrói as posições a partir do histórico legal, avalia a posição inicial e cada meio-lance com Stockfish e exibe progresso, cancelamento, gráfico de avaliação e tabela de lances. A execução limita-se a 80 meios-lances por sessão para evitar bloquear dispositivos modestos. A profundidade é ajustável. O Engine Lab mantém MultiPV configurável de 1 a 5 e exibe linhas candidatas.
+
+A classificação compara a avaliação da posição anterior com a avaliação após o lance, sempre pela perspectiva do jogador que realizou o lance: melhor lance (perda até 0,05), excelente (até 0,20), bom (até 0,49), imprecisão (0,50 a 0,99), erro (1,00 a 1,99) e blunder (2,00 ou mais). Os limites são heurísticos e variam com profundidade, versão e posição. Não equivalem à classificação oficial de nenhuma plataforma.
+
+## Live Chess
+
+O módulo `src/live/LiveViewer.tsx` incorpora a Lichess TV oficial em modo somente leitura, com seleção de canal e tema. A incorporação é carregada apenas após ação explícita do visitante. O K-Chess não autentica, não envia lances e não faz polling da API. A Lichess documenta oficialmente a incorporação de TV e os parâmetros de tema/canal em https://lichess.org/developers. As recomendações de uso da API, incluindo uma requisição por vez e espera de um minuto após HTTP 429, estão em https://lichess.org/page/api-tips.
+
 ## Precisão e limitações
 
 - Skill Level e Elo limitado não representam rating oficial nem equivalência garantida com plataformas.
