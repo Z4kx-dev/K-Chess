@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchChessComGames, fetchLichessGames } from './public-games'
+import { fetchChessComGames, fetchLichessGames, setLichessLiveStreamActive } from './public-games'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -25,6 +25,14 @@ describe('integrações públicas de partidas', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     await expect(fetchLichessGames('nome inválido!')).rejects.toThrow('usuário válido')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('serializa histórico Lichess enquanto o feed ao vivo está ativo', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    setLichessLiveStreamActive(true)
+    await expect(fetchLichessGames('player')).rejects.toThrow('Encerre a Engine Live')
+    expect(fetchMock).not.toHaveBeenCalled()
+    setLichessLiveStreamActive(false)
   })
 
   it('expõe e aplica pausa de 60 segundos após HTTP 429 no Lichess', async () => {
