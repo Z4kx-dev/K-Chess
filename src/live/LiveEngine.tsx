@@ -27,6 +27,7 @@ export default function LiveEngine() {
   const engineRef = useRef<UciEngine | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const activeRef = useRef(false)
+  const lastFenRef = useRef('')
 
   const stop = () => {
     activeRef.current = false
@@ -46,7 +47,7 @@ export default function LiveEngine() {
 
   const start = async () => {
     if (active) return
-    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1)
+    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''
     activeRef.current = true
     setActive(true); setStatus('Preparando Stockfish...')
     const controller = new AbortController()
@@ -94,8 +95,11 @@ export default function LiveEngine() {
               try { new Chess(data.fen) } catch { continue }
               setFen(data.fen)
               if (data.id) setGameId(data.id)
-              setPositions(previous => previous.at(-1) === data.fen ? previous : [...previous.slice(-199), data.fen!])
-              setHistoryIndex(previous => previous < 0 ? 0 : previous + (fen === data.fen ? 0 : 1))
+              if (lastFenRef.current !== data.fen) {
+                lastFenRef.current = data.fen
+                setPositions(previous => [...previous.slice(-199), data.fen!])
+                setHistoryIndex(previous => Math.min(199, previous + 1))
+              }
               engine.analyze(data.fen, { mode: 'time', moveTimeMs: 900 })
             }
           }
