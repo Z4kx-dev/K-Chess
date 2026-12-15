@@ -36,6 +36,10 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 2. Analisar posição: executa busca na posição FEN atual sem inserir lances no tabuleiro.
 3. Engine Lab: altera força, Elo, Hash, Threads, MultiPV e orçamento antes de iniciar.
 
+## Validação automatizada
+
+O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O teste carrega a rede NNUE, aguarda `uciok` e `readyok`, executa `position startpos` e `go depth 1`, e exige uma resposta `bestmove` válida. Os testes Vitest também cobrem parsing de avaliação/mate/MultiPV, limites de configuração, inicialização do Worker, falha de carregamento e cancelamento de busca.
+
 ## UCI
 
 1. Criar Worker de módulo e aguardar inicialização do WASM e carregamento NNUE.
