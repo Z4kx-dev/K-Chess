@@ -4,6 +4,8 @@ import { Activity, ArrowDownUp, ChevronLeft, ChevronRight, CircleHelp, Download,
 import { exportPgn, gameStatus, importFen, importPgn, playMove } from '../chess/game'
 import { loadPreferences, savePreferences, type Preferences } from '../lib/storage'
 import EnginePanel from '../engine/EnginePanel'
+import AnalysisPanel from '../analysis/AnalysisPanel'
+import LiveViewer from '../live/LiveViewer'
 
 const glyph: Record<string,string> = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' }
 const files = 'abcdefgh'
@@ -59,7 +61,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">K</span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
     <main className="workspace">
-      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> STOCKFISH E JOGO CONTRA IA · FASE 2</div></section>
+      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> ANÁLISE E LIVE CHESS · FASE 3</div></section>
       <section className="play-layout">
         <div className="board-column">
           <div className="player-card"><div className="avatar dark-avatar">♟</div><div><b>Adversário</b><small>Jogador local · Pretas</small></div><strong>{game.turn()==='b'?'●':'○'}</strong></div>
@@ -88,6 +90,8 @@ export default function App() {
         </aside>
       </section>
       <EnginePanel fen={game.fen()} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove}/>
+      <AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/>
+      <LiveViewer/>
       {promotion&&<div className="modal-backdrop"><div className="modal"><h2>Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{['q','r','b','n'].map(type=><button key={type} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div></div></div>}
       {showImport&&<div className="modal-backdrop"><div className="modal import-modal"><button className="modal-close" onClick={()=>setShowImport(false)}>×</button><h2>Importar posição ou partida</h2><label>FEN<textarea value={fenInput} onChange={e=>setFenInput(e.target.value)} placeholder="Cole uma posição FEN..."/></label><button className="gold-button" onClick={()=>importData('fen')} disabled={!fenInput.trim()}>Carregar FEN</button><label>PGN<textarea value={pgnInput} onChange={e=>setPgnInput(e.target.value)} placeholder="Cole a partida em PGN..."/></label><button className="gold-button" onClick={()=>importData('pgn')} disabled={!pgnInput.trim()}>Carregar PGN</button></div></div>}
     </main>
