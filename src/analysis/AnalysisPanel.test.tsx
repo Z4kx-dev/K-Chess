@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Chess } from 'chess.js'
-import AnalysisPanel, { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './AnalysisPanel'
+import AnalysisPanel from './AnalysisPanel'
+import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './analysis-utils'
 import type { EngineLine, UciEngine } from '../engine/uci'
 
 vi.mock('../engine/uci', () => {
