@@ -39,7 +39,6 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const maxThreads = maxDeviceThreads()
-  const budget: SearchBudget = budgetMode === 'depth' ? { mode: 'depth', depth } : { mode: 'time', moveTimeMs: moveTime }
 
   const stop = () => {
     engine.current?.dispose()
@@ -53,13 +52,14 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
   useEffect(() => { onHumanTurn(mode !== 'play' || turn === color) }, [mode, turn, color, onHumanTurn])
   useEffect(() => {
     if (!ready || !engine.current || finished || !mode) return
+    const searchBudget: SearchBudget = budgetMode === 'depth' ? { mode: 'depth', depth } : { mode: 'time', moveTimeMs: moveTime }
     if (mode === 'analysis') {
-      engine.current.analyze(fen, budget)
+      engine.current.analyze(fen, searchBudget)
       return () => engine.current?.stop()
     }
     if (turn === color) { engine.current.stop(); return }
     let cancelled = false
-    engine.current.bestMove(fen, budget).then(uci => {
+    engine.current.bestMove(fen, searchBudget).then(uci => {
       if (!cancelled && uci && uci !== '(none)' && uci !== '0000') onMove(uci)
     }).catch(reason => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Erro na busca da engine.') })
     return () => { cancelled = true; engine.current?.stop() }
