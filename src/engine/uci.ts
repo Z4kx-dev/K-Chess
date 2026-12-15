@@ -140,8 +140,8 @@ export class UciEngine {
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
     const accuracyCeiling = safe.maxAccuracy ?? 100
-    const cappedSkill = Math.min(safe.skillLevel, Math.round(accuracyCeiling / 5))
-    const cappedElo = Math.min(safe.elo, 1320 + Math.round((3190 - 1320) * accuracyCeiling / 100))
+    const cappedSkill = Math.round(safe.skillLevel * accuracyCeiling / 100)
+    const cappedElo = 1320 + Math.round((safe.elo - 1320) * accuracyCeiling / 100)
     const limitStrength = safe.limitStrength || accuracyCeiling < 100
     this.send(`setoption name Skill Level value ${cappedSkill}`)
     this.send(`setoption name UCI_LimitStrength value ${limitStrength ? 'true' : 'false'}`)
