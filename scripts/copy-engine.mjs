@@ -1,21 +1,18 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, access } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const root=resolve('node_modules/stockfish/bin')
-const target=resolve('public/engines')
-await mkdir(target,{recursive:true})
-for(const file of ['stockfish-19-lite-single.js','stockfish-19-lite-single.wasm']){
-  await cp(resolve(root,file),resolve(target,file))
+const directory = resolve('public/engines')
+const required = ['sf_dev.js', 'sf_dev.wasm', 'stockfish-web.worker.js', 'ENGINE-SOURCE.md', 'Stockfish-GPL-3.0.txt', 'Stockfish-Web-LICENSE.txt']
+
+for (const file of required) {
+  try {
+    await access(resolve(directory, file))
+  } catch {
+    throw new Error(`Missing pinned Stockfish development asset: public/engines/${file}. Run the engine build workflow first.`)
+  }
 }
-await cp(resolve('node_modules/stockfish/Copying.txt'),resolve(target,'Copying.txt'))
-await writeFile(resolve(target,'ENGINE-SOURCE.md'),[
-  '# Stockfish.js source and build information',
-  '',
-  'Package: stockfish@19.0.2',
-  'Upstream: https://github.com/nmrugg/stockfish.js',
-  'Release: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2',
-  'Corresponding source is available from the upstream repository and release source archive.',
-  'License: GNU GPL version 3. See Copying.txt.',
-  ''
-].join('\n'))
-console.log('Stockfish 19.0.2 lite single-threaded assets copied.')
+
+const nnue = (await readdir(directory)).find(file => /^nn-[0-9a-f]+\.nnue$/.test(file))
+if (!nnue) throw new Error('The pinned Stockfish NNUE network is missing from public/engines.')
+
+console.log(`Verified Stockfish dev-20261213-84eda064 assets and NNUE network: ${nnue}`)
