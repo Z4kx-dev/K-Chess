@@ -11,6 +11,7 @@ describe('interface principal', () => {
     fireEvent.click(screen.getByRole('gridcell', { name: 'e4 vazia' }))
     expect(screen.getByText('e4')).toBeTruthy()
     expect(screen.getByText('1 lance realizados')).toBeTruthy()
+    expect(document.querySelector('.piece-arrival')).toBeTruthy()
   })
 
   it('permite selecionar outra peça própria e desfazer sem perder histórico', () => {
