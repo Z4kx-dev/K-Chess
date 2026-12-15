@@ -12,11 +12,16 @@ export default function AccountCenter({ pgn, result, finished }: Props) {
   const lastRecordedPgn = useRef<string | null>(null);
   useEffect(() => { let active = true; void loadAccount().then(value => { if (active) { setData(value); setName(value.profile?.displayName ?? ''); setLoaded(true); } }); return () => { active = false; }; }, []);
   useEffect(() => {
-    if (!loaded || !finished || !pgn.trim() || data.games.some(game => game.pgn === pgn)) return;
-    const game = { id: crypto.randomUUID(), pgn, result, playedAt: new Date().toISOString(), plies: Math.max(0, pgn.split(/\s+/).filter(token => /^\d+\.(\.\.)?$/.test(token)).length) };
+    if (!finished) { lastRecordedPgn.current = null; return; }
+    if (!loaded || !pgn.trim() || lastRecordedPgn.current === pgn) return;
+    lastRecordedPgn.current = pgn;
+    let plies = 0;
+    try { const parsed = new Chess(); parsed.loadPgn(pgn); plies = parsed.history().length; }
+    catch { /* Um PGN inválido não deve impedir o registro do resultado. */ }
+    const game = { id: crypto.randomUUID(), pgn, result, playedAt: new Date().toISOString(), plies };
     const next = { ...data, games: [game, ...data.games].slice(0, 10000) };
     setData(next); void saveAccount(next);
-  }, [finished, loaded, pgn, result]);
+  }, [data, finished, loaded, pgn, result]);
   const stats = useMemo(() => ({ total: data.games.length, wins: data.games.filter(g => g.result === '1-0' || g.result === '0-1').length, draws: data.games.filter(g => g.result === '1/2-1/2').length, unfinished: data.games.filter(g => g.result === '*').length }), [data.games]);
   const persist = async (next: AccountData, message: string) => { setData(next); const ok = await saveAccount(next); setNotice(ok ? message : 'Não foi possível salvar neste dispositivo. Verifique o espaço disponível.'); };
   const saveProfile = () => {
