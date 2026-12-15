@@ -62,7 +62,7 @@ describe('interface principal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     const pawn = screen.getByRole('gridcell', { name: 'a7 peça branca' }).querySelector('.piece')!
     const target = screen.getByRole('gridcell', { name: 'a8 vazia' })
-    const transfer = { setData: () => undefined, getData: () => 'a7' } as DataTransfer
+    const transfer = { setData: () => undefined, getData: () => 'a7' } as unknown as DataTransfer
     fireEvent.drop(target, { dataTransfer: transfer })
     expect(screen.getByRole('dialog', { name: 'Promover peão' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dama' }))
