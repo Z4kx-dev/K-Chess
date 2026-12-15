@@ -9,13 +9,13 @@ A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm 
 | Fase | Peso | Escopo | Estado auditado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída documentalmente; ADR Vite/Next.js e política de lockfile registradas |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e testes ampliados; aceite final condicionado ao CI do commit atual |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Implementada em grande parte; critérios complementares pendentes |
 | Fase 3 | 20% | Análise profissional e Live Chess | Parcial; integração completa de provedores/Engine Live pendente |
 | Fase 4 | 20% | Academia e conhecimento enxadrístico | Funcionalidades implementadas; árvore visual de variantes e documentação precisam de revisão |
 | Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
-**Progresso formal:** não certificado como 80% até que as Fases 1 a 4 satisfaçam todos os critérios de aceite. Não transferir pendências automaticamente para a Fase 5.
+**Progresso formal aceito: 20% (Fase 1: 20/20 PE).** As implementações antigas das Fases 2 a 4 não são contabilizadas como concluídas até seus próprios critérios de aceite serem auditados. Não transferir pendências automaticamente para a Fase 5.
 
 ## Fase 0 | Fundamentação
 
@@ -49,8 +49,12 @@ Implementação desta rodada:
 - [x] Testes ampliados de domínio e interação.
 
 Aceite final:
-- [ ] CI do commit final verde (typecheck, lint, testes, smoke da engine e build).
-- [ ] Revisão final do resultado automatizado e sincronização do relatório de aceite.
+- [x] CI verde: TypeScript strict, ESLint, 60 testes em 11 arquivos, Stockfish UCI smoke test e build.
+- [x] Artefato GitHub Pages enviado e deploy concluído.
+- [x] Relatório de aceite sincronizado: 20/20 PE.
+- [x] Nenhuma pendência da Fase 1 empurrada para a Fase 5.
+
+Workflow validado: [49526036718](https://github.com/Z4kx-dev/K-Chess/actions/runs/49526036718).
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 

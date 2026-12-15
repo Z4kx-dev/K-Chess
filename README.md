@@ -2,7 +2,9 @@
 
 Plataforma web de xadrez em português brasileiro. O repositório contém o núcleo Standard, Stockfish 20dev WASM, Engine Lab, análise, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Estado de implementação reportado:** funcionalidades das Fases 1 a 4 estão presentes. A auditoria formal identificou critérios ainda não comprovados em todas essas fases; portanto, os 80% funcionais anteriores não devem ser tratados como certificação final até a regularização dos respectivos critérios. A Fase 5 não foi iniciada.
+**Progresso formal aceito: 20% do projeto.** A Fase 1 está concluída em 20/20 pontos de esforço, com CI e deploy aprovados. As funcionalidades das Fases 2 a 4 já presentes no repositório ainda dependem de seus próprios critérios de aceite; não são contabilizadas automaticamente como 60% concluídos. A Fase 5 não foi iniciada.
+
+**Site publicado:** https://z4kx-dev.github.io/K-Chess/
 
 ## Funcionalidades atuais
 

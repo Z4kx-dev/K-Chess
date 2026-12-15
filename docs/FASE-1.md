@@ -54,6 +54,28 @@ A execução de CI associada à implementação deve confirmar:
 
 Revisão visual manual é complementar e não bloqueia o avanço quando os testes automatizados e critérios de acessibilidade aplicáveis passam.
 
-## Estado de aceite
+## Resultado do aceite
 
-Este relatório registra o escopo e os critérios. O status final de 20/20 PE depende da execução verde do workflow no commit que contém a implementação e dos testes listados acima.
+<badge>20/20 PE aceitos · 20% do projeto</badge>
+
+**Estado:** concluída. Todos os dez pacotes de trabalho da Fase 1 foram implementados e aceitos.
+
+### Evidência de CI
+- Workflow: [49526036718](https://github.com/Z4kx-dev/K-Chess/actions/runs/49526036718)
+- Commit validado: `5f6d0ed4a7308eaaead218dc4017da72af035272`
+- TypeScript strict: aprovado.
+- ESLint: aprovado.
+- Vitest: **60 testes aprovados em 11 arquivos**.
+- Stockfish UCI smoke test: aprovado.
+- Build de produção: aprovado.
+- Upload do artefato Pages: aprovado.
+- Deploy GitHub Pages: aprovado.
+- URL publicada pelo ambiente: https://z4kx-dev.github.io/K-Chess/
+
+### Checklist final
+- [x] F1.01 a F1.10 concluídos.
+- [x] 20.0/20.0 PE aceitos.
+- [x] Nenhum trabalho da Fase 1 transferido para a Fase 5.
+- [x] CI e deploy aprovados.
+
+**Conclusão:** Fase 1 concluída em 100% do seu orçamento, equivalente a 20% do esforço total do Korczak Chess. Testes visuais manuais não foram usados como bloqueio; os critérios funcionais e automatizados foram verificados.
