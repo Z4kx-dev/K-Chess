@@ -1,4 +1,5 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
+import { acquireLichessRequest, releaseLichessRequest } from '../live/public-games'
 
 export type Puzzle = {
   id: string
@@ -63,15 +64,27 @@ export function parseLichessPuzzle(payload: unknown): Puzzle {
   })
 }
 
+let puzzleCooldownUntil = 0
+
 export async function fetchPuzzle(kind: 'daily' | 'next' = 'next'): Promise<Puzzle> {
+  if (Date.now() < puzzleCooldownUntil) {
+    const seconds = Math.ceil((puzzleCooldownUntil - Date.now()) / 1000)
+    throw new Error(`Aguarde ${seconds} segundos antes de consultar puzzles novamente.`)
+  }
+  if (!acquireLichessRequest()) throw new Error('Já existe uma consulta Lichess em andamento ou a Engine Live está ativa.')
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 12_000)
   try {
     const endpoint = kind === 'daily' ? 'https://lichess.org/api/puzzle/daily' : 'https://lichess.org/api/puzzle/next'
     const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: controller.signal })
-    if (!response.ok) throw new Error(response.status === 429 ? 'A Lichess limitou as consultas. Aguarde um minuto.' : `Lichess respondeu HTTP ${response.status}.`)
+    if (response.status === 429) {
+      puzzleCooldownUntil = Date.now() + 60_000
+      throw new Error('A Lichess limitou as consultas. Aguarde um minuto.')
+    }
+    if (!response.ok) throw new Error(`Lichess respondeu HTTP ${response.status}.`)
     return parseLichessPuzzle(await response.json())
   } finally {
     window.clearTimeout(timeout)
+    releaseLichessRequest()
   }
 }
