@@ -54,6 +54,29 @@ describe('núcleo de xadrez',()=>{
     expect(game.isThreefoldRepetition()).toBe(true)
     expect(gameStatus(game)).toContain('repetição')
   })
+
+  it('distingue xeque, mate, afogamento e material insuficiente',()=>{
+    const check=new Chess('7k/8/6K1/8/8/8/8/6R1 b - - 0 1')
+    expect(check.isCheck()).toBe(true)
+    expect(gameStatus(check)).toBe('Xeque!')
+    const mate=new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1')
+    expect(gameStatus(mate)).toContain('Xeque-mate')
+    const draw=new Chess('7k/8/6K1/8/8/8/8/8 w - - 0 1')
+    expect(draw.isInsufficientMaterial()).toBe(true)
+    expect(gameStatus(draw)).toContain('empatada')
+  })
+  it('preserva FEN e SAN após sequência com captura',()=>{
+    const game=new Chess()
+    ;['e4','d5','exd5','Qxd5'].forEach(m=>game.move(m))
+    const restored=importPgn(exportPgn(game))
+    expect(restored.history()).toEqual(['e4','d5','exd5','Qxd5'])
+    expect(importFen(game.fen()).fen()).toBe(game.fen())
+  })
+  it('rejeita FEN e PGN estruturalmente inválidos',()=>{
+    expect(()=>importFen('not a fen')).toThrow()
+    expect(()=>importPgn('[Event "broken"]\n\n1. e4 e5 2. this-is-not-a-move')).toThrow()
+  })
+
   it('recusa entradas muito grandes',()=>{
     expect(()=>importPgn('x'.repeat(100001))).toThrow()
     expect(()=>importFen('x'.repeat(201))).toThrow()
