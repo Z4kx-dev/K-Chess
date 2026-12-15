@@ -5,3 +5,5 @@
 .board-theme-green .square.light{background:#eeeed2}.board-theme-green .square.dark{background:#769656}.board-theme-blue .square.light{background:#dee3e8}.board-theme-blue .square.dark{background:#7293b5}.board-theme-green .light .rank-coordinate,.board-theme-green .light .file-coordinate{color:#769656}.board-theme-blue .light .rank-coordinate,.board-theme-blue .light .file-coordinate{color:#587795}
 
 .piece{transition:transform .14s ease,filter .14s ease}.piece-set-classic .piece{font-family:Georgia,'DejaVu Serif',serif}.piece-set-modern .piece{font-family:'DejaVu Sans',system-ui,sans-serif;font-weight:600}.square:active .piece{transform:scale(1.08)}.square.selected .piece{transform:translateY(-2px) scale(1.04)}@media(prefers-reduced-motion:reduce){.piece{transition:none!important}}
+
+.piece-arrival{animation:piece-arrival .18s ease-out}@keyframes piece-arrival{from{transform:translateY(-5px) scale(1.1);filter:drop-shadow(0 5px 3px #0006)}to{transform:translateY(0) scale(1);filter:drop-shadow(0 2px 1px #0005)}}@media(prefers-reduced-motion:reduce){.piece-arrival{animation:none!important}}
