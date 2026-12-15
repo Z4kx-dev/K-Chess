@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o núcleo Standard, a engine Stockfish WASM, o Engine Lab e partidas locais contra IA.
 
-**Estado:** Fase 0 concluída. Fases 1 e 2 implementadas; TypeScript, ESLint, testes e build de produção serão revalidados com a nova engine. A publicação aguarda habilitação do GitHub Pages.
+**Estado:** Fases 0, 1 e 2 concluídas. CI aprovou compilação Stockfish dev WASM, smoke test UCI real, TypeScript, ESLint, testes e build de produção. A publicação aguarda habilitação do GitHub Pages.
 
 ## Funcionalidades atuais
 
@@ -16,6 +16,7 @@ Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o nú
 - Partidas locais contra Stockfish dev-20261213-84eda064 WASM, escolhendo jogar de brancas ou pretas.
 - Engine Lab com Skill Level, Elo limitado, Hash, Threads, MultiPV, profundidade ou tempo por lance.
 - Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
+- Smoke test automatizado que inicia a engine, negocia UCI, carrega NNUE e exige uma resposta `bestmove` real.
 
 Análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
