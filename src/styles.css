@@ -108,3 +108,21 @@
 .live-mini-board span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:clamp(12px,3vw,26px);color:#15171b}
 .live-mini-board span.light{background:#e3d8c2}.live-mini-board span.dark{background:#8c7459}
 @media(max-width:650px){.provider-games .live-controls{grid-template-columns:1fr}.provider-game-list article{grid-template-columns:1fr auto auto}.live-engine-result{grid-template-columns:1fr}.live-engine-result pre{grid-column:1}.live-mini-board{grid-column:1}}
+
+
+/* Phase 3: interactive variation and evaluation navigation */
+.analysis-pv-results .pv-line{display:block;width:100%;text-align:left;padding:8px 10px;background:#191e26;border:1px solid #343c49;border-radius:6px;color:#aeb5c1;font-size:9px}
+.analysis-pv-results .pv-line.selected{border-color:#b99d5c;background:#2a2923;color:#e7d19b}
+.pv-navigation{display:grid;gap:8px;margin-top:10px;padding:11px;background:#191e26;border:1px solid #343c49;border-radius:7px}
+.pv-navigation>b{font-size:10px;color:#e0d3b3}
+.pv-navigation>div{display:flex;gap:5px;flex-wrap:wrap}
+.pv-navigation button{padding:6px 8px;background:#252c37;border:1px solid #414958;border-radius:5px;color:#cbd1db;font-size:9px}
+.pv-navigation button.selected{border-color:#b99d5c;background:#302b20;color:#e7d19b}
+.pv-navigation small,.chart-selection{display:grid;gap:5px;color:#9299a8;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.pv-navigation code{white-space:normal;overflow-wrap:anywhere;color:#aeb5c1}
+.chart-selection{display:block;margin-top:6px}
+.evaluation-chart circle[role=button]{cursor:pointer;outline:none}
+.evaluation-chart circle[role=button]:focus{stroke:#fff;stroke-width:2}
+.live-history-controls{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.live-history-controls span{font-size:8px;color:#9299a8}
+.live-history-controls button{display:inline-flex;align-items:center;gap:4px}
