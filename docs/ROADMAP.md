@@ -11,7 +11,7 @@ A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm 
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída documentalmente; ADR Vite/Next.js e política de lockfile registradas |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 2 | 20% | Stockfish e jogo contra IA | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
-| Fase 3 | 20% | Análise profissional e Live Chess | Parcial; integração completa de provedores/Engine Live pendente |
+| Fase 3 | 20% | Análise profissional e Live Chess | Implementação ampliada; aguardando CI final e aceite formal |
 | Fase 4 | 20% | Academia e conhecimento enxadrístico | Funcionalidades implementadas; árvore visual de variantes e documentação precisam de revisão |
 | Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
@@ -75,17 +75,20 @@ Aceite: **20/20 PE**. Workflow [49527807750](https://github.com/Z4kx-dev/K-Chess
 
 ## Fase 3 | Análise profissional e Live Chess | 20%
 
-Implementações existentes:
-- [x] Análise FEN/PGN, MultiPV e avaliação CP/mate.
-- [x] Classificação heurística e gráfico.
-- [x] Navegação e cancelamento.
-- [x] Lichess TV em modo read-only.
+Relatório detalhado: [FASE-3.md](FASE-3.md). Orçamento fixo: 20 PE.
 
-Pendências:
-- [ ] Integração Chess.com tecnicamente e juridicamente validada.
-- [ ] Integração de dados Lichess além do embed, se exigida pelo escopo.
-- [ ] Engine Live simultânea à transmissão.
-- [ ] Relatório de aceite e auditoria final.
+- [x] F3.01 Análise de FEN/PGN, reconstrução de posições, validação, fila, cancelamento e navegação.
+- [x] F3.02 MultiPV 1–5, seleção de variantes e reprodução navegável SAN/FEN.
+- [x] F3.03 Centipawns, mate, perspectiva e normalização de avaliação.
+- [x] F3.04 Classificação heurística por perda de avaliação e testes de limites.
+- [x] F3.05 Gráfico de avaliação com seleção por clique/teclado.
+- [x] F3.06 Chess.com Published-Data API para arquivos públicos e PGN.
+- [x] F3.07 Lichess API para partidas públicas e PGN.
+- [x] F3.08 Lichess TV incorporada, feed NDJSON e reconexão com respeito a HTTP 429.
+- [x] F3.09 Espectador read-only, sem autenticação ou envio de lances.
+- [x] F3.10 Engine Live com Stockfish, atualização de FEN e navegação por até 200 posições.
+
+**Estado:** implementação concluída; aceite de 20/20 PE depende da conclusão verde do workflow da revisão. Nenhum peso foi movido entre fases. Limitações de disponibilidade, cache e latência dos provedores estão registradas no relatório.
 
 ## Fase 4 | Academia e conhecimento | 20%
 
