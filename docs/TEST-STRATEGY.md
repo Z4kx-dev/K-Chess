@@ -24,7 +24,7 @@ Detectar regressões funcionais e de integração antes do deploy, priorizando v
 6. Jogar contra a engine em ambos os lados.
 7. Navegar em aberturas, repertório, puzzles e Academia.
 8. Persistir preferências/progresso após recarregar.
-9. Verificar layout em viewport móvel e desktop.
+9. Verificar layout em viewport móvel e desktop.\n10. Criar/editar perfil local, persistir histórico de partidas concluídas, exportar e restaurar backup JSON e rejeitar backups inválidos.
 
 ## Regras de qualidade
 
