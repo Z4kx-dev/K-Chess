@@ -47,9 +47,9 @@ index 25a96617..526c6354 100644
  #ifdef UNIVERSAL_BINARY
  namespace Stockfish {
  
-@@ -40,12 +42,15 @@ int main(int argc, char* argv[]) {
- 
-     Attacks::init();
+@@ -37,12 +39,17 @@ int main(int argc, char* argv[]) {
+ int main(int argc, char* argv[]) {
+     std::cout << engine_info() << std::endl;
  
 -    auto cli = CommandLine(argc, argv);
 -    auto uci = std::make_unique<UCIEngine>(std::move(cli));
@@ -67,6 +67,7 @@ index 25a96617..526c6354 100644
  
      return 0;
  }
+
 diff --git a/src/misc.cpp b/src/misc.cpp
 index 8639ba62..0ca42dce 100644
 --- a/src/misc.cpp
@@ -96,7 +97,7 @@ diff --git a/src/nnue/network.h b/src/nnue/network.h
 index 1ce18011..350016d3 100644
 --- a/src/nnue/network.h
 +++ b/src/nnue/network.h
-@@ -78,12 +78,12 @@ class Network {
+@@ -80,9 +80,9 @@ class Network {
  
      void load_external(const std::filesystem::path&, const std::filesystem::path&, EvalFile&);
      void load_internal(EvalFile&);
@@ -105,11 +106,10 @@ index 1ce18011..350016d3 100644
     private:
      void initialize();
  
-     bool                       save(std::ostream&, const std::string&) const;
 -    std::optional<std::string> load(std::istream&);
  
      bool read_header(std::istream&, u32*, std::string*) const;
-     bool write_header(std::ostream&, u32, const std::string&) const;
+
 diff --git a/src/thread_native.h b/src/thread_native.h
 index f280ca22..ff0d75ba 100644
 --- a/src/thread_native.h
