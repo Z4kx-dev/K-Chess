@@ -4,6 +4,8 @@ import { Activity, Play, Square } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { scoreLabel } from '../analysis/classify'
 
+const pieceGlyph: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+
 type FeedEvent = { t?: string; d?: { fen?: string; id?: string; orientation?: string; lm?: string; players?: Array<{ name?: string; color?: string }> } }
 
 export default function LiveEngine() {
@@ -98,7 +100,7 @@ export default function LiveEngine() {
     <p className="analysis-description">Acompanha o feed oficial de partidas do Lichess, reconstrói a posição recebida e analisa cada atualização com Stockfish 20dev. Não envia lances nem interage com as partidas.</p>
     <div className="live-controls"><button className={active ? 'engine-stop' : 'gold-button'} onClick={active ? stop : start}>{active ? <><Square size={13}/> Parar análise</> : <><Play size={14}/> Iniciar Engine Live</>}</button><span className="live-feed-status">{status}</span></div>
     {error && <div className="engine-error" role="alert">{error}</div>}
-    {fen && <div className="live-engine-result"><div><small>PARTIDA LICHESS</small><b>{gameId || 'Transmissão em andamento'}</b></div><div><small>AVALIAÇÃO DAS BRANCAS</small><strong>{evaluation}</strong><small>Profundidade {depth}</small></div><pre>{fen}</pre>{board && <div className="live-mini-board" aria-label="Posição ao vivo">{board.flat().map((piece, index) => <span key={index} className={(Math.floor(index / 8) + index % 8) % 2 ? 'dark' : 'light'}>{piece ? ({k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}[piece.type] ?? '') : ''}</span>)}</div>}</div>}
+    {fen && <div className="live-engine-result"><div><small>PARTIDA LICHESS</small><b>{gameId || 'Transmissão em andamento'}</b></div><div><small>AVALIAÇÃO DAS BRANCAS</small><strong>{evaluation}</strong><small>Profundidade {depth}</small></div><pre>{fen}</pre>{board && <div className="live-mini-board" aria-label="Posição ao vivo">{board.flat().map((piece, index) => <span key={index} className={(Math.floor(index / 8) + index % 8) % 2 ? 'dark' : 'light'}>{piece ? (pieceGlyph[piece.type] ?? '') : ''}</span>)}</div>}</div>}
     <small className="analysis-footnote">A disponibilidade depende do feed público do Lichess e do suporte do navegador a streaming HTTP. A análise local pode apresentar atraso em dispositivos modestos; a avaliação é informativa, não oficial.</small>
   </section>
 }
