@@ -21,6 +21,8 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 ## Controles implementados
 
 - Skill Level: 0 a 20.
+- Teto de precisão configurável para a IA: 0 a 100%, em passos de 1 ponto percentual, padrão 100%. O valor é persistido junto às preferências do Engine Lab.
+- Com teto abaixo de 100%, o adaptador limita o Skill Level efetivo a `round(teto / 5)`, limita o `UCI_Elo` proporcionalmente entre 1320 e 3190 e ativa `UCI_LimitStrength`. Os limites manuais de Skill Level e Elo continuam valendo como limites adicionais.
 - `UCI_LimitStrength` e `UCI_Elo`: Elo limitado de 1320 a 3190 quando habilitado e suportado pela build.
 - Hash: 8, 16, 32 ou 64 MB.
 - Threads: seleção adaptada ao hardware e ao tamanho de tela.
@@ -34,7 +36,7 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 
 1. Partida contra IA: escolha jogar de brancas ou pretas; a interface bloqueia lances fora do turno humano e aplica o `bestmove` legal da engine.
 2. Analisar posição: executa busca na posição FEN atual sem inserir lances no tabuleiro.
-3. Engine Lab: altera força, Elo, Hash, Threads, MultiPV e orçamento antes de iniciar.
+3. Engine Lab: altera teto de precisão, força, Elo, Hash, Threads, MultiPV e orçamento antes de iniciar.
 
 
 ## Perfis de rating por plataforma e persistência
