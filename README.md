@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o núcleo Standard, a engine Stockfish WASM, o Engine Lab e partidas locais contra IA.
 
-**Estado:** Fase 0 concluída. Fases 1 e 2 implementadas; TypeScript, ESLint, testes e build de produção aprovados no GitHub Actions. A publicação aguarda habilitação do GitHub Pages.
+**Estado:** Fase 0 concluída. Fases 1 e 2 implementadas; TypeScript, ESLint, testes e build de produção serão revalidados com a nova engine. A publicação aguarda habilitação do GitHub Pages.
 
 ## Funcionalidades atuais
 
@@ -13,14 +13,13 @@ Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o nú
 - Importar FEN/PGN e exportar posição/partida.
 - Preferências locais de coordenadas e tema do tabuleiro.
 - Interface dark premium adaptada a celular e desktop.
-- Partidas locais contra Stockfish.js WASM, escolhendo jogar de brancas ou pretas.
-- Engine Lab com Skill Level, Elo limitado, Hash, MultiPV, profundidade ou tempo por lance.
+- Partidas locais contra Stockfish dev-20261213-84eda064 WASM, escolhendo jogar de brancas ou pretas.
+- Engine Lab com Skill Level, Elo limitado, Hash, Threads, MultiPV, profundidade ou tempo por lance.
 - Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
 
 Análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Documentação
-
 - [Fase 0](docs/FASE-0.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Roadmap](docs/ROADMAP.md)
@@ -28,11 +27,9 @@ Análise avançada, Live, aberturas, puzzles e academia pertencem às fases segu
 - [Segurança e privacidade](SECURITY.md)
 
 ## Stack
-
 Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/K-Chess/` para GitHub Pages.
 
 ## Desenvolvimento local
-
 Requer Node.js 22 ou superior.
 
 ```bash
@@ -46,9 +43,7 @@ npm run preview
 ```
 
 ## Dados
-
 Preferências são salvas no localStorage. A partida atual permanece em memória nesta primeira etapa; exporte PGN/FEN para guardar uma cópia. Persistência de biblioteca e histórico será ampliada na Fase 5.
 
 ## Licenças
-
-A distribuição web utiliza Stockfish.js 19.0.2 WASM lite single-threaded, fixado no package.json. O requisito inicial Stockfish 20dev foi substituído de forma explícita porque não há build web pública reproduzível verificada; a ressalva está registrada em [docs/ENGINE.md](docs/ENGINE.md). A distribuição preserva os avisos e obrigações da GPLv3. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição pública.
+A engine é compilada em CI a partir do commit oficial Stockfish dev-20261213-84eda064 para WASM, com rede NNUE, build fixada e avisos de licença. A versão de desenvolvimento pode conter regressões. GitHub Pages usa um Service Worker local para habilitar COOP/COEP e as threads WASM. Consulte [docs/ENGINE.md](docs/ENGINE.md) e [ENGINE-SOURCE.md](public/engines/ENGINE-SOURCE.md) após a geração do build. A licença do código original do Korczak Chess ainda deverá ser escolhida.
