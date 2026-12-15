@@ -33,7 +33,7 @@ export function scoreForAnalysis(result: InfoLine | null, fen: string): number |
   return terminal.turn() === 'b' ? 100 : -100
 }
 
-function evaluatePosition(engine: UciEngine, fen: string, depth: number, onInfo: (line: InfoLine) => void, registerCancel: (cancel: (() => void) | null) => void) {
+export function evaluatePosition(engine: UciEngine, fen: string, depth: number, onInfo: (line: InfoLine) => void, registerCancel: (cancel: (() => void) | null) => void) {
   return new Promise<InfoLine | null>((resolve, reject) => {
     let latest: InfoLine | null = null
     let settled = false
