@@ -92,7 +92,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const current = currentLines[0]
   const activePv = currentLines.find(line => line.multipv === selectedPv) ?? current
   const pvPreview = activePv ? previewPrincipalVariation(points.at(-1)?.fen ?? currentFen, activePv.pv) : []
-  const selectedVariantPosition = pvPreview[Math.max(0, Math.min(selectedPvMove - 1, pvPreview.length - 1))]
+  const selectedVariantPosition = selectedPvMove > 0 ? pvPreview[selectedPvMove - 1] : null
   const selectedChartPoint = points.find(point => point.ply === selectedPly)
   return <section className="analysis-panel" aria-labelledby="analysis-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> ANÁLISE · FASE 3</span><h2 id="analysis-title">Revisão de partida e posição</h2></div><span className="analysis-count">{points.length ? `${points.length - 1} lances` : 'STOCKFISH'}</span></div>
