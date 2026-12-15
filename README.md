@@ -1,8 +1,8 @@
 # Korczak Chess
 
-Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o núcleo Standard, a engine Stockfish WASM, o Engine Lab e partidas locais contra IA.
+Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições e um visualizador público de partidas ao vivo.
 
-**Estado:** Fases 0, 1 e 2 concluídas. CI aprovou compilação Stockfish dev WASM, smoke test UCI real, TypeScript, ESLint, testes e build de produção. A publicação aguarda habilitação do GitHub Pages.
+**Estado:** Fases 0, 1 e 2 concluídas; Fase 3 implementada e em validação final de CI. O site é construído para GitHub Pages, cuja publicação pública depende da configuração do repositório.
 
 ## Funcionalidades atuais
 
@@ -16,9 +16,11 @@ Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o nú
 - Partidas locais contra Stockfish dev-20261213-84eda064 WASM, escolhendo jogar de brancas ou pretas.
 - Engine Lab com Skill Level, Elo limitado, Hash, Threads, MultiPV, profundidade ou tempo por lance.
 - Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
+- Análise de PGN/FEN posição a posição, gráfico de avaliação e classificação heurística de lances.
+- Visualizador público somente leitura da Lichess TV, com canais e temas selecionáveis.
 - Smoke test automatizado que inicia a engine, negocia UCI, carrega NNUE e exige uma resposta `bestmove` real.
 
-Análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
+Aberturas, repertórios, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Documentação
 - [Fase 0](docs/FASE-0.md)
