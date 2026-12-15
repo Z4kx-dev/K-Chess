@@ -76,8 +76,6 @@ export default function LiveEngine() {
           if (response.status === 429) throw new Error('HTTP 429: aguarde 60 segundos antes de reconectar.')
           if (!response.ok) throw new Error(`Feed Lichess indisponível (HTTP ${response.status}).`)
           if (!response.body) throw new Error('Este navegador não oferece leitura de stream HTTP.')
-          failures = 0
-          setError('')
           setStatus('Recebendo partidas públicas')
           const reader = response.body.getReader()
           const decoder = new TextDecoder()
@@ -95,6 +93,8 @@ export default function LiveEngine() {
               const data = event.d
               if (!data?.fen) continue
               try { new Chess(data.fen) } catch { continue }
+              failures = 0
+              setError('')
               setFen(data.fen)
               if (data.id && lastGameIdRef.current !== data.id) {
                 lastGameIdRef.current = data.id
