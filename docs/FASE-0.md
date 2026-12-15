@@ -1,270 +1,233 @@
 # K-Chess | Fase 0: fundamentação e preparação
 
-**Estado:** concluída documentalmente e com infraestrutura inicial versionada.  
-**Escopo:** decisões de produto, arquitetura, tecnologias, segurança, integrações, organização, publicação e critérios para iniciar a implementação.  
-**A Fase 0 não entra no cálculo dos 100% de desenvolvimento.** As Fases 1 a 5 representam 20% cada.
+**Estado:** concluída após formalização dos contratos, estratégia de testes, inventário de dependências/licenças e decisões de arquitetura.  
+**Escopo:** definição do produto, limites, arquitetura, stack, persistência, integrações, segurança, organização, qualidade e publicação.  
+**A Fase 0 não entra no cálculo dos 100% de implementação.** As Fases 1 a 5 têm peso fixo de 20% cada.
 
-## 1. Visão e objetivo
+## 1. Visão do produto
 
-K-Chess é uma plataforma web de xadrez que reúne jogo contra engine, análise, acompanhamento público de partidas, conhecimento de aberturas e treinamento. A experiência deve ser utilizável em celular e desktop, com foco inicial no português brasileiro e funcionamento local sempre que possível.
+K-Chess é uma plataforma web de xadrez em português brasileiro, local-first e responsiva, reunindo jogo contra engine, análise, acompanhamento público de partidas, estudo de aberturas e treinamento.
 
-### Objetivos do produto
-
+### Objetivos
 1. Jogar xadrez Standard offline contra Stockfish.
 2. Analisar posições e partidas por FEN e PGN.
-3. Acompanhar partidas públicas ao vivo de fontes compatíveis, somente como espectador.
-4. Consultar uma enciclopédia de aberturas, variantes e repertórios.
+3. Acompanhar partidas públicas ao vivo em modo somente leitura.
+4. Consultar aberturas, variantes e repertórios.
 5. Resolver puzzles e acompanhar evolução tática.
 6. Estudar por meio de uma academia com conteúdo teórico e prático.
-7. Ajustar a força e os parâmetros de análise da engine.
-8. Consultar perfil, estatísticas e histórico local.
+7. Configurar força e orçamento de cálculo da engine.
+8. Consultar perfil, estatísticas e histórico local conforme as fases de implementação.
 
 ### Fora do escopo inicial
-
 - Aplicativo nativo para lojas.
-- Servidor próprio de partidas multiplayer.
-- Pareamento competitivo, ranking global ou torneios hospedados pelo K-Chess.
-- Sincronização em nuvem ou autenticação própria.
+- Servidor próprio de partidas multiplayer, pareamento competitivo ou torneios.
+- Sincronização em nuvem e autenticação própria na primeira versão.
 - Assistência de engine durante partidas competitivas de terceiros.
-- Variantes de xadrez além de Standard na primeira versão.
+- Variantes além do xadrez Standard.
 
-## 2. Público, idioma e experiência
-
+## 2. Público e experiência
 - Idioma inicial: português brasileiro.
-- Layout: responsivo para celular e desktop.
-- Tema inicial: Dark premium, minimalista e tecnológico.
-- Acessibilidade: navegação por teclado, foco visível, contraste adequado, rótulos acessíveis e respeito a preferências de movimento reduzido.
-- Primeira experiência: visitante, sem cadastro obrigatório.
-- Dados pessoais: minimizar coleta; preferências e progresso permanecem no dispositivo na primeira versão.
+- Plataformas: navegadores modernos em celular e desktop.
+- Tema inicial: dark premium, minimalista e tecnológico.
+- Acessibilidade: teclado, foco visível, contraste, nomes acessíveis e movimento reduzido.
+- Primeiro acesso sem cadastro.
+- Coleta mínima de dados. Preferências e progresso permanecem no dispositivo enquanto não houver sincronização consentida.
 
 ## 3. Identidade visual
 
-Paleta inicial de referência:
-
-| Token | Cor | Uso |
+| Token | Valor | Uso |
 |---|---|---|
 | Background | `#111318` | Fundo principal |
-| Surface | `#191D25` | Painéis e cartões |
+| Surface | `#191D25` | Painéis |
 | Secondary | `#242A35` | Superfícies elevadas |
 | Gold accent | `#D7B875` | Ações e destaques |
 | Success | `#72B99A` | Estados positivos |
-| Error | `#DC7777` | Erros e alertas |
+| Error | `#DC7777` | Erros |
 | Primary text | `#E7E9EF` | Texto principal |
 | Secondary text | `#9299A8` | Texto auxiliar |
 
-O tabuleiro deverá permitir personalização de cores, conjunto de peças, coordenadas, orientação, destaques e animações. A paleta é uma base de design tokens, não uma limitação para temas futuros.
+O tabuleiro admite personalização de cores, peças, coordenadas, orientação, destaques e animações.
 
-## 4. Módulos funcionais
+## 4. Módulos e responsabilidades
 
 | Código | Módulo | Responsabilidade |
 |---|---|---|
-| KC-01 | Home | Entrada, atalhos e visão geral |
+| KC-01 | Home | Entrada e atalhos |
 | KC-02 | Play | Tabuleiro e partidas contra IA |
-| KC-03 | Live | Espectador de partidas públicas |
-| KC-04 | Analysis | Análise de FEN/PGN e posições |
-| KC-05 | Openings | Enciclopédia e repertórios |
-| KC-06 | Puzzles | Treino tático e desafios |
-| KC-07 | Academy | Aulas, trilhas e progresso |
-| KC-08 | Engine Lab | Configuração e testes da engine |
-| KC-09 | Profile | Perfil e estatísticas locais |
-| KC-10 | Settings | Preferências e personalização |
+| KC-03 | Live | Espectador público read-only |
+| KC-04 | Analysis | Análise FEN/PGN |
+| KC-05 | Openings | Enciclopédia e repertório |
+| KC-06 | Puzzles | Treino tático |
+| KC-07 | Academy | Aulas e progresso |
+| KC-08 | Engine Lab | Configuração da engine |
+| KC-09 | Profile | Perfil e estatísticas |
+| KC-10 | Settings | Preferências |
 
-Os módulos serão construídos progressivamente. A arquitetura deverá evitar dependências circulares e manter regras de xadrez, interface e engine desacopladas.
+A UI depende de serviços/contratos, nunca de detalhes internos do Worker, storage ou APIs externas. Não são permitidas dependências circulares.
 
-## 5. Arquitetura aprovada
+## 5. Arquitetura e stack
 
-### Modelo de hospedagem
+### Hospedagem e execução
+GitHub Pages é um host estático. A produção consiste em HTML, CSS, JavaScript, WASM e assets. Não há runtime Node persistente, banco de dados servidor ou rotas dinâmicas em produção.
 
-GitHub Pages é hospedagem estática. Portanto, a aplicação será uma SPA compilada para arquivos estáticos. O navegador executa a lógica localmente. Não será pressuposto que GitHub Pages execute Node.js, rotas de servidor ou processos persistentes.
-
-### Stack
-
+### Stack adotada
 - Vite: desenvolvimento e build estático.
-- React: interface.
-- TypeScript com modo strict: tipagem e segurança de código.
-- Tailwind CSS: sistema visual e responsividade.
-- shadcn/ui: componentes selecionados quando agregarem valor; não será uma dependência obrigatória para toda a interface.
-- chess.js: regras, validação de lances, SAN, FEN e PGN.
-- Tabuleiro React próprio: controle de interação, acessibilidade e identidade visual.
-- Stockfish 20dev WASM: engine executada em Web Worker via UCI.
-- Vitest: testes unitários e de integração.
-- Playwright: testes de fluxo no navegador.
+- React e React DOM: interface.
+- TypeScript strict: contratos e segurança de tipos.
+- Tailwind CSS v4: estilos e responsividade.
+- chess.js: regras, SAN, FEN e PGN.
+- Tabuleiro React próprio: interação e acessibilidade.
+- Stockfish 20dev WASM em Web Worker via UCI.
+- Vitest, jsdom e Testing Library: testes unitários, componentes e integração.
+- Playwright: E2E dos fluxos críticos.
 - ESLint: análise estática.
 - GitHub Actions: CI e deploy.
 
-As versões exatas das dependências serão fixadas no início da Fase 1 e mantidas pelo lockfile. Não usar dependências flutuantes em produção.
+A escolha de Vite em relação ao requisito inicial Next.js está formalizada na [ADR 0002](decisoes/0002-stack-frontend.md). É uma exceção arquitetural deliberada para preservar a SPA já implementada e o hosting estático, não uma equivalência entre as tecnologias. Next.js também oferece exportação estática, mas seus recursos que dependem de servidor não estariam disponíveis no Pages.
 
-### Persistência local
+## 6. Persistência e dados
 
-- localStorage: preferências pequenas, tema e configurações.
-- IndexedDB: partidas, análises, repertórios, puzzles e progresso.
-- Importação/exportação: PGN e FEN.
-- Backup local: exportação dos dados em formato versionado e documentado.
+### Estratégia
+- localStorage: preferências pequenas e estado de aprendizagem/repertório atualmente implementado.
+- IndexedDB: destino para coleções maiores, biblioteca de partidas e dados estruturados que excedam o uso adequado de localStorage.
+- Exportação: PGN/FEN para partidas/posições e formato versionado para backup completo quando implementado.
+- Backend futuro: adaptadores isolados para autenticação e sincronização, sem acoplar o domínio de xadrez ao fornecedor.
 
-A aplicação deve lidar com armazenamento indisponível, quota excedida, dados inválidos e migrações de schema. Dados importantes não devem depender exclusivamente de localStorage.
+### Regras
+- Versionar schema e migrar dados.
+- Tratar armazenamento indisponível, quota excedida, dados inválidos e versões antigas.
+- Não prometer persistência permanente: o navegador pode limpar dados.
+- A UI acessa repositórios, nunca tabelas ou chaves diretamente.
+- A implementação atual usa localStorage para preferências e aprendizagem. IndexedDB é uma decisão de arquitetura para coleções maiores, não uma funcionalidade já declarada como entregue.
 
-### Backend futuro
+## 7. Stockfish e Engine Lab
+- Fixar commit/build da engine, WASM e NNUE.
+- Distribuir assets localmente em `public/engines/`.
+- Executar em Worker, com protocolo UCI tipado e cancelamento.
+- Configurações: Skill Level 0–20, UCI_LimitStrength, UCI_Elo quando suportado, MultiPV, Depth, MoveTime, Threads e Hash.
+- Perfis de uso: Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
 
-Autenticação, sincronização entre dispositivos, perfis remotos e serviços compartilhados poderão ser integrados futuramente por uma camada de serviços. O núcleo local não deverá depender dessa futura infraestrutura.
+Skill Level não é rating oficial. Elo estimado exige calibração. Depth, tempo e recursos são orçamento de cálculo, não garantia de precisão.
 
-## 6. Stockfish e Engine Lab
+A engine não pode bloquear a UI. Threads e memória devem respeitar o dispositivo. Falhas de WASM/Worker devem gerar estado recuperável e mensagem clara.
 
-- Fixar uma build/commit específico do Stockfish 20dev. Não apontar produção para uma versão flutuante.
-- Servir os arquivos JS/WASM localmente em `public/engines/`.
-- Executar a engine em Web Worker para não bloquear a interface.
-- Comunicar-se pelo protocolo UCI.
-- Validar carregamento, inicialização, encerramento, mensagens inesperadas e cancelamento de análise.
-- Configurações planejadas: Skill Level (0–20), UCI_LimitStrength, UCI_Elo quando suportado pela build, MultiPV, Depth, MoveTime, Threads e Hash.
-- Perfis: Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
+## 8. Regras de xadrez e formatos
+- Primeira versão: Standard.
+- chess.js valida regras no cliente.
+- SAN: histórico; FEN: posição; PGN: partida.
+- Importações são entradas não confiáveis: validar tamanho, sintaxe, sequência e posições.
+- Preservar metadados PGN relevantes.
+- Cobrir roque, en passant, promoção, xeque, mate, afogamento, empate e posições inválidas.
+- Orientação visual nunca altera o estado interno.
 
-**Precisão conceitual:** Skill Level 0–20 é uma escala interna da engine, não uma escala de rating oficial. Elo estimado é aproximação que exige calibração por partidas de teste. Depth, tempo e recursos representam orçamento de cálculo, não uma promessa de percentual de acerto.
+## 9. Live e provedores externos
+Live é somente leitura.
 
-### Desempenho
-
-- Engine não pode bloquear renderização nem interação.
-- Respeitar limites de memória e threads do dispositivo.
-- Começar com configuração conservadora em dispositivos móveis.
-- Permitir cancelar análises e liberar workers.
-- Tratar ausência de suporte a WASM ou falha de carregamento com mensagem clara.
-
-## 7. Regras de xadrez e dados
-
-- Primeira versão: xadrez Standard.
-- chess.js será a fonte de validação das regras no cliente.
-- SAN para histórico legível; FEN para estado de posição; PGN para partidas.
-- Não confiar em FEN/PGN importados: validar formato, limites de tamanho e sequência de lances.
-- Preservar metadados relevantes ao importar/exportar PGN.
-- Testar xeque, xeque-mate, afogamento, roque, en passant, promoção, empate e posições inválidas.
-- Orientação do tabuleiro não pode alterar a representação interna da posição.
-
-## 8. Live e integrações externas
-
-O módulo Live é espectador somente leitura.
-
-### Lichess
-
-Usar apenas endpoints oficiais adequados a dados públicos e compatíveis com o caso de uso. Antes da implementação, validar documentação atual, autenticação exigida, CORS, limites de requisição e termos de uso. Respeitar limites, aplicar backoff e evitar polling agressivo.
-
-### Chess.com
-
-Não prometer cobertura universal de partidas ao vivo. A implementação depende da existência de uma fonte oficial adequada, acessível no navegador e compatível com os termos da plataforma. Validar a viabilidade técnica e jurídica antes de habilitar o provedor.
+### Lichess e Chess.com
+Usar somente fontes oficiais e compatíveis com o caso de uso. Antes de habilitar cada provedor, validar documentação, CORS, autenticação, limites e termos. Chess.com não é prometido até existir fonte técnica e juridicamente adequada.
 
 ### Regras comuns
+- Nunca enviar lances ou comandos para partidas externas.
+- Não oferecer engine durante partidas competitivas de terceiros.
+- Identificar fonte e horário de atualização.
+- Tratar atraso, desconexão, rate limit e dados ausentes.
+- Não contornar autenticação, CORS ou controles de acesso.
+- Falhas externas não podem impedir jogo e estudo locais.
 
-- Não enviar lances para plataformas externas.
-- Não oferecer engine ou assistência durante partidas próprias/competitivas.
-- Exibir origem e estado da conexão.
-- Tratar desconexão, atraso, dados incompletos, rate limit e indisponibilidade.
-- Não contornar CORS, autenticação ou controles de acesso.
-- Integrações externas não podem impedir o uso dos módulos offline.
-
-## 9. Segurança e privacidade
-
-- Nenhuma chave secreta ou token privado no frontend.
+## 10. Segurança, privacidade e licenças
+- Nenhum segredo/token privado em código ou bundle frontend.
 - Não armazenar credenciais de terceiros.
-- Validar e limitar dados importados.
-- Evitar HTML não confiável e conteúdo executável em PGN/metadados.
-- Dependências auditáveis e lockfile versionado.
-- Permissões mínimas no GitHub Actions.
-- Usar versões fixadas de actions, atualizando-as de forma revisada.
-- Não coletar telemetria por padrão.
-- Explicar claramente quando dados saem do dispositivo para acessar uma integração externa.
-- Não enviar partidas ou progresso a serviços externos sem consentimento explícito.
+- Validar e limitar importações; não renderizar HTML não confiável.
+- Dependências auditáveis, versões deliberadas e lockfile versionado.
+- Actions com versões fixadas e permissões mínimas.
+- Sem telemetria por padrão.
+- Informar quando dados saem do dispositivo e solicitar consentimento quando necessário.
+- Stockfish é GPL-3.0: cumprir disponibilização do código-fonte correspondente e avisos/licença ao distribuir binários derivados.
+- Manter licenças de dependências e assets. Não usar peças, fontes, imagens, PGNs ou conteúdo didático sem licença compatível.
+- A licença do código original K-Chess precisa ser escolhida antes de anunciar o projeto como open source.
 
-## 10. Licenças e atribuições
+Inventário detalhado: [Dependências e licenças](DEPENDENCIAS-E-LICENCAS.md).
 
-- Stockfish é distribuído sob GPLv3. Se binários WASM/JS derivados ou distribuídos forem incluídos, cumprir as condições aplicáveis da GPLv3, incluindo disponibilização do código-fonte correspondente, avisos, licença e informações de build necessárias.
-- Manter avisos de copyright e licenças de dependências de terceiros.
-- Não copiar conjuntos de peças, fontes, imagens, bases de partidas ou conteúdo didático sem licença compatível.
-- A licença do código original do K-Chess deverá ser escolhida e adicionada antes de uma distribuição pública funcional. Até essa decisão, não presumir que o código do projeto é open source sob uma licença específica.
+## 11. Contratos entre módulos
 
-## 11. Estrutura de diretórios planejada
+Os contratos de ChessPosition, GameRecord, EngineConfig, EngineLine, AnalysisResult, OpeningEntry, PuzzleRecord, LiveGameSnapshot e AppError estão formalizados em [CONTRATOS.md](CONTRATOS.md).
+
+Princípios:
+- FEN/SAN/PGN são formatos de intercâmbio, não estado de UI.
+- Avaliações indicam lado, unidade/tipo e profundidade.
+- Provedores externos são normalizados por adaptadores.
+- Alterações incompatíveis exigem versão de contrato e testes.
+- Erros são normalizados e carregam código, origem e possibilidade de retry.
+
+## 12. Estrutura do repositório
 
 ```text
 K-Chess/
-├── .github/
-│   └── workflows/
-│       └── pages.yml
+├── .github/workflows/       # CI e deploy Pages
 ├── docs/
-│   ├── decisoes/
-│   │   └── 0001-hospedagem-estatica.md
+│   ├── decisoes/            # ADRs
 │   ├── FASE-0.md
 │   ├── ARQUITETURA.md
+│   ├── CONTRATOS.md
+│   ├── TEST-STRATEGY.md
+│   ├── DEPENDENCIAS-E-LICENCAS.md
 │   └── ROADMAP.md
-├── public/
-│   └── engines/
-├── site/
-│   └── index.html
+├── licenses/                # Licenças e patches de terceiros
+├── public/engines/          # Worker e artefatos locais da engine
+├── scripts/                 # Build e smoke tests
 ├── src/
-│   ├── app/
-│   ├── components/
-│   ├── features/
-│   ├── chess/
-│   ├── engine/
-│   ├── data/
-│   ├── hooks/
-│   ├── services/
-│   ├── styles/
-│   └── test/
-├── tests/
-├── .editorconfig
-├── .gitignore
-├── CONTRIBUTING.md
-├── README.md
-└── SECURITY.md
+│   ├── app/ chess/ engine/ analysis/ live/ learning/ lib/ test/
+│   └── styles.css
+├── site/                    # Página de infraestrutura/placeholder
+├── package.json
+├── tsconfig*.json
+└── vite.config.ts
 ```
 
-A estrutura é um mapa-alvo. Diretórios de código serão criados conforme os módulos entrarem em implementação, evitando pastas vazias sem propósito.
+A estrutura reflete o repositório real; diretórios só são criados quando há código ou responsabilidade concreta.
 
-## 12. CI/CD e GitHub Pages
+## 13. CI/CD e publicação
+O workflow `.github/workflows/pages.yml` executa qualidade, smoke test da engine, build e deploy do artefato estático para GitHub Pages. Pull requests executam qualidade sem publicar. O job de deploy recebe somente artefato produzido pelo job de qualidade.
 
-O workflow versionado em `.github/workflows/pages.yml` publica a pasta `site/` no GitHub Pages em pushes para `main` e por acionamento manual. A página provisória é um marcador de infraestrutura, não a aplicação final.
+Permissões: `contents: read` no job de qualidade e `pages: write` + `id-token: write` somente no deploy. Concorrência impede publicações conflitantes. O caminho base do projeto deve funcionar sob `/K-Chess/`.
 
-Quando o build Vite for introduzido na Fase 1, o workflow será atualizado para executar instalação reproduzível, lint, typecheck, testes, build e publicação do diretório `dist/`.
+A instalação reproduzível requer lockfile npm versionado e `npm ci`. A ausência atual de lockfile deve ser resolvida antes da próxima alteração de dependências; não se deve alegar que `npm install` sem lockfile é instalação reproduzível.
 
-Permissões do workflow devem ser mínimas: `contents: read` e `pages: write`, `id-token: write` apenas no job de deploy. Concorrência deve impedir deploys simultâneos conflitantes.
+## 14. Estratégia de qualidade
 
-**Ação administrativa:** confirmar em Settings → Pages que a fonte de publicação é GitHub Actions caso o primeiro deploy solicite habilitação. A configuração de repositório não pode ser presumida apenas pela existência do arquivo YAML.
+A estratégia completa e os fluxos críticos estão em [TEST-STRATEGY.md](TEST-STRATEGY.md).
 
-## 13. Estratégia de qualidade
+Critérios:
+- Unitários para domínio e utilitários.
+- Componentes para interações e estados.
+- Integração para UCI/Worker, storage e provedores.
+- Smoke test real de Stockfish WASM/UCI/NNUE.
+- E2E Playwright para fluxos críticos.
+- Regressão móvel/desktop, teclado, contraste e movimento reduzido.
+- Falhas offline, timeout, quota, Worker ausente, dados inválidos e rate limit.
 
-- Testes unitários para regras, conversões FEN/PGN, armazenamento e utilitários.
-- Testes de integração para comunicação UCI e ciclo de vida do Worker.
-- Testes E2E para navegação, partida, importação/exportação e configurações.
-- Testes de regressão em viewport móvel e desktop.
-- Verificar teclado, leitor de tela, contraste e movimento reduzido.
-- Testar cenários offline e falhas de integração.
-- Build reprodutível em CI.
+Inspeção visual manual não bloqueia o avanço quando validações automatizadas adequadas existem.
 
-Testes que dependam de inspeção visual manual não bloqueiam a sequência de desenvolvimento quando houver validação automatizada suficiente. Feedback visual poderá ser incorporado em ciclos posteriores.
+## 15. Critérios de aceite da Fase 0
 
-## 14. Critérios de aceite da Fase 0
-
-- [x] Escopo do produto e exclusões definidos.
+- [x] Visão, objetivos e exclusões definidos.
 - [x] Idioma, plataformas e experiência inicial definidos.
-- [x] Módulos funcionais mapeados.
-- [x] Stack técnica e arquitetura compatíveis com GitHub Pages.
-- [x] Estratégia local-first e persistência definida.
-- [x] Estratégia Stockfish/WASM/UCI documentada.
-- [x] Integrações Live delimitadas e riscos registrados.
-- [x] Segurança, privacidade e licenças documentadas.
-- [x] Estrutura de diretórios planejada.
-- [x] Roadmap das Fases 1 a 5 e pesos definidos.
-- [x] README, contribuição e segurança registrados no repositório.
-- [x] Workflow inicial de publicação versionado.
-- [x] Página provisória para validar a infraestrutura criada.
+- [x] Identidade visual e tokens definidos.
+- [x] Módulos e responsabilidades definidos.
+- [x] Hospedagem estática e arquitetura local-first decididas.
+- [x] Stack real e exceção Next.js/Vite formalmente registradas.
+- [x] Estratégia de persistência e limites atuais documentados.
+- [x] Contratos entre módulos formalizados.
+- [x] Stockfish/WASM/UCI e orçamento de recursos definidos.
+- [x] Integrações externas e limites documentados.
+- [x] Segurança, privacidade e licenças inventariadas.
+- [x] Estrutura do repositório documentada.
+- [x] CI/CD, permissões e deploy descritos.
+- [x] Estratégia de testes e critérios de qualidade definidos.
+- [x] Roadmap e pesos das Fases 1 a 5 documentados.
 
-## 15. Pendências que pertencem às fases seguintes
+## 16. Trabalho reservado às fases de implementação
 
-- Instalar e fixar dependências do frontend: Fase 1.
-- Implementar tabuleiro e regras: Fase 1.
-- Obter e fixar artefatos Stockfish e cumprir distribuição GPLv3: Fase 2.
-- Validar e implementar provedores Live: Fase 3.
-- Criar conteúdo de aberturas, puzzles e aulas: Fase 4.
-- Implementar perfil local, backup e otimização final: Fase 5.
+A Fase 0 define os contratos e critérios. Não declara como implementados os recursos que pertencem às fases de produto: E2E Playwright, migração de coleções para IndexedDB, backup completo, autenticação, sincronização e demais entregáveis de fases posteriores.
 
-Essas pendências não impedem a conclusão da fundamentação. Elas são trabalho de implementação e validação das fases correspondentes.
-
----
-
-**Conclusão:** a Fase 0 está concluída quando este documento e os arquivos de preparação estiverem presentes na branch principal. Isso não significa que o produto esteja implementado ou publicado em sua versão final.
+**Conclusão:** a fundamentação está concluída documentalmente. A conformidade da stack foi resolvida por ADR explícita que mantém Vite, divergindo do requisito inicial Next.js. O lockfile permanece um bloqueio de reprodutibilidade a resolver antes da próxima alteração de dependências e não deve ser escondido como concluído.
