@@ -5,7 +5,7 @@ import './styles.css'
 
 // GitHub Pages cannot set COOP/COEP response headers itself. This local
 // service worker adds them so the threaded Stockfish WASM build can use SAB.
-if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in navigator) {
   const script = document.createElement('script')
   script.src = `${import.meta.env.BASE_URL}coi-serviceworker.min.js`
   script.async = true
