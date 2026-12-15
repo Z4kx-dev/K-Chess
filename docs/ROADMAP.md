@@ -8,7 +8,7 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e CI concluídos; publicação aguardando ativação do GitHub Pages |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Concluída; build WASM, smoke test UCI e CI aprovados |
-| Fase 3 | 20% | Análise e Live | Não iniciada |
+| Fase 3 | 20% | Análise e Live | Implementada; CI aguardando validação final |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
@@ -40,10 +40,11 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 - [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing, ciclo de vida do Worker, mensagens inesperadas, cancelamento, limites e smoke test real do UCI com bestmove.
 
 ## Fase 3 | Análise e Live | 20%
-- [ ] Análise de posição/partida, MultiPV, avaliação e gráfico.
-- [ ] Classificação explicável de lances e análise PGN/FEN.
-- [ ] Validar APIs oficiais, limites e termos.
-- [ ] Visualizador público somente leitura com estados de conexão.
+- [x] Análise local de FEN e PGN com Stockfish WASM, profundidade configurável, progresso e cancelamento.
+- [x] Avaliação em perspectiva das brancas, linhas MultiPV no Engine Lab e gráfico de vantagem por meio-lance.
+- [x] Classificação heurística explicável por perda de avaliação: melhor lance, excelente, bom, imprecisão, erro e blunder.
+- [x] Live Chess somente leitura via embed oficial da Lichess TV, com seleção de canal/tema e link externo; sem autenticação nem envio de lances.
+- [x] Validar integração oficial: Lichess documenta iframe de TV, canais e temas; limites gerais da API documentados e chamadas diretas não são necessárias para este embed.
 
 ## Fase 4 | Conhecimento e treinamento | 20%
 - [ ] Enciclopédia de aberturas e ECO.
