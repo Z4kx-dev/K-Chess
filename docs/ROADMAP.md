@@ -9,10 +9,10 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída; CI e deploy aprovados |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Concluída; build WASM, smoke test UCI e CI aprovados |
 | Fase 3 | 20% | Análise e Live | Concluída; 39 testes, CI e deploy aprovados |
-| Fase 4 | 20% | Conhecimento e treinamento | Implementada; CI final pendente |
+| Fase 4 | 20% | Conhecimento e treinamento | Concluída; 46 testes, CI e deploy aprovados |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso implementado: 80% (Fases 1 a 4). Progresso aprovado: 60%; a Fase 4 aguarda o CI e o deploy da revisão atual.**
+**Progresso aprovado: 80% (Fases 1 a 4 concluídas). O CI e o deploy do GitHub Pages passaram na execução [49521958467](https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467), no commit `8cad9b3e268cebb28c20ad381085a96755d3c0d6`. A URL pública final ainda não foi verificada separadamente.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
