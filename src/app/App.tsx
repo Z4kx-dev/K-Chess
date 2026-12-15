@@ -62,7 +62,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">K</span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações" onClick={()=>setTab('settings')}><Settings2 size={18}/></button></div></header>
     <main className="workspace">
-      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> ANÁLISE E LIVE CHESS · FASE 3</div></section>
+      <section className="intro"><div><div className="eyebrow"><Sparkles size={14}/> XADREZ, SEM DISTRAÇÕES</div><h1>Seu próximo lance<br/><em>começa aqui.</em></h1><p>Um espaço para jogar, explorar posições e construir entendimento.</p></div><div className="phase-pill"><span/> ESTUDO E TREINAMENTO · FASE 4</div></section>
       <section className="play-layout">
         <div className="board-column">
           <div className="player-card"><div className="avatar dark-avatar">♟</div><div><b>Adversário</b><small>Jogador local · Pretas</small></div><strong>{game.turn()==='b'?'●':'○'}</strong></div>
