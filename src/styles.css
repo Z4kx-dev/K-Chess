@@ -58,3 +58,11 @@
 .tactic-catalog b{font-size:10px;color:#e3c987}
 .tactic-catalog span{font-size:8px;line-height:1.5;color:#9299a8}
 @media(max-width:760px){.tactic-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.study-opening-group{display:grid;gap:5px;padding:8px;background:#191e26;border:1px solid #303744;border-radius:8px}
+.study-opening-group> b{font-size:10px;color:#d7b875;padding:2px 3px}
+.study-opening-group>button{display:grid;grid-template-columns:45px 1fr;gap:8px;align-items:center;text-align:left;padding:7px;background:#202630;border:1px solid #303744;border-radius:6px;color:#e7e9ef}
+.study-opening-group>button.selected{border-color:#b99d5c;background:#2a2923}
+.study-opening-group>button>span:last-child{display:grid;gap:3px}
+.study-opening-group>button b{font-size:9px}
+.study-opening-group>button small{font-size:8px;color:#9299a8}
