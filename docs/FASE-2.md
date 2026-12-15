@@ -34,6 +34,8 @@ A build com pthreads requer HTTPS e cross-origin isolation. O Service Worker COI
 ### F2.05 a F2.08 · Força, rating e Engine Lab
 
 - Skill Level de 0 a 20.
+- Teto de precisão/força da IA de 0 a 100%, em passos de 1%, padrão 100%. O teto limita Skill Level e Elo efetivos enviados ao UCI e é persistido no Engine Lab.
+- O percentual é um controle aproximado de força, não uma garantia matemática do índice final da partida; o relatório permanece baseado nos lances realmente jogados.
 - `UCI_LimitStrength` e `UCI_Elo` limitados ao intervalo suportado pela build, de 1320 a 3190.
 - Referências de rating selecionáveis: Chess.com Rapid, Lichess Rapid e FIDE clássico.
 - O usuário informa manualmente seu rating de referência. Uma escala interna linear ajusta Skill Level e UCI_Elo.
