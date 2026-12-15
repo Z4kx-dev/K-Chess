@@ -38,6 +38,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
   const [multiPv, setMultiPv] = useState(saved.multiPv)
   const [ratingPlatform, setRatingPlatform] = useState<RatingPlatform>(saved.ratingPlatform)
   const [platformRating, setPlatformRating] = useState(saved.platformRating)
+  const [maxAccuracy, setMaxAccuracy] = useState(saved.maxAccuracy)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
   const [matchCompleted, setMatchCompleted] = useState(false)
@@ -45,8 +46,8 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
   const locked = !!mode || loading
 
   useEffect(() => {
-    saveEnginePreferences({ color, profile, skill, limitStrength, elo, hash, threads, budgetMode, depth, moveTime, multiPv, ratingPlatform, platformRating })
-  }, [color, profile, skill, limitStrength, elo, hash, threads, budgetMode, depth, moveTime, multiPv, ratingPlatform, platformRating])
+    saveEnginePreferences({ color, profile, skill, limitStrength, elo, hash, threads, budgetMode, depth, moveTime, multiPv, ratingPlatform, platformRating, maxAccuracy })
+  }, [color, profile, skill, limitStrength, elo, hash, threads, budgetMode, depth, moveTime, multiPv, ratingPlatform, platformRating, maxAccuracy])
 
   const stop = () => {
     engine.current?.dispose()
@@ -100,7 +101,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
         if (next.type === 'error') setError(next.message)
       })
       await instance.initialize()
-      await instance.configure({ skillLevel: skill, limitStrength, elo, hashMb: hash, multiPv, threads })
+      await instance.configure({ skillLevel: skill, limitStrength, elo, hashMb: hash, multiPv, threads, maxAccuracy })
       setMode(nextMode)
       setReady(true)
     } catch (reason) {
@@ -138,7 +139,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
       <div><span className="engine-kicker"><BrainCircuit size={14}/> STOCKFISH 20 DEV · WASM</span><h2>Engine Lab e partida contra IA</h2></div>
       <span className={mode ? 'engine-state on' : 'engine-state'}>{mode === 'play' ? 'PARTIDA ATIVA' : mode === 'analysis' ? 'ANALISANDO' : matchCompleted ? 'PARTIDA ENCERRADA' : 'DESLIGADA'}</span>
     </div>
-    <p className="engine-description">Stockfish de desenvolvimento compilado do código-fonte oficial e executado localmente no navegador. Escolha um perfil ou ajuste força, threads, memória e orçamento de busca.</p>
+    <p className="engine-description">Stockfish de desenvolvimento compilado do código-fonte oficial e executado localmente no navegador. Escolha um perfil ou ajuste o teto de precisão, força, threads, memória e orçamento de busca.</p>
     <div className="engine-controls">
       <label>Seu lado<select value={color} onChange={event => setColor(event.target.value as 'w' | 'b')} disabled={locked}><option value="w">Jogar de brancas</option><option value="b">Jogar de pretas</option></select></label>
       <label>Perfil<select value={profile} onChange={event => applyProfile(Number(event.target.value))} disabled={locked}>{profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}<option value={4}>Personalizado</option></select></label>
@@ -154,12 +155,14 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
     </div>
     <div className="engine-lab-grid">
       <label className="engine-lab-field"><span>Skill Level <b>{skill}/20</b></span><input type="range" min="0" max="20" value={skill} disabled={locked} onChange={event => { setSkill(Number(event.target.value)); setProfile(4) }}/></label>
+      <label className="engine-lab-field"><span>Precisão máxima da IA <b>{maxAccuracy}%</b></span><input aria-label="Precisão máxima da IA" type="range" min="0" max="100" step="1" value={maxAccuracy} disabled={locked} onChange={event => { setMaxAccuracy(Number(event.target.value)); setProfile(4) }}/></label>
       <label className="engine-lab-field"><span>Elo interno <b>{elo}</b></span><input type="range" min="1320" max="3190" step="10" value={elo} disabled={locked || !limitStrength} onChange={event => { setElo(Number(event.target.value)); setProfile(4) }}/></label>
       <label className="engine-lab-field"><span>Hash <b>{hash} MB</b></span><select value={hash} disabled={locked} onChange={event => { setHash(Number(event.target.value)); setProfile(4) }}><option value="8">8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option><option value="64">64 MB</option></select></label>
       <label className="engine-lab-field"><span>Threads <b>{threads}</b></span><select value={threads} disabled={locked} onChange={event => { setThreads(Number(event.target.value)); setProfile(4) }}>{Array.from({ length: maxThreads }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value} {value === 1 ? 'thread' : 'threads'}</option>)}</select></label>
       <label className="engine-lab-field"><span>MultiPV <b>{multiPv} linha(s)</b></span><select value={multiPv} disabled={locked} onChange={event => { setMultiPv(Number(event.target.value)); setProfile(4) }}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} linha(s)</option>)}</select></label>
       <label className="engine-lab-field"><span>Orçamento de busca</span><select value={budgetMode} disabled={locked} onChange={event => setBudgetMode(event.target.value as 'depth' | 'time')}><option value="depth">Profundidade</option><option value="time">Tempo por lance</option></select></label>
       {budgetMode === 'depth' ? <label className="engine-lab-field"><span>Profundidade <b>{depth}</b></span><input type="range" min="5" max="20" value={depth} disabled={locked} onChange={event => setDepth(Number(event.target.value))}/></label> : <label className="engine-lab-field"><span>Tempo por lance <b>{moveTime / 1000}s</b></span><input type="range" min="100" max="5000" step="100" value={moveTime} disabled={locked} onChange={event => setMoveTime(Number(event.target.value))}/></label>}
+      <small className="rating-profile-note">O teto reduz Skill Level e Elo efetivos quando configurado abaixo de 100%. É um controle de força do motor, não uma garantia matemática da porcentagem final do relatório.</small>
       <label className="engine-lab-check"><input type="checkbox" checked={limitStrength} disabled={locked} onChange={event => setLimitStrength(event.target.checked)}/> Limitar força pelo Elo</label>
     </div>
     <div className="engine-actions">
