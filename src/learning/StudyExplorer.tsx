@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
+import { OPENINGS } from './data'
 import { STUDY_LINES, replayStudyLine } from './study-data'
 
 const FILES = 'abcdefgh'
@@ -17,7 +18,7 @@ export default function StudyExplorer() {
   return <div className="learning-content">
     <div className="learning-section-title"><div><span>ESTUDO GUIADO</span><h3>Reproduza linhas e variantes</h3></div><small>{STUDY_LINES.length} linhas verificadas</small></div>
     <div className="study-explorer-layout">
-      <div className="study-line-list">{STUDY_LINES.map(item => <button key={item.id} className={item.id===lineId?'selected':''} onClick={()=>{setLineId(item.id);setPly(0)}}><span className="opening-eco">{item.eco}</span><span><b>{item.title}</b><small>{item.side==='white'?'Repertório de brancas':'Repertório de pretas'}</small></span></button>)}</div>
+      <div className="study-line-list">{OPENINGS.filter(opening=>STUDY_LINES.some(item=>item.openingId===opening.id)).map(opening=><section className="study-opening-group" key={opening.id}><b>{opening.name}</b>{STUDY_LINES.filter(item=>item.openingId===opening.id).map(item=><button key={item.id} className={item.id===lineId?'selected':''} onClick={()=>{setLineId(item.id);setPly(0)}}><span className="opening-eco">{item.eco}</span><span><b>{item.title}</b><small>{item.side==='white'?'Brancas':'Pretas'}</small></span></button>)}</section>)}</div>
       <article className="study-replay">
         <div className="study-replay-heading"><div><span className="opening-eco">{line.eco}</span><h3>{line.title}</h3></div><span className="learning-tag">{line.side==='white'?'Brancas':'Pretas'}</span></div>
         <p>{line.focus}</p>
