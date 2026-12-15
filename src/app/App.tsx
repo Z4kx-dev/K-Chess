@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Activity, ArrowDownUp, ChevronLeft, ChevronRight, CircleHelp, Download, FileUp, RotateCcw, Settings2, Sparkles, Swords, Undo2 } from 'lucide-react'
 import { exportPgn, gameStatus, importFen, importPgn, playMove } from '../chess/game'
@@ -21,12 +21,9 @@ export default function App() {
   const [promotion,setPromotion] = useState<{from:Square;to:Square}|null>(null)
   const [version,setVersion] = useState(0)
   useEffect(()=>{ savePreferences(preferences) },[preferences])
-  const history = useMemo(()=>game.history({verbose:true}),[game,version])
-  const board = useMemo(()=>{
-    const rows = game.board()
-    const oriented = orientation === 'w' ? rows : [...rows].reverse().map(row=>[...row].reverse())
-    return oriented
-  },[game,orientation,version])
+  const history = game.history({verbose:true})
+  const rows = game.board()
+  const board = orientation === 'w' ? rows : [...rows].reverse().map(row=>[...row].reverse())
   const refresh = (next: Chess) => { setGame(next); setVersion(v=>v+1); setSelected(null); setMessage('') }
   const move = (from:Square,to:Square,promo='q') => {
     try { playMove(game,from,to,promo); refresh(game) } catch { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null) }
