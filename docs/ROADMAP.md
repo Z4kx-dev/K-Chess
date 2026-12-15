@@ -6,13 +6,13 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase | Peso | Escopo | Estado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação concluída; CI e deploy em validação |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Implementação concluída com substituição de versão documentada; validação CI pendente |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e CI concluídos; publicação aguardando ativação do GitHub Pages |
+| Fase 2 | 20% | Stockfish e jogo contra IA | 100% funcional e CI aprovado; substituição de versão documentada (19.0.2 no lugar de 20dev) |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso aprovado: Fase 1 em validação de publicação; Fase 2 em validação CI. O deploy do Pages é uma etapa de publicação separada e depende de habilitar Pages nas configurações do repositório.**
+**Progresso de implementação: 40% (Fases 1 e 2). A publicação do site permanece pendente até habilitar GitHub Pages; isso não bloqueia os testes de código. A Fase 2 usa Stockfish.js 19.0.2 como substituta estável e documentada para o requisito original 20dev.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
