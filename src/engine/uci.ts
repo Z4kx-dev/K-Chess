@@ -4,7 +4,7 @@ export type EngineLine =
   | { type: 'bestmove'; move: string }
   | { type: 'error'; message: string }
 
-export type EngineSettings = { skillLevel: number; limitStrength: boolean; elo: number; hashMb: number; multiPv: number; threads: number }
+export type EngineSettings = { skillLevel: number; limitStrength: boolean; elo: number; hashMb: number; multiPv: number; threads: number; maxAccuracy?: number }
 export type SearchBudget = { mode: 'depth'; depth: number } | { mode: 'time'; moveTimeMs: number }
 
 export function clampEngineSettings(settings: EngineSettings): EngineSettings {
@@ -15,6 +15,7 @@ export function clampEngineSettings(settings: EngineSettings): EngineSettings {
     hashMb: Math.max(1, Math.min(64, Math.round(settings.hashMb))),
     multiPv: Math.max(1, Math.min(5, Math.round(settings.multiPv))),
     threads: Math.max(1, Math.min(8, Math.round(settings.threads))),
+    maxAccuracy: Math.max(0, Math.min(100, Math.round(settings.maxAccuracy ?? 100))),
   }
 }
 
@@ -138,9 +139,13 @@ export class UciEngine {
   }
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
-    this.send(`setoption name Skill Level value ${safe.skillLevel}`)
-    this.send(`setoption name UCI_LimitStrength value ${safe.limitStrength ? 'true' : 'false'}`)
-    this.send(`setoption name UCI_Elo value ${safe.elo}`)
+    const accuracyCeiling = safe.maxAccuracy ?? 100
+    const cappedSkill = Math.min(safe.skillLevel, Math.round(accuracyCeiling / 5))
+    const cappedElo = Math.min(safe.elo, 1320 + Math.round((3190 - 1320) * accuracyCeiling / 100))
+    const limitStrength = safe.limitStrength || accuracyCeiling < 100
+    this.send(`setoption name Skill Level value ${cappedSkill}`)
+    this.send(`setoption name UCI_LimitStrength value ${limitStrength ? 'true' : 'false'}`)
+    this.send(`setoption name UCI_Elo value ${cappedElo}`)
     this.send(`setoption name Threads value ${safe.threads}`)
     this.send(`setoption name Hash value ${safe.hashMb}`)
     this.send(`setoption name MultiPV value ${safe.multiPv}`)
