@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Activity, Search, Square } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { classifyMove, scoreLabel, type MoveGrade } from './classify'
+import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './analysis-utils'
 
 type Props = { currentFen: string; currentPgn: string }
 type Point = { ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
-import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './analysis-utils'
 
 export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [pgn, setPgn] = useState(currentPgn)
