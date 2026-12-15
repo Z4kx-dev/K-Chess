@@ -26,7 +26,7 @@ Análise avançada, Live, aberturas, puzzles e academia pertencem às fases segu
 
 ## Stack
 
-Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/Korczak Chess/` para GitHub Pages.
+Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/K-Chess/` para GitHub Pages.
 
 ## Desenvolvimento local
 
@@ -48,4 +48,4 @@ Preferências são salvas no localStorage. A partida atual permanece em memória
 
 ## Licenças
 
-Stockfish será integrado na Fase 2, com cumprimento de GPLv3 e avisos aplicáveis. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição funcional pública.
+O protótipo atual utiliza Stockfish.js 19.0.2. A Fase 2 ainda exige validar a build 20dev e concluir as entregas de engine previstas. A distribuição da engine deve preservar os avisos e obrigações da GPLv3. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição funcional pública.
