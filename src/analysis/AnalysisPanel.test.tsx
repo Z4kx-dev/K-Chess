@@ -1,8 +1,31 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Chess } from 'chess.js'
 import AnalysisPanel, { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './AnalysisPanel'
 import type { EngineLine, UciEngine } from '../engine/uci'
+
+vi.mock('../engine/uci', () => {
+  type MockLine = { type: 'info'; depth: number; score: number; mate: null; pv: string[]; nodes: number; nps: number; timeMs: number; multipv: number } | { type: 'bestmove'; move: string }
+  class MockEngine {
+    listeners = new Set<(line: MockLine) => void>()
+    async initialize() {}
+    async configure() {}
+    onLine(listener: (line: MockLine) => void) { this.listeners.add(listener); return () => this.listeners.delete(listener) }
+    analyze() {
+      window.setTimeout(() => {
+        const lines: MockLine[] = [
+          { type: 'info', depth: 9, score: 0.3, mate: null, pv: ['e2e4'], nodes: 100, nps: 1000, timeMs: 10, multipv: 1 },
+          { type: 'info', depth: 9, score: 0.2, mate: null, pv: ['d2d4'], nodes: 100, nps: 1000, timeMs: 10, multipv: 2 },
+          { type: 'bestmove', move: 'e2e4' },
+        ]
+        lines.forEach(line => this.listeners.forEach(listener => listener(line)))
+      }, 0)
+    }
+    stop() {}
+    dispose() { this.listeners.clear() }
+  }
+  return { UciEngine: MockEngine }
+})
 
 afterEach(() => cleanup())
 
@@ -69,5 +92,13 @@ describe('painel de análise', () => {
     expect(screen.getByLabelText('Partida PGN')).toHaveProperty('value', '1. e4 e5')
     expect(screen.getByRole('button', { name: /Analisar com Stockfish/ })).toBeTruthy()
     expect((screen.getByLabelText('Linhas MultiPV') as HTMLSelectElement).value).toBe('3')
+  })
+
+  it('mostra as linhas alternativas após a análise terminar', async () => {
+    render(<AnalysisPanel currentFen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" currentPgn="1. e4" />)
+    fireEvent.click(screen.getByRole('button', { name: /Analisar com Stockfish/ }))
+    expect(await screen.findByText(/1 lances avaliados/)).toBeTruthy()
+    expect(screen.getByText(/PV 1:/)).toBeTruthy()
+    expect(screen.getByText(/PV 2:/)).toBeTruthy()
   })
 })
