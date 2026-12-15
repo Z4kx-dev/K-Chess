@@ -26,7 +26,7 @@ describe('preparação da análise', () => {
   it('preserva a posição inicial personalizada declarada no PGN', () => {
     const game = new Chess()
     game.loadPgn('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kh1')
-    const positions = buildAnalysisPositions('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kf2', '')
+    const positions = buildAnalysisPositions('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kh1', '')
     expect(positions[0].fen).toBe(game.history({ verbose: true })[0].before)
   })
 
