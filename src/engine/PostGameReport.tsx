@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BarChart3, LoaderCircle, Play, Square } from 'lucide-react'
+import { BarChart3, Play, Square } from 'lucide-react'
 import { UciEngine } from './uci'
 import { buildAnalysisPositions, evaluatePosition, scoreForAnalysis } from '../analysis/analysis-utils'
 import { classifyMove, type MoveGrade } from '../analysis/classify'
