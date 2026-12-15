@@ -22,7 +22,11 @@ function validatePuzzle(puzzle: Puzzle): Puzzle {
   const game = new Chess(puzzle.fen)
   if (!puzzle.solution.length) throw new Error('Puzzle sem solução.')
   for (const expected of puzzle.solution) {
-    const move = game.move({ from: expected.slice(0,2), to: expected.slice(2,4), promotion: expected.slice(4,5) || 'q' })
+    const from = expected.slice(0,2)
+    const to = expected.slice(2,4)
+    const piece = game.get(from as never)
+    const promotes = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))
+    const move = game.move({ from, to, ...(promotes ? { promotion: expected.slice(4,5) || 'q' } : {}) })
     if (!move || uci(move) !== expected) throw new Error('A solução contém um lance ilegal.')
   }
   return puzzle
