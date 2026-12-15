@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Activity, Search, Square } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { classifyMove, scoreLabel, type MoveGrade } from './classify'
-import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './analysis-utils'
+import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, previewPrincipalVariation, scoreForAnalysis } from './analysis-utils'
 
 type Props = { currentFen: string; currentPgn: string }
 type Point = { ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
@@ -15,6 +15,9 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [progress, setProgress] = useState(0)
   const [points, setPoints] = useState<Point[]>([])
   const [currentLines, setCurrentLines] = useState<Extract<EngineLine, { type: 'info' }>[]>([])
+  const [selectedPv, setSelectedPv] = useState(1)
+  const [selectedPvMove, setSelectedPvMove] = useState(0)
+  const [selectedPly, setSelectedPly] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [summary, setSummary] = useState('')
   const engineRef = useRef<UciEngine | null>(null)
@@ -87,17 +90,22 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
     return { x: points.length <= 1 ? 50 : 18 + (index / (points.length - 1)) * 464, y: 92 - ((value + 8) / 16) * 78, ...point }
   })
   const current = currentLines[0]
+  const activePv = currentLines.find(line => line.multipv === selectedPv) ?? current
+  const pvPreview = activePv ? previewPrincipalVariation(points.at(-1)?.fen ?? currentFen, activePv.pv) : []
+  const selectedVariantPosition = pvPreview[Math.max(0, Math.min(selectedPvMove - 1, pvPreview.length - 1))]
+  const selectedChartPoint = points.find(point => point.ply === selectedPly)
   return <section className="analysis-panel" aria-labelledby="analysis-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> ANÁLISE · FASE 3</span><h2 id="analysis-title">Revisão de partida e posição</h2></div><span className="analysis-count">{points.length ? `${points.length - 1} lances` : 'STOCKFISH'}</span></div>
     <p className="analysis-description">Cole um PGN para avaliar cada posição ou deixe o campo vazio para analisar a posição atual. A avaliação é exibida do ponto de vista das brancas; valores positivos favorecem as brancas.</p>
     <label className="analysis-input-label">Partida PGN <textarea value={pgn} onChange={event => setPgn(event.target.value)} placeholder="Cole aqui uma partida PGN. Vazio = analisar a posição atual." disabled={running}/></label>
     <div className="analysis-controls"><label>Profundidade <b>{depth}</b><input type="range" min="6" max="14" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={running}/></label><label>Linhas MultiPV<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))} disabled={running}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value} linha(s)</option>)}</select></label>{!running ? <button className="gold-button" onClick={runAnalysis}><Search size={15}/> Analisar com Stockfish</button> : <button className="engine-stop" onClick={stop}><Square size={13}/> Cancelar análise</button>}</div>
     {running && <div className="analysis-progress"><div><span>Calculando posições</span><b>{progress}%</b></div><div className="analysis-progress-track"><span style={{ width: `${progress}%` }}/></div>{current && <small>Última avaliação: {scoreLabel(current.score, current.mate)} · profundidade {current.depth}</small>}</div>}
-    {currentLines.length > 0 && <div className="analysis-pv-lines analysis-pv-results" aria-live="polite"><b>Linhas candidatas da última posição analisada</b>{currentLines.map(line=><span key={line.multipv}>PV {line.multipv}: <b>{scoreLabel(line.score,line.mate)}</b> · {line.pv.slice(0,7).join(' ')}</span>)}</div>}
+    {currentLines.length > 0 && <div className="analysis-pv-lines analysis-pv-results" aria-live="polite"><b>Linhas candidatas da última posição analisada</b>{currentLines.map(line=><button type="button" className={selectedPv===line.multipv?'pv-line selected':'pv-line'} key={line.multipv} onClick={()=>{setSelectedPv(line.multipv);setSelectedPvMove(0)}}>PV {line.multipv}: <b>{scoreLabel(line.score,line.mate)}</b> · {line.pv.slice(0,7).join(' ')}</button>)}</div>
+    {activePv && pvPreview.length>0 && <div className="pv-navigation"><b>Explorar variante PV {activePv.multipv}</b><div>{pvPreview.map((move,index)=><button type="button" className={selectedPvMove===index+1?'selected':''} key={move.uci} onClick={()=>setSelectedPvMove(index+1)}>{index+1}. {move.san}</button>)}</div><small>{selectedPvMove===0?'Posição inicial da variante':`Posição após ${selectedVariantPosition?.san ?? ''}`}{selectedVariantPosition && <code>{selectedVariantPosition.fen}</code>}</small></div>}}
     {error && <div className="engine-error" role="alert">{error}</div>}
     {summary && <p className="analysis-summary">{summary}</p>}
     {points.length > 0 && <>
-      <div className="evaluation-chart"><div className="chart-title"><b>Vantagem ao longo da partida</b><span>Brancas ↑ · Pretas ↓</span></div><svg viewBox="0 0 500 112" role="img" aria-label="Gráfico da avaliação da posição por lance"><line x1="18" y1="53" x2="482" y2="53" stroke="#7b8492" strokeDasharray="4 4"/><line x1="18" y1="14" x2="18" y2="92" stroke="#485261"/><text x="2" y="17" fill="#9299a8" fontSize="8">+8</text><text x="5" y="56" fill="#9299a8" fontSize="8">0</text><text x="2" y="94" fill="#9299a8" fontSize="8">-8</text>{chartPoints.length > 1 && <polyline points={chartPoints.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke="#d7b875" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>}{chartPoints.map(point=><circle key={point.ply} cx={point.x} cy={point.y} r="3" fill={point.grade==='Blunder'?'#e16e75':point.grade==='Erro'?'#d99b65':'#d7b875'}><title>{point.ply === 0 ? 'Início' : `${point.ply}. ${point.san}`}: {scoreLabel(point.score,point.mate)}</title></circle>)}</svg><div className="chart-axis"><span>Início</span><span>{points.length - 1} meios-lances</span></div></div>
+      <div className="evaluation-chart"><div className="chart-title"><b>Vantagem ao longo da partida</b><span>Brancas ↑ · Pretas ↓</span></div><svg viewBox="0 0 500 112" role="img" aria-label="Gráfico da avaliação da posição por lance"><line x1="18" y1="53" x2="482" y2="53" stroke="#7b8492" strokeDasharray="4 4"/><line x1="18" y1="14" x2="18" y2="92" stroke="#485261"/><text x="2" y="17" fill="#9299a8" fontSize="8">+8</text><text x="5" y="56" fill="#9299a8" fontSize="8">0</text><text x="2" y="94" fill="#9299a8" fontSize="8">-8</text>{chartPoints.length > 1 && <polyline points={chartPoints.map(point => `${point.x},${point.y}`).join(' ')} fill="none" stroke="#d7b875" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>}{chartPoints.map(point=><circle key={point.ply} cx={point.x} cy={point.y} r={selectedPly===point.ply?5:3} fill={point.grade==='Blunder'?'#e16e75':point.grade==='Erro'?'#d99b65':'#d7b875'} role="button" tabIndex={0} aria-label={`Selecionar ${point.ply===0?'posição inicial':point.san}`} onClick={()=>setSelectedPly(point.ply)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setSelectedPly(point.ply)}}}><title>{point.ply === 0 ? 'Início' : `${point.ply}. ${point.san}`}: {scoreLabel(point.score,point.mate)}</title></circle>)}</svg><div className="chart-axis"><span>Início</span><span>{points.length - 1} meios-lances</span></div></div>
       <div className="analysis-table-wrap"><table className="analysis-table"><thead><tr><th>Lance</th><th>Avaliação</th><th>Classificação</th><th>Perda</th></tr></thead><tbody>{points.slice(1).map(point=><tr key={point.ply}><td>{Math.ceil(point.ply/2)}{point.color==='w'?'.':'...'} {point.san}</td><td>{scoreLabel(point.score,point.mate)}</td><td><span className={`grade grade-${point.grade.toLowerCase().replaceAll(' ','-')}`}>{point.grade}</span></td><td>{point.loss===null?'—':point.loss.toFixed(2)}</td></tr>)}</tbody></table></div>
     </>}
     <small className="analysis-footnote">Classificações são estimativas automáticas baseadas na perda de avaliação entre posições consecutivas, não julgamentos oficiais. A análise roda localmente no navegador. Até 80 meios-lances por execução.</small>
