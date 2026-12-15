@@ -56,14 +56,14 @@ describe('núcleo de xadrez',()=>{
   })
 
   it('distingue xeque, mate, afogamento e material insuficiente',()=>{
-    const check=new Chess('7k/8/6K1/8/8/8/8/6R1 b - - 0 1')
+    const check=new Chess('7k/8/6K1/8/8/8/8/7R b - - 0 1')
     expect(check.isCheck()).toBe(true)
     expect(gameStatus(check)).toBe('Xeque!')
     const mate=new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1')
     expect(gameStatus(mate)).toContain('Xeque-mate')
     const draw=new Chess('7k/8/6K1/8/8/8/8/8 w - - 0 1')
     expect(draw.isInsufficientMaterial()).toBe(true)
-    expect(gameStatus(draw)).toContain('empatada')
+    expect(gameStatus(draw)).toContain('material insuficiente')
   })
   it('preserva FEN e SAN após sequência com captura',()=>{
     const game=new Chess()
