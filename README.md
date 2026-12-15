@@ -2,7 +2,7 @@
 
 Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições e um visualizador público de partidas ao vivo.
 
-**Estado:** Fases 0, 1 e 2 concluídas; Fase 3 implementada e em validação final de CI. O site é construído para GitHub Pages, cuja publicação pública depende da configuração do repositório.
+**Estado:** Fases 0, 1, 2 e 3 concluídas. O CI validou Stockfish WASM, smoke test UCI, TypeScript, ESLint, 28 testes, build de produção, artefato Pages e job de deploy. A URL pública final não foi verificada separadamente.
 
 ## Funcionalidades atuais
 
@@ -26,6 +26,7 @@ Aberturas, repertórios, puzzles e academia pertencem às fases seguintes. A eng
 - [Fase 0](docs/FASE-0.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Relatório da Fase 3](docs/FASE-3.md)
 - [Contribuição](CONTRIBUTING.md)
 - [Segurança e privacidade](SECURITY.md)
 
