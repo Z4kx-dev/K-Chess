@@ -19,6 +19,10 @@ export function buildAnalysisPositions(pgn: string, currentFen: string): Analysi
   return [{ fen: startFen, san: 'Início', color: 'w', ply: 0 }, ...moves.map((move, index) => ({ fen: move.after, san: move.san, color: move.color, ply: index + 1 }))]
 }
 
+export function mergeMultiPvLines(current: InfoLine[], line: InfoLine): InfoLine[] {
+  return [...current.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv)
+}
+
 export function scoreForAnalysis(result: InfoLine | null, fen: string): number | null {
   if (!result) return null
   if (result.score !== null) return result.score
@@ -111,7 +115,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
         const position = positions[index]
         setCurrentLines([])
         const result = await evaluatePosition(engine, position.fen, depth, line => {
-          if (!cancelRef.current) setCurrentLines(previous => [...previous.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv))
+          if (!cancelRef.current) setCurrentLines(previous => mergeMultiPvLines(previous, line))
         }, cancel => { cancelEvaluationRef.current = cancel })
         if (cancelRef.current) return
         const score = scoreForAnalysis(result, position.fen)
