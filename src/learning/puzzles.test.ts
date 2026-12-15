@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Chess } from 'chess.js'
 import { fetchPuzzle, getOfflinePuzzle, parseLichessPuzzle } from './puzzles'
 import { setLichessLiveStreamActive } from '../live/public-games'
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('puzzles', () => {
   it('fornece puzzles offline com solução legal e mate', () => {
