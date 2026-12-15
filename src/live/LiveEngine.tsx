@@ -28,6 +28,7 @@ export default function LiveEngine() {
   const abortRef = useRef<AbortController | null>(null)
   const activeRef = useRef(false)
   const lastFenRef = useRef('')
+  const lastGameIdRef = useRef('')
 
   const stop = () => {
     activeRef.current = false
@@ -47,7 +48,7 @@ export default function LiveEngine() {
 
   const start = async () => {
     if (active) return
-    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''
+    setError(''); setEvaluation('Aguardando posição'); setDepth(0); setPositions([]); setHistoryIndex(-1); lastFenRef.current = ''; lastGameIdRef.current = ''
     activeRef.current = true
     setActive(true); setStatus('Preparando Stockfish...')
     const controller = new AbortController()
@@ -94,7 +95,13 @@ export default function LiveEngine() {
               if (!data?.fen) continue
               try { new Chess(data.fen) } catch { continue }
               setFen(data.fen)
-              if (data.id) setGameId(data.id)
+              if (data.id && lastGameIdRef.current !== data.id) {
+                lastGameIdRef.current = data.id
+                lastFenRef.current = ''
+                setGameId(data.id)
+                setPositions([])
+                setHistoryIndex(-1)
+              }
               if (lastFenRef.current !== data.fen) {
                 lastFenRef.current = data.fen
                 setPositions(previous => [...previous.slice(-199), data.fen!])
