@@ -6,13 +6,13 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase | Peso | Escopo | Estado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e CI concluídos; publicação aguardando ativação do GitHub Pages |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída; CI e deploy aprovados |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Concluída; build WASM, smoke test UCI e CI aprovados |
-| Fase 3 | 20% | Análise e Live | Implementada; CI aguardando validação final |
+| Fase 3 | 20% | Análise e Live | Concluída; CI e deploy aprovados |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso aprovado: 40% (Fases 1 e 2 concluídas). A publicação do site permanece pendente até habilitar GitHub Pages; isso não bloqueia a conclusão técnica das fases.**
+**Progresso aprovado: 60% (Fases 1, 2 e 3 concluídas). O workflow de CI e o job de deploy do GitHub Pages passaram na execução 49509967146. A URL pública final ainda não foi verificada separadamente.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
