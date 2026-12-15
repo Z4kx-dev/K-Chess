@@ -137,7 +137,9 @@ export default function LiveEngine() {
     } finally {
       setLichessLiveStreamActive(false)
       if (engineRef.current === engine) { engine.dispose(); engineRef.current = null }
-      if (activeRef.current) { activeRef.current = false; setActive(false) }
+      if (activeRef.current) { activeRef.current = false; setStatus('Conexão encerrada') }
+      else setStatus('Parado')
+      setActive(false)
     }
   }
 
