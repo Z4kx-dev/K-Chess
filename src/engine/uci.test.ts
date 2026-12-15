@@ -25,9 +25,22 @@ class FakeWorker {
 
 describe('configuração UCI', () => {
   it('limita força, Elo, memória, MultiPV e threads', () => {
-    expect(clampEngineSettings({ skillLevel: 25, limitStrength: true, elo: 900, hashMb: 128, multiPv: 9, threads: 20 })).toEqual({
-      skillLevel: 20, limitStrength: true, elo: 1320, hashMb: 64, multiPv: 5, threads: 8,
+    expect(clampEngineSettings({ skillLevel: 25, limitStrength: true, elo: 900, hashMb: 128, multiPv: 9, threads: 20, maxAccuracy: 140 })).toEqual({
+      skillLevel: 20, limitStrength: true, elo: 1320, hashMb: 64, multiPv: 5, threads: 8, maxAccuracy: 100,
     })
+  })
+
+  it('converte o teto de precisão em limites efetivos de Skill Level e Elo', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 54 })
+    expect(worker.messages).toContain('setoption name Skill Level value 11')
+    expect(worker.messages).toContain('setoption name UCI_LimitStrength value true')
+    expect(worker.messages).toContain('setoption name UCI_Elo value 2330')
+    engine.dispose()
   })
 
   it('converte centipawns para peões e mantém a avaliação do ponto de vista das brancas', () => {
@@ -67,7 +80,7 @@ describe('ciclo de vida do Worker UCI', () => {
     worker.emit({ type: 'engine-ready' })
     await startup
 
-    await engine.configure({ skillLevel: 12, limitStrength: true, elo: 1900, hashMb: 32, multiPv: 3, threads: 2 })
+    await engine.configure({ skillLevel: 12, limitStrength: true, elo: 1900, hashMb: 32, multiPv: 3, threads: 2, maxAccuracy: 100 })
     expect(worker.messages).toContain('uci')
     expect(worker.messages).toContain('setoption name Threads value 2')
     expect(worker.messages).toContain('setoption name MultiPV value 3')
