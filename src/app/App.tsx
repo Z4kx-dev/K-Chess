@@ -6,6 +6,7 @@ import { loadPreferences, savePreferences, type Preferences } from '../lib/stora
 import EnginePanel from '../engine/EnginePanel'
 import AnalysisPanel from '../analysis/AnalysisPanel'
 import LiveViewer from '../live/LiveViewer'
+import LearningHub from '../learning/LearningHub'
 
 const glyph: Record<string,string> = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' }
 const files = 'abcdefgh'
@@ -92,6 +93,7 @@ export default function App() {
       <EnginePanel fen={game.fen()} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove}/>
       <AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/>
       <LiveViewer/>
+      <LearningHub/>
       {promotion&&<div className="modal-backdrop"><div className="modal"><h2>Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{['q','r','b','n'].map(type=><button key={type} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div></div></div>}
       {showImport&&<div className="modal-backdrop"><div className="modal import-modal"><button className="modal-close" onClick={()=>setShowImport(false)}>×</button><h2>Importar posição ou partida</h2><label>FEN<textarea value={fenInput} onChange={e=>setFenInput(e.target.value)} placeholder="Cole uma posição FEN..."/></label><button className="gold-button" onClick={()=>importData('fen')} disabled={!fenInput.trim()}>Carregar FEN</button><label>PGN<textarea value={pgnInput} onChange={e=>setPgnInput(e.target.value)} placeholder="Cole a partida em PGN..."/></label><button className="gold-button" onClick={()=>importData('pgn')} disabled={!pgnInput.trim()}>Carregar PGN</button></div></div>}
     </main>
