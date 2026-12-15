@@ -9,6 +9,7 @@ export type EngineSettings = {
   limitStrength: boolean
   elo: number
   hashMb: number
+  multiPv: number
 }
 
 export type SearchBudget =
@@ -21,6 +22,7 @@ export function clampEngineSettings(settings: EngineSettings): EngineSettings {
     limitStrength: settings.limitStrength,
     elo: Math.max(1320, Math.min(3190, Math.round(settings.elo))),
     hashMb: Math.max(1, Math.min(64, Math.round(settings.hashMb))),
+    multiPv: Math.max(1, Math.min(5, Math.round(settings.multiPv))),
   }
 }
 
@@ -154,6 +156,7 @@ export class UciEngine {
     this.send(`setoption name UCI_LimitStrength value ${safe.limitStrength ? 'true' : 'false'}`)
     this.send(`setoption name UCI_Elo value ${safe.elo}`)
     this.send(`setoption name Hash value ${safe.hashMb}`)
+    this.send(`setoption name MultiPV value ${safe.multiPv}`)
     await this.ready()
   }
 

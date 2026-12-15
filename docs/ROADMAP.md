@@ -34,9 +34,9 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 ## Fase 2 | Stockfish e jogo contra IA | 20%
 - [x] Fixar e distribuir Stockfish.js 19.0.2 WASM lite single-threaded com avisos GPLv3; 20dev não possui build web pública reproduzível no upstream verificado e a substituição está documentada.
 - [x] Implementar Worker dedicado do Stockfish.js e protocolo UCI com timeouts, cancelamento e descarte seguro.
-- [x] Configurações de força (Skill 0-20, Elo limitado), Hash e orçamento por profundidade ou tempo.
+- [x] Configurações de força (Skill 0-20, Elo limitado), Hash, MultiPV (1-5) e orçamento por profundidade ou tempo.
 - [x] Engine Lab para análise de posição e partida completa contra IA, com bloqueio dos lances fora do turno humano.
-- [x] Perfis Iniciante, Casual, Intermediário, Avançado e Mestre; testes de parsing UCI, avaliação, mate e limites de configuração.
+- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing UCI, avaliação, mate e limites de configuração.
 
 ## Fase 3 | Análise e Live | 20%
 - [ ] Análise de posição/partida, MultiPV, avaliação e gráfico.

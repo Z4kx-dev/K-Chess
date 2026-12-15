@@ -15,8 +15,9 @@ O requisito inicial citava Stockfish 20dev. A distribuição pública e reproduz
 - Skill Level: 0 a 20.
 - Limite Elo: 1320 a 3190 quando habilitado.
 - Hash: 8, 16, 32 ou 64 MB.
+- MultiPV: 1 a 5 linhas simultâneas.
 - Orçamento de cálculo por profundidade (5 a 20) ou tempo por lance (100 ms a 5 s).
-- Perfis: Iniciante, Casual, Intermediário, Avançado e Mestre.
+- Perfis: Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
 - Threads: 1, fixo para a build single-threaded.
 - Busca cancelável com `stop`, limite de segurança de 60 segundos e descarte do Worker ao encerrar.
 - Avaliação em centipawns convertida para peões, normalizada para o ponto de vista das brancas, indicação de mate, profundidade, nós, NPS, tempo e PV.
@@ -24,7 +25,7 @@ O requisito inicial citava Stockfish 20dev. A distribuição pública e reproduz
 ## Modos
 1. Partida contra IA: o usuário escolhe as brancas ou pretas; a interface bloqueia lances fora do turno humano; a engine responde automaticamente com `bestmove`.
 2. Analisar posição: executa busca na posição FEN atual sem jogar lances no tabuleiro.
-3. Engine Lab: permite alterar perfil, Skill Level, Elo, Hash e orçamento antes de iniciar.
+3. Engine Lab: permite alterar perfil, Skill Level, Elo, Hash, MultiPV e orçamento antes de iniciar.
 
 ## UCI
 1. Iniciar Worker e enviar `uci`.
