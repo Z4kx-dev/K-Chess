@@ -14,6 +14,14 @@ describe('classificação de lances', () => {
     expect(classifyMove(0, -1.2, 'w').grade).toBe('Erro')
     expect(classifyMove(0, -2.5, 'w').grade).toBe('Blunder')
   })
+  it('respeita os limites das categorias de perda', () => {
+    expect(classifyMove(1, 0.95, 'w').grade).toBe('Melhor lance')
+    expect(classifyMove(1, 0.8, 'w').grade).toBe('Excelente')
+    expect(classifyMove(1, 0.5, 'w').grade).toBe('Bom')
+    expect(classifyMove(1, 0.5, 'w').loss).toBe(0.5)
+    expect(classifyMove(1, 0, 'w').grade).toBe('Erro')
+    expect(classifyMove(2, 0, 'w').grade).toBe('Blunder')
+  })
   it('não inventa avaliação quando faltam dados', () => {
     expect(classifyMove(null, 0.4, 'w')).toEqual({ grade: 'Sem avaliação', loss: null })
   })
