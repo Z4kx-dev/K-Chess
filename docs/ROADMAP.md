@@ -7,12 +7,12 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação e CI concluídos; publicação aguardando ativação do GitHub Pages |
-| Fase 2 | 20% | Stockfish e jogo contra IA | 100% funcional e CI aprovado; substituição de versão documentada (19.0.2 no lugar de 20dev) |
+| Fase 2 | 20% | Stockfish e jogo contra IA | Implementação com Stockfish dev-20261213-84eda064; CI em validação |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso de implementação: 40% (Fases 1 e 2). A publicação do site permanece pendente até habilitar GitHub Pages; isso não bloqueia os testes de código. A Fase 2 usa Stockfish.js 19.0.2 como substituta estável e documentada para o requisito original 20dev.**
+**Progresso de implementação: 40% (Fases 1 e 2), sujeito à validação final do novo build WASM da pre-release oficial. A publicação do site permanece pendente até habilitar GitHub Pages; isso não bloqueia os testes de código.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -32,11 +32,12 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 **Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada deve confirmar compilação, tipagem, lint, testes e geração do artefato. O estado final da fase será atualizado após o resultado do Actions.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
-- [x] Fixar e distribuir Stockfish.js 19.0.2 WASM lite single-threaded com avisos GPLv3; 20dev não possui build web pública reproduzível no upstream verificado e a substituição está documentada.
-- [x] Implementar Worker dedicado do Stockfish.js e protocolo UCI com timeouts, cancelamento e descarte seguro.
-- [x] Configurações de força (Skill 0-20, Elo limitado), Hash, MultiPV (1-5) e orçamento por profundidade ou tempo.
+
+- [x] Fixar o código-fonte oficial Stockfish dev-20261213-84eda064 (commit 84eda064146c63fa3b75464ad423d6bffce4d659) e compilar WASM SIMD reproduzível em CI, com rede NNUE e licenças.
+- [x] Implementar Worker módulo, carregamento validado do NNUE, isolamento COOP/COEP via Service Worker e protocolo UCI com timeouts, cancelamento e descarte seguro.
+- [x] Configurações de força (Skill 0-20, Elo limitado), Hash, Threads adaptadas ao dispositivo, MultiPV (1-5) e orçamento por profundidade ou tempo.
 - [x] Engine Lab para análise de posição e partida completa contra IA, com bloqueio dos lances fora do turno humano.
-- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing UCI, avaliação, mate e limites de configuração.
+- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing UCI, avaliação, mate, limites e build fixada.
 
 ## Fase 3 | Análise e Live | 20%
 - [ ] Análise de posição/partida, MultiPV, avaliação e gráfico.
