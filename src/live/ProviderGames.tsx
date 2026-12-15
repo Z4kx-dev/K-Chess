@@ -38,3 +38,4 @@ export default function ProviderGames() {
     {selected && <div className="provider-pgn"><div><b>PGN · {selected.white} × {selected.black}</b><button className="engine-secondary" onClick={() => setSelected(null)}>Fechar</button></div><pre>{selected.pgn || 'PGN indisponível para esta partida.'}</pre></div>}
     <small className="analysis-footnote">Integração pública e somente leitura. Chess.com atualiza seus arquivos de partidas em ciclos próprios (podem ter atraso); Lichess aplica limites de requisição. O K-Chess não é afiliado a essas plataformas.</small>
   </section>
+}
