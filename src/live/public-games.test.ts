@@ -30,7 +30,7 @@ describe('integrações públicas de partidas', () => {
   it('serializa histórico Lichess enquanto o feed ao vivo está ativo', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     setLichessLiveStreamActive(true)
-    await expect(fetchLichessGames('player')).rejects.toThrow('Encerre a Engine Live')
+    await expect(fetchLichessGames('player')).rejects.toThrow('Engine Live está ativa')
     expect(fetchMock).not.toHaveBeenCalled()
     setLichessLiveStreamActive(false)
   })
