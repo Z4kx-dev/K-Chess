@@ -10,5 +10,6 @@ describe('painel de análise', () => {
     expect(screen.getByRole('heading', { name: 'Revisão de partida e posição' })).toBeTruthy()
     expect(screen.getByLabelText('Partida PGN')).toHaveProperty('value', '1. e4 e5')
     expect(screen.getByRole('button', { name: /Analisar com Stockfish/ })).toBeTruthy()
+    expect(screen.getByLabelText('Linhas MultiPV').value).toBe('3')
   })
 })
