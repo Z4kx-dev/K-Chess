@@ -151,7 +151,7 @@ export default function LearningHub() {
       const to = reply.slice(2,4) as Square
       const piece = next.get(from)
       const promotes = piece?.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))
-      next.move({ from, to, ...(promotes ? { promotion: reply.slice(4,5) || 'q' } : {}) })
+      next.move({ from, to, ...(promotes ? { promotion: (reply.slice(4,5) || 'q') as 'q'|'r'|'b'|'n' } : {}) })
       index += 1
     }
     setPuzzleGame(next); setSolutionIndex(index)
