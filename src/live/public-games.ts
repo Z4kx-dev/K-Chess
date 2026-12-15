@@ -5,6 +5,10 @@ export function setLichessLiveStreamActive(active: boolean) {
   lichessLiveStreamActive = active
 }
 
+export function isLichessLiveStreamActive() {
+  return lichessLiveStreamActive
+}
+
 export type PublicGame = {
   id: string
   provider: 'Chess.com' | 'Lichess'
