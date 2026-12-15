@@ -5,7 +5,7 @@ import { DEFAULT_ENGINE_PREFERENCES, loadEnginePreferences, saveEnginePreference
 import { engineSettingsFromPlatformRating, RATING_PLATFORMS, type RatingPlatform } from './rating-profiles'
 import PostGameReport from './PostGameReport'
 
-type Props = { fen: string; pgn: string; result: string; turn: 'w' | 'b'; finished: boolean; onMove: (uci: string) => void; onHumanTurn: (canMove: boolean) => void }
+type Props = { fen: string; pgn: string; result: string; turn: 'w' | 'b'; finished: boolean; onMove: (uci: string) => void; onHumanTurn: (canMove: boolean) => void; onHumanColor: (color: 'w' | 'b') => void }
 
 function maxDeviceThreads() {
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2
@@ -23,7 +23,7 @@ const profiles = [
   { name: 'Análise profunda', skill: 20, elo: 3000, depth: 18, hash: 64, multiPv: 3, threads: 4 },
 ]
 
-export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, onHumanTurn }: Props) {
+export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, onHumanTurn, onHumanColor }: Props) {
   const [saved] = useState(loadEnginePreferences)
   const engine = useRef<UciEngine | null>(null)
   const [mode, setMode] = useState<'play' | 'analysis' | null>(null)
@@ -63,6 +63,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
   }
   useEffect(() => () => { engine.current?.dispose(); engine.current = null }, [])
   useEffect(() => { onHumanTurn(mode !== 'play' || turn === color) }, [mode, turn, color, onHumanTurn])
+  useEffect(() => { onHumanColor(color) }, [color, onHumanColor])
   useEffect(() => {
     if (!finished) { setMatchCompleted(false); return }
     if (mode !== 'play') return
