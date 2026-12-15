@@ -33,4 +33,60 @@ describe('interface principal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Moderno' }))
     expect(document.querySelector('.board-theme-green.piece-set-modern')).toBeTruthy()
   })
+
+  it('expõe navegação para os módulos principais', () => {
+    render(<App />)
+    for (const [label, target] of [['Jogar', '#play'], ['Engine Lab', '#engine'], ['Análise', '#analysis'], ['Live Chess', '#live'], ['Academia', '#academy']]) {
+      expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(target)
+      expect(document.getElementById(target.slice(1))).toBeTruthy()
+    }
+  })
+
+  it('promove um peão com escolha explícita da peça', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
+    fireEvent.click(screen.getByRole('gridcell', { name: 'a7 peça branca' }))
+    fireEvent.click(screen.getByRole('gridcell', { name: 'a8 vazia' }))
+    expect(screen.getByRole('dialog', { name: 'Promover peão' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cavalo' }))
+    expect(screen.getByRole('gridcell', { name: 'a8 peça branca' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Promover peão' })).toBeNull()
+  })
+
+  it('promove corretamente também ao soltar uma peça arrastada', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
+    const pawn = screen.getByRole('gridcell', { name: 'a7 peça branca' }).querySelector('.piece')!
+    const target = screen.getByRole('gridcell', { name: 'a8 vazia' })
+    const transfer = { setData: () => undefined, getData: () => 'a7' }
+    fireEvent.drop(target, { dataTransfer: transfer })
+    expect(screen.getByRole('dialog', { name: 'Promover peão' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dama' }))
+    expect(screen.getByRole('gridcell', { name: 'a8 peça branca' })).toBeTruthy()
+    expect(pawn).toBeTruthy()
+  })
+
+  it('rejeita uma importação FEN inválida sem substituir a posição', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.change(screen.getByLabelText('FEN'), { target: { value: 'isso não é FEN' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
+    expect(screen.getByRole('dialog', { name: 'Importar posição ou partida' })).toBeTruthy()
+    expect(screen.getByRole('gridcell', { name: 'e2 peça branca' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toMatch(/FEN|posição/i)
+  })
+
+  it('persiste as preferências de tabuleiro no dispositivo', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Moderno' }))
+    const stored = JSON.parse(localStorage.getItem('korczak-chess.preferences.v1') ?? '{}')
+    expect(stored.boardTheme).toBe('blue')
+    expect(stored.pieceSet).toBe('modern')
+  })
 })
