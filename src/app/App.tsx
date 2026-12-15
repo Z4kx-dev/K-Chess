@@ -19,7 +19,7 @@ export default function App() {
   const [pgnInput,setPgnInput] = useState('')
   const [showImport,setShowImport] = useState(false)
   const [promotion,setPromotion] = useState<{from:Square;to:Square}|null>(null)
-  const [version,setVersion] = useState(0)
+  const [,setVersion] = useState(0)
   useEffect(()=>{ savePreferences(preferences) },[preferences])
   const history = game.history({verbose:true})
   const rows = game.board()
