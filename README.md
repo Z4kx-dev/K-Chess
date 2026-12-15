@@ -14,7 +14,7 @@ Plataforma web de xadrez em português brasileiro. A Fase 1 entrega a fundação
 - Preferências locais de coordenadas e tema do tabuleiro.
 - Interface dark premium adaptada a celular e desktop.
 
-A engine Stockfish, análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes.
+Análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Documentação
 
