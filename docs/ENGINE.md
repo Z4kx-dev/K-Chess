@@ -38,7 +38,7 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 
 ## Validação automatizada
 
-O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O teste carrega a rede NNUE, aguarda `uciok` e `readyok`, executa `position startpos` e `go depth 1`, e exige uma resposta `bestmove` válida. Os testes Vitest também cobrem parsing de avaliação/mate/MultiPV, limites de configuração, inicialização do Worker, falha de carregamento e cancelamento de busca.
+O CI compila o commit fixado e executa `scripts/smoke-stockfish.mjs` no Node. O teste carrega a rede NNUE, aguarda `uciok` e `readyok`, executa `position startpos` e `go depth 1`, e exige uma resposta `bestmove` válida. Os testes Vitest também cobrem parsing de avaliação/mate/MultiPV, limites de configuração, inicialização do Worker, falha de carregamento, mensagens inesperadas, cancelamento de busca e encerramento do Worker.
 
 ## UCI
 
