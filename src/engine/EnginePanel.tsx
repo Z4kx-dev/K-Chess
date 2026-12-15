@@ -81,7 +81,7 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
     stop()
     setLoading(true)
     setError('')
-    setLine(null)
+    setLines([])
     try {
       const instance = new UciEngine()
       engine.current = instance
@@ -114,11 +114,6 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
     setMultiPv(chosen.multiPv)
   }
 
-  const line = lines[0]
-  const scoreLabel = line
-    ? line.mate !== null ? `Mate em ${Math.abs(line.mate)}` : line.score === null ? 'Calculando...' : `${line.score > 0 ? '+' : ''}${line.score.toFixed(2)}`
-    : 'Aguardando análise'
-
   return <section className="engine-panel">
     <div className="engine-heading">
       <div><span className="engine-kicker"><BrainCircuit size={14}/> STOCKFISH WASM · ENGINE LAB</span><h2>Engine Lab e partida contra IA</h2></div>
@@ -134,15 +129,15 @@ export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }
       </label>
       <label>Perfil
         <select value={profile} onChange={event => applyProfile(Number(event.target.value))} disabled={!!mode || loading}>
-          <option value={-1}>Personalizado</option>{profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}<option value={4}>Personalizado</option>
+          {profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}<option value={4}>Personalizado</option>
         </select>
       </label>
     </div>
 
     <div className="engine-lab-grid">
       <label className="engine-lab-field"><span>Skill Level <b>{skill}/20</b></span><input type="range" min="0" max="20" value={skill} disabled={!!mode || loading} onChange={event => { setSkill(Number(event.target.value)); setProfile(4) }}/></label>
-      <label className="engine-lab-field"><span>Elo aproximado <b>{elo}</b></span><input type="range" min="1320" max="3190" step="10" value={elo} disabled={!!mode || loading || !limitStrength} onChange={event => { setElo(Number(event.target.value)); setProfile(-1) }}/></label>
-      <label className="engine-lab-field"><span>Hash <b>{hash} MB</b></span><select value={hash} disabled={!!mode || loading} onChange={event => { setHash(Number(event.target.value)); setProfile(-1) }}><option value="8">8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option><option value="64">64 MB</option></select></label>
+      <label className="engine-lab-field"><span>Elo aproximado <b>{elo}</b></span><input type="range" min="1320" max="3190" step="10" value={elo} disabled={!!mode || loading || !limitStrength} onChange={event => { setElo(Number(event.target.value)); setProfile(4) }}/></label>
+      <label className="engine-lab-field"><span>Hash <b>{hash} MB</b></span><select value={hash} disabled={!!mode || loading} onChange={event => { setHash(Number(event.target.value)); setProfile(4) }}><option value="8">8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option><option value="64">64 MB</option></select></label>
       <label className="engine-lab-field"><span>MultiPV <b>{multiPv} linha(s)</b></span><select value={multiPv} disabled={!!mode || loading} onChange={event => { setMultiPv(Number(event.target.value)); setProfile(4) }}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} linha(s)</option>)}</select></label>
       <label className="engine-lab-field"><span>Orçamento de busca</span><select value={budgetMode} disabled={!!mode || loading} onChange={event => setBudgetMode(event.target.value as 'depth' | 'time')}><option value="depth">Profundidade</option><option value="time">Tempo por lance</option></select></label>
       {budgetMode === 'depth'
