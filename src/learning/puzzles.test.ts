@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Chess } from 'chess.js'
 import { fetchPuzzle, getOfflinePuzzle, parseLichessPuzzle } from './puzzles'
-import { setLichessLiveStreamActive } from '../live/public-games'
+import { fetchLichessGames, setLichessLiveStreamActive } from '../live/public-games'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -35,6 +35,7 @@ describe('puzzles', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 429 }))
     await expect(fetchPuzzle('next')).rejects.toThrow('Aguarde um minuto')
     await expect(fetchPuzzle('next')).rejects.toThrow('Aguarde 60 segundos')
+    await expect(fetchLichessGames('player')).rejects.toThrow('Aguarde 60 segundos')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     now.mockRestore()
   })
