@@ -43,6 +43,8 @@ jobs:
               raise SystemExit('Pinned sf_dev target was not found in the build recipe.')
           path.write_text(source.replace(old, new, 1))
           PY
+          git config --global user.name 'Korczak Chess CI'
+          git config --global user.email 'korczak-chess-ci@users.noreply.github.com'
           python .engine-builder/build.py sf_dev
           mkdir -p public/engines
           cp .engine-builder/sf_dev.js .engine-builder/sf_dev.wasm public/engines/
