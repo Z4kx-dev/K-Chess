@@ -7,7 +7,7 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Implementada; CI em validação |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Não iniciada |
+| Fase 2 | 20% | Stockfish e jogo contra IA | Implementada; CI em validação |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
