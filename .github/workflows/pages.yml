@@ -45,6 +45,7 @@ jobs:
           PY
           git config --global user.name 'Korczak Chess CI'
           git config --global user.email 'korczak-chess-ci@users.noreply.github.com'
+          cp licenses/stockfish-web-sf_dev.patch .engine-builder/patches/sf_dev.patch
           python .engine-builder/build.py sf_dev
           mkdir -p public/engines
           cp .engine-builder/sf_dev.js .engine-builder/sf_dev.wasm public/engines/
