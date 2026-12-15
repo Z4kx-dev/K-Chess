@@ -100,4 +100,18 @@ describe('ciclo de vida do Worker UCI', () => {
     expect(worker.messages).toContain('stop')
     engine.dispose()
   })
+
+  it('ignora mensagens UCI inesperadas sem quebrar o Worker', () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const listener = vi.fn()
+    engine.onLine(listener)
+
+    worker.emit('mensagem inesperada do motor')
+
+    expect(listener).not.toHaveBeenCalled()
+    expect(worker.terminated).toBe(false)
+    engine.dispose()
+    expect(worker.terminated).toBe(true)
+  })
 })
