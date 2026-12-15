@@ -6,13 +6,13 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 | Fase | Peso | Escopo | Estado |
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
-| Fase 1 | 20% | Fundação e núcleo de xadrez | Implementada; CI em validação |
+| Fase 1 | 20% | Fundação e núcleo de xadrez | Em correção; aguardando CI verde |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Implementada; CI em validação |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso registrado: 20% de 100%, condicionado à aprovação do workflow da Fase 1.**
+**Progresso aprovado: 0% de 100%. A Fase 1 só será contabilizada após todos os critérios de aceite e CI verde.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -23,8 +23,9 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 - [x] Implementar tabuleiro, orientação e interação por clique/toque e drag-and-drop.
 - [x] Integrar chess.js e validar lances legais.
 - [x] Histórico SAN, promoção e estados de partida.
+- [x] Histórico preservado durante lances consecutivos e desfazer.
 - [x] Importar/exportar FEN e PGN.
-- [x] Preferências locais.
+- [x] Preferências locais de coordenadas e temas aplicados ao tabuleiro.
 - [x] Testes unitários para regras, conversões e casos especiais.
 - [x] CI para typecheck, lint, testes e build.
 
