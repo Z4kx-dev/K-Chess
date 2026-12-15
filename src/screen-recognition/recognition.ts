@@ -80,7 +80,7 @@ export class BoardPieceRecognizer {
   calibrateInitialPosition(image: ImageData, rect: BoardRect, flipped = false) {
     const templates: Template[] = []
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
-      const code = expectedStart(row,col)
+      const code = flipped ? expectedStart(7-row,7-col) : expectedStart(row,col)
       if(!code) continue
       const patch=squarePatch(image,rect,row,col)
       templates.push({code,values:patch,norm:norm(patch)})
