@@ -37,7 +37,7 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 - [x] Implementar Worker módulo, carregamento validado do NNUE, isolamento COOP/COEP via Service Worker e protocolo UCI com timeouts, cancelamento e descarte seguro.
 - [x] Configurações de força (Skill 0-20, Elo limitado), Hash, Threads adaptadas ao dispositivo, MultiPV (1-5) e orçamento por profundidade ou tempo.
 - [x] Engine Lab para análise de posição e partida completa contra IA, com bloqueio dos lances fora do turno humano.
-- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing, ciclo de vida do Worker, cancelamento, limites e smoke test real do UCI com bestmove.
+- [x] Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado; testes de parsing, ciclo de vida do Worker, mensagens inesperadas, cancelamento, limites e smoke test real do UCI com bestmove.
 
 ## Fase 3 | Análise e Live | 20%
 - [ ] Análise de posição/partida, MultiPV, avaliação e gráfico.
