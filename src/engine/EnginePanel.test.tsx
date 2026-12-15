@@ -34,6 +34,9 @@ describe('Engine Lab e perfis de rating', () => {
     expect(screen.getByText(/Threads/)).toBeTruthy()
     expect(screen.getByText(/MultiPV/)).toBeTruthy()
     expect(screen.getByText(/Orçamento de busca/)).toBeTruthy()
+    expect(screen.getByLabelText('Precisão máxima da IA')).toHaveValue('100')
+    fireEvent.change(screen.getByLabelText('Precisão máxima da IA'), { target: { value: '54' } })
+    expect(JSON.parse(localStorage.getItem(ENGINE_PREFERENCES_KEY) ?? '{}').maxAccuracy).toBe(54)
   })
 })
 
