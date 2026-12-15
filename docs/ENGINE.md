@@ -95,3 +95,15 @@ O módulo `src/live/LiveViewer.tsx` incorpora a Lichess TV oficial em modo somen
 - Elo é aproximação e exigiria calibração por partidas de teste.
 - Threads e Hash consomem memória e CPU; os padrões são conservadores em telas móveis.
 - A versão de desenvolvimento pode conter regressões. A versão exata fica fixada para reprodutibilidade.
+
+
+## Análise profissional e integrações públicas (Fase 3)
+
+- `src/analysis/AnalysisPanel.tsx`: análise de FEN/PGN por posição, MultiPV selecionável, reprodução de variantes e gráfico de avaliação com pontos navegáveis.
+- `src/analysis/analysis-utils.ts`: reconstrução de posições, conversão de avaliação e prévia de linhas UCI em SAN/FEN.
+- `src/live/public-games.ts`: consultas públicas sequenciais aos arquivos mensais Chess.com e exportação PGN do Lichess. Não solicita credenciais.
+- `src/live/ProviderGames.tsx`: pesquisa de usuário e inspeção de PGN.
+- `src/live/LiveViewer.tsx`: iframe oficial Lichess TV carregado sob demanda.
+- `src/live/LiveEngine.tsx`: feed NDJSON público do Lichess, atualização de posições, análise Stockfish local, reconexão, pausa de 60 segundos em HTTP 429 e histórico navegável de até 200 FENs.
+
+A PubAPI do Chess.com publica dados com cache próprio e não deve ser tratada como feed em tempo real. O Lichess recomenda uma requisição por vez e pausa de um minuto após HTTP 429. A Engine Live desta fase acompanha o feed Lichess TV; não há stream público Chess.com equivalente implementado. Todas as integrações são somente leitura.
