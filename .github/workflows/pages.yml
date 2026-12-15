@@ -81,6 +81,8 @@ jobs:
           - Stockfish license: GPL-3.0. Browser build integration license: see Stockfish-Web-LICENSE.txt.
           - Build workflow: .github/workflows/pages.yml in the Korczak Chess repository.
           EOF
+      - name: Smoke-test Stockfish UCI runtime
+        run: node --check public/engines/stockfish-web.worker.js && node scripts/smoke-stockfish.mjs
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Typecheck
