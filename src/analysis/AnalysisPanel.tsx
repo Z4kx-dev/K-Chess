@@ -5,7 +5,7 @@ import { classifyMove, scoreLabel, type MoveGrade } from './classify'
 import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, previewPrincipalVariation, scoreForAnalysis } from './analysis-utils'
 
 type Props = { currentFen: string; currentPgn: string }
-type Point = { ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
+type Point = { fen: string; ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
 
 export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [pgn, setPgn] = useState(currentPgn)
@@ -15,6 +15,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [progress, setProgress] = useState(0)
   const [points, setPoints] = useState<Point[]>([])
   const [currentLines, setCurrentLines] = useState<Extract<EngineLine, { type: 'info' }>[]>([])
+  const [analysisFen, setAnalysisFen] = useState(currentFen)
   const [selectedPv, setSelectedPv] = useState(1)
   const [selectedPvMove, setSelectedPvMove] = useState(0)
   const [selectedPly, setSelectedPly] = useState<number | null>(null)
@@ -61,6 +62,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
       for (let index = 0; index < positions.length; index++) {
         if (cancelRef.current) return
         const position = positions[index]
+        setAnalysisFen(position.fen)
         setCurrentLines([])
         const result = await evaluatePosition(engine, position.fen, depth, line => {
           if (!cancelRef.current) setCurrentLines(previous => mergeMultiPvLines(previous, line))
@@ -91,7 +93,7 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   })
   const current = currentLines[0]
   const activePv = currentLines.find(line => line.multipv === selectedPv) ?? current
-  const pvPreview = activePv ? previewPrincipalVariation(points.at(-1)?.fen ?? currentFen, activePv.pv) : []
+  const pvPreview = activePv ? previewPrincipalVariation(analysisFen, activePv.pv) : []
   const selectedVariantPosition = selectedPvMove > 0 ? pvPreview[selectedPvMove - 1] : null
   const selectedChartPoint = points.find(point => point.ply === selectedPly)
   return <section className="analysis-panel" aria-labelledby="analysis-title">
