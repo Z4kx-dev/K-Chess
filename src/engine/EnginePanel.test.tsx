@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import EnginePanel from './EnginePanel'
 import { ENGINE_PREFERENCES_KEY } from './storage'
 
-afterEach(() => { cleanup(); localStorage.clear() })
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 
 describe('Engine Lab e perfis de rating', () => {
   it('aplica uma referência Lichess e persiste as configurações', () => {
@@ -19,9 +19,17 @@ describe('Engine Lab e perfis de rating', () => {
     expect(stored.skill).toBe(10)
   })
 
+
+  it('sincroniza a cor escolhida com a orientação do tabuleiro', () => {
+    const onHumanColor = vi.fn()
+    render(<EnginePanel fen="start" pgn="" result="*" turn="w" finished={false} onMove={() => {}} onHumanTurn={() => {}} onHumanColor={onHumanColor}/>)
+    fireEvent.change(screen.getByLabelText('Seu lado'), { target: { value: 'b' } })
+    expect(onHumanColor).toHaveBeenLastCalledWith('b')
+  })
+
   it('apresenta os limites de força e o orçamento de cálculo', () => {
     render(<EnginePanel fen="start" pgn="" result="*" turn="w" finished={false} onMove={() => {}} onHumanTurn={() => {}} onHumanColor={() => {}} />)
-    expect(screen.getByText(/Skill Level/)).toBeTruthy()
+    expect(screen.getAllByText(/Skill Level/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Hash/)).toBeTruthy()
     expect(screen.getByText(/Threads/)).toBeTruthy()
     expect(screen.getByText(/MultiPV/)).toBeTruthy()
@@ -56,6 +64,6 @@ describe('fluxo de relatório após partida contra IA', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Gerar relatório/ }))
     expect(await screen.findByText('Momentos críticos')).toBeTruthy()
     expect(screen.getByText('Vitória das brancas')).toBeTruthy()
-    expect(screen.getByText(/Índice interno estimado/)).toBeTruthy()
+    expect(screen.getAllByText(/Índice interno estimado/)).toHaveLength(2)
   })
 })
