@@ -1,5 +1,6 @@
 let lichessCooldownUntil = 0
 let lichessLiveStreamActive = false
+let lichessRequestActive = false
 
 export function setLichessLiveStreamActive(active: boolean) {
   lichessLiveStreamActive = active
@@ -7,6 +8,16 @@ export function setLichessLiveStreamActive(active: boolean) {
 
 export function isLichessLiveStreamActive() {
   return lichessLiveStreamActive
+}
+
+export function acquireLichessRequest() {
+  if (lichessLiveStreamActive || lichessRequestActive) return false
+  lichessRequestActive = true
+  return true
+}
+
+export function releaseLichessRequest() {
+  lichessRequestActive = false
 }
 
 export type PublicGame = {
@@ -65,32 +76,36 @@ export async function fetchChessComGames(input: string, signal?: AbortSignal): P
 
 export async function fetchLichessGames(input: string, signal?: AbortSignal): Promise<PublicGame[]> {
   const username = cleanUsername(input)
-  if (lichessLiveStreamActive) throw new Error('Encerre a Engine Live antes de consultar o histórico Lichess para manter uma única requisição ativa.')
   if (Date.now() < lichessCooldownUntil) {
     const seconds = Math.ceil((lichessCooldownUntil - Date.now()) / 1000)
     throw new Error(`Aguarde ${seconds} segundos antes de consultar o Lichess novamente.`)
   }
-  const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=10&moves=true`, {
-    signal,
-    headers: { Accept: 'application/x-chess-pgn' },
-  })
-  if (response.status === 429) {
-    lichessCooldownUntil = Date.now() + 60_000
-    throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+  if (!acquireLichessRequest()) throw new Error('Já existe uma consulta Lichess em andamento ou a Engine Live está ativa.')
+  try {
+    const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=10&moves=true`, {
+      signal,
+      headers: { Accept: 'application/x-chess-pgn' },
+    })
+    if (response.status === 429) {
+      lichessCooldownUntil = Date.now() + 60_000
+      throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+    }
+    if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
+    if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
+    const body = await response.text()
+    const chunks = body.split(/(?=^\\[Event )/m).filter(chunk => chunk.trim())
+    return chunks.slice(0, 10).map((pgn, index) => ({
+      id: tag(pgn, 'Site') || `${username}-${index}`,
+      provider: 'Lichess',
+      url: tag(pgn, 'Site') || `https://lichess.org/@/${encodeURIComponent(username)}/`,
+      date: tag(pgn, 'UTCDate') || tag(pgn, 'Date'),
+      white: tag(pgn, 'White') || 'Brancas',
+      black: tag(pgn, 'Black') || 'Pretas',
+      result: tag(pgn, 'Result') || '*',
+      timeControl: tag(pgn, 'TimeControl') || tag(pgn, 'Time') || '—',
+      pgn,
+    }))
+  } finally {
+    releaseLichessRequest()
   }
-  if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
-  if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
-  const body = await response.text()
-  const chunks = body.split(/(?=^\[Event )/m).filter(chunk => chunk.trim())
-  return chunks.slice(0, 10).map((pgn, index) => ({
-    id: tag(pgn, 'Site') || `${username}-${index}`,
-    provider: 'Lichess',
-    url: tag(pgn, 'Site') || `https://lichess.org/@/${encodeURIComponent(username)}/`,
-    date: tag(pgn, 'UTCDate') || tag(pgn, 'Date'),
-    white: tag(pgn, 'White') || 'Brancas',
-    black: tag(pgn, 'Black') || 'Pretas',
-    result: tag(pgn, 'Result') || '*',
-    timeControl: tag(pgn, 'TimeControl') || tag(pgn, 'Time') || '—',
-    pgn,
-  }))
 }
