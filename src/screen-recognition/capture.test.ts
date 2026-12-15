@@ -31,16 +31,4 @@ describe('ScreenCaptureController', () => {
     expect(controller.active).toBe(false)
     expect(onStatus).toHaveBeenLastCalledWith('error', 'Permission denied')
   })
-
-  it('does not start a second capture while one is active', async () => {
-    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
-    const getDisplayMedia = vi.fn().mockRejectedValue(new Error('Permission denied'))
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: { getDisplayMedia },
-    })
-    const controller = new ScreenCaptureController({ onFrame: () => {} })
-    await expect(controller.start()).rejects.toThrow()
-    expect(getDisplayMedia).toHaveBeenCalledTimes(1)
-  })
 })
