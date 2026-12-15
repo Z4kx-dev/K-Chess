@@ -10,10 +10,10 @@ A Fase 0 é preparação e não entra no cálculo. As Fases 1 a 5 têm peso fixo
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Concluída |
 | Fase 2 | 20% | Stockfish e jogo contra IA | Concluída |
 | Fase 3 | 20% | Análise profissional e Live Chess | Concluída |
-| Fase 4 | 20% | Academia e conhecimento enxadrístico | Implementação concluída; validação final em CI |
+| Fase 4 | 20% | Academia e conhecimento enxadrístico | Concluída; 52 testes, CI e deploy aprovados |
 | Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
 
-**Progresso aprovado antes desta validação: 60%.** Com a Fase 4 aprovada, o total passa a **80%**. A Fase 5 permanece reservada aos seus próprios entregáveis, sem absorver pendências da Fase 4.
+**Progresso aprovado: 80% (Fases 1 a 4 concluídas).** A Fase 5 permanece reservada aos seus próprios entregáveis, sem absorver pendências das fases anteriores.
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -50,7 +50,8 @@ A Fase 0 é preparação e não entra no cálculo. As Fases 1 a 5 têm peso fixo
 - [x] Oito categorias temáticas de tática com descrições e acesso ao treino temático Lichess.
 - [x] Academia com oito aulas, questionários e progresso por competência.
 - [x] Persistência versionada e recuperação segura de dados.
-- [x] Testes de linhas de estudo, árvore de variantes, taxonomia tática e armazenamento.
+- [x] TypeScript strict, ESLint, 52 testes, Stockfish smoke test e build aprovados.
+- [x] Artefato GitHub Pages e job de deploy aprovados.
 
 **Distribuição interna do esforço da Fase 4 (20 pontos percentuais):**
 
@@ -79,7 +80,13 @@ A Fase 0 é preparação e não entra no cálculo. As Fases 1 a 5 têm peso fixo
 
 Cada fase de implementação mantém exatamente 20% do esforço total estimado. A distribuição interna é registrada antes de executar cada fase; mudanças de escopo exigem redistribuição documentada antes de começar. Nenhuma tarefa é transferida automaticamente para a Fase 5. Testes visuais manuais não bloqueiam avanço quando a validação automatizada é suficiente.
 
-## Validação
+## Validação da Fase 4
 
-- Fase 4: execução de CI vinculada ao commit de implementação registrada em docs/FASE-4.md.
-- GitHub Pages: deploy do artefato será considerado concluído somente quando o job de deploy terminar com sucesso. A URL pública final precisa de verificação separada.
+- Workflow: https://github.com/Z4kx-dev/K-Chess/actions/runs/49523788906
+- Commit de código validado: 5de786954573faf191316a338551610b07dbf110
+- Jobs quality e deploy: sucesso.
+- Testes: 52/52 em 11 arquivos.
+- Stockfish 20dev UCI smoke test: sucesso.
+- TypeScript strict, ESLint e build de produção: sucesso.
+- Artefato github-pages enviado: 97.233.839 bytes.
+- O deploy do GitHub Pages foi concluído; a URL pública final ainda não foi verificada separadamente.
