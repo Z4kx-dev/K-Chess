@@ -22,7 +22,7 @@ function renderTree(
   return <ul role="group">
     {node.children.map(child => <li role="treeitem" aria-expanded={child.children.length > 0} key={`${child.ply}-${child.san}`}>
       <button type="button" className={child.ply === selectedPly && child.lineIds.includes(lineId) ? 'study-tree-move selected' : 'study-tree-move'} aria-current={child.ply === selectedPly && child.lineIds.includes(lineId) ? 'step' : undefined} onClick={() => onSelect(child)}>
-        <span>{moveLabel(child)}</span>{child.lineIds.length > 1 && <small>{child.lineIds.length} linhas</small>}
+        <span>{moveLabel(child)}</span>{child.transpositionCount > 0 ? <small>Transposição</small> : child.lineIds.length > 1 ? <small>{child.lineIds.length} linhas</small> : null}
       </button>
       {child.children.length > 0 && renderTree(child, lineId, selectedPly, onSelect)}
     </li>)}
