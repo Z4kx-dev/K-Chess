@@ -1,41 +1,44 @@
-# Korczak Chess | Fase 3: análise e Live Chess
+# Korczak Chess | Fase 3: análise profissional e Live Chess
 
-**Estado:** concluída e validada, 100%.  
-**Peso:** 20 pontos percentuais do projeto.  
-**Progresso acumulado:** 60% (Fases 1, 2 e 3).  
-**Resultado:** análise local de partidas e posições com Stockfish, linhas MultiPV, gráfico de avaliação, classificação heurística de lances e visualizador público somente leitura.
+**Estado da implementação:** escopo implementado, aguardando aceite final do CI desta revisão.  
+**Orçamento:** 20/20 PE planejados, equivalentes a 20% do projeto.  
+**Progresso acumulado após aceite:** 60%.  
+**Limite de escopo:** somente dados públicos e recursos oficiais em modo de leitura. O K-Chess não autentica contas externas nem envia lances.
 
-## 1. Análise de posições e partidas
+## 1. Análise de posições e partidas | F3.01 · 2,5 PE
 
-Implementada em `src/analysis/AnalysisPanel.tsx`, com funções de suporte em `src/analysis/analysis-utils.ts`.
+Implementada em `src/analysis/AnalysisPanel.tsx` e `src/analysis/analysis-utils.ts`.
 
-- Campo PGN aceita uma partida colada pelo usuário; quando vazio, usa o FEN da posição atual do tabuleiro.
-- O histórico é reconstruído com `chess.js`, preservando a posição inicial de partidas com FEN customizado.
-- FENs são validados e o PGN tem limite de 100 KB antes do processamento.
-- Stockfish avalia a posição inicial e cada meio-lance.
-- Profundidade configurável de 6 a 14.
-- MultiPV configurável de 1 a 5 linhas. As variantes alternativas são recebidas, ordenadas e exibidas, inclusive após a conclusão da análise.
-- Exibe progresso, avaliação atual, linhas candidatas e PVs.
-- Permite cancelar a análise. O cancelamento resolve a operação pendente, limpa o timeout e descarta o Worker.
-- O Worker também é descartado ao terminar ou desmontar o componente.
-- Limita a execução a 80 meios-lances por sessão para proteger dispositivos com menos recursos.
+- Analisa FEN da posição atual ou PGN colado.
+- Reconstrói posições a partir do histórico legal com `chess.js`, preservando FEN inicial customizado.
+- Valida FEN e limita PGN a 100 KB e análise a 80 meios-lances.
+- Executa Stockfish em Worker, com profundidade ajustável de 6 a 14.
+- Exibe progresso, avaliação, linhas MultiPV e classificação por lance.
+- Cancelamento encerra a busca, resolve a operação pendente e descarta o Worker.
+- Trata timeout, erro do motor e desmontagem do componente.
 
-## 2. Avaliação e gráfico
+## 2. MultiPV e variantes navegáveis | F3.02 · 2 PE
 
-- Avaliação exibida na perspectiva das brancas: valores positivos favorecem as brancas e negativos favorecem as pretas.
-- Pontuações UCI são convertidas da perspectiva do lado a mover para a perspectiva das brancas.
-- Mate forçado é mostrado em notação de mate e normalizado para o gráfico/classificação, preservando a distância.
-- Mate em zero é tratado usando o estado real de xeque-mate e o lado a mover, evitando atribuição incorreta do vencedor.
-- Gráfico SVG representa a evolução da avaliação ao longo dos meios-lances.
-- A escala visual é limitada a ±8 peões para preservar legibilidade; mate aparece no extremo correspondente.
+- MultiPV de 1 a 5 linhas.
+- Recebe, combina, ordena e substitui cada linha pelo índice MultiPV.
+- Seleção interativa de variante.
+- Reproduz os lances UCI em SAN e permite navegar lance a lance.
+- Cada passo da variante expõe a FEN resultante para inspeção e reprodução.
+- Uma linha inválida ou ilegal encerra a prévia sem corromper a posição.
 
-## 3. Classificação de lances
+## 3. Avaliação em centipawns e mate | F3.03 · 1,5 PE
 
-Implementada em `src/analysis/classify.ts`.
+- Parsing UCI de `score cp` e `score mate`.
+- Conversão da perspectiva do lado a mover para a perspectiva das brancas.
+- Valores positivos favorecem as brancas; negativos favorecem as pretas.
+- Mate mantém sua distância na notação e recebe normalização apenas para o gráfico.
+- Mate zero é interpretado com o estado real de xeque-mate e o lado a mover.
 
-A perda é calculada pela diferença entre a avaliação anterior e posterior ao lance, sempre do ponto de vista do jogador que realizou o lance.
+## 4. Classificação de lances | F3.04 · 2 PE
 
-| Perda estimada | Classificação |
+A perda é calculada pela perspectiva do jogador que realizou o lance.
+
+| Perda estimada | Categoria |
 |---:|---|
 | Até 0,05 | Melhor lance |
 | Acima de 0,05 até 0,20 | Excelente |
@@ -44,70 +47,81 @@ A perda é calculada pela diferença entre a avaliação anterior e posterior ao
 | 1,00 a 1,99 | Erro |
 | 2,00 ou mais | Blunder |
 
-Esses limites são heurísticos, não uma métrica oficial de Lichess, Chess.com ou FIDE. O resultado depende de profundidade, versão da engine e características da posição. A interface exibe avaliação, classificação e perda estimada por lance.
+Os limites são heurísticos, não uma métrica oficial de Chess.com, Lichess ou FIDE. Dependem da profundidade, da versão da engine e da posição.
 
-## 4. Live Chess público
+## 5. Gráfico de avaliação | F3.05 · 1,5 PE
 
-Implementado em `src/live/LiveViewer.tsx`.
+- Gráfico SVG da evolução da avaliação por meio-lance.
+- Escala visual limitada a ±8 peões para legibilidade.
+- Marcadores identificam cada posição e destacam imprecisões, erros e blunders.
+- Seleção por clique ou teclado mostra o lance e a avaliação correspondente.
+- Mate é representado no extremo da escala, mantendo a notação exata na tabela.
 
-- Incorpora a Lichess TV oficial em modo somente leitura.
-- Canais selecionáveis: melhores partidas, Blitz, Bullet, rápidas, clássicas e UltraBullet.
-- Temas de visualização selecionáveis.
-- O iframe só é carregado após ação explícita do visitante.
-- Estado do player: aguardando, carregando, carregado ou falha. O estado carregado confirma apenas o carregamento do iframe, não a disponibilidade interna do stream.
-- O botão Atualizar recria o iframe mesmo quando canal e tema permanecem iguais.
-- Trocar canal ou tema atualiza o endereço incorporado e reinicia o estado de carregamento.
-- Link para abrir o canal diretamente no Lichess.
-- Nenhum login, token, envio de lance, polling próprio ou interação de jogo é realizado pelo K-Chess.
+## 6. Integração Chess.com | F3.06 · 2 PE
 
-A incorporação segue a documentação oficial de webmasters do Lichess: https://lichess.org/developers. A documentação oficial descreve o iframe de TV e seus parâmetros de tema/canal. A decisão de usar o embed oficial evita chamadas diretas desnecessárias à API e deixa a seleção/atualização da partida a cargo do provedor.
+Implementada em `src/live/public-games.ts` e `src/live/ProviderGames.tsx`.
 
-## 5. Testes e critérios de aceite
+- Consulta perfil público e lista de arquivos de partidas pela Published-Data API oficial.
+- Busca sequencial do arquivo mensal mais recente, sem paralelismo desnecessário.
+- Exibe até dez partidas recentes do arquivo disponível: jogadores, data, resultado, ritmo, link externo e PGN.
+- PGN pode ser inspecionado dentro do K-Chess.
+- Trata usuário inválido, perfil ausente, respostas HTTP inesperadas e HTTP 429.
+- A atualização do arquivo depende do cache e do ciclo de publicação do Chess.com; não é um feed em tempo real.
 
-- [x] Reconstrução de PGN e preservação de FEN inicial customizado.
-- [x] Validação de FEN e limite de 100 KB para PGN.
-- [x] Classificação por perspectiva de brancas/pretas e faixas de perda.
-- [x] Formatação de avaliação, mate zero e distância de mate.
-- [x] MultiPV: recebimento, merge, ordenação e exibição das variantes.
-- [x] Cancelamento: resolução da operação pendente e limpeza do ciclo de vida.
-- [x] Renderização do painel de análise, PGN e configuração MultiPV.
-- [x] Live não carrega iframe antes do clique do visitante.
-- [x] Live monta URL oficial com canal e tema.
-- [x] Atualização manual recria iframe; troca de canal reinicia carregamento.
-- [x] Stockfish WASM recompilado a partir do commit oficial fixado.
-- [x] Smoke test UCI com NNUE e resposta `bestmove`.
-- [x] TypeScript strict.
-- [x] ESLint sem avisos de Fast Refresh.
-- [x] Vitest: **39 testes em 6 arquivos aprovados**.
-- [x] Build de produção Vite.
-- [x] Artefato GitHub Pages enviado.
-- [x] Jobs `quality` e `deploy` concluídos com sucesso.
+## 7. Integração Lichess | F3.07 · 2 PE
 
-## 6. Execução final de CI
+- Consulta partidas públicas de usuário pelo endpoint oficial de exportação de jogos.
+- Importa PGN e apresenta jogadores, data, resultado, controle de tempo e link externo.
+- A consulta é sequencial e trata HTTP 404/429.
+- Em HTTP 429, a interface informa a pausa de um minuto recomendada pelo Lichess.
+- Não solicita token para dados públicos.
 
-- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49512028044
-- Commit validado: `ad2c7e6918185aca903b65eefcce4c5ac823976a`.
-- Stockfish smoke test: `bestmove a2a3 ponder a7a6`.
-- Testes: **39/39 aprovados em 6 arquivos**.
-- Typecheck, lint e build de produção: sucesso.
-- Artefato `github-pages`: 97.205.704 bytes.
-- Job `quality`: sucesso.
-- Job `deploy`: sucesso.
+## 8. Live e atualização | F3.08 · 2 PE
 
-O sucesso do job de deploy confirma que o GitHub Actions executou a publicação do artefato no GitHub Pages. A URL pública final não foi verificada separadamente neste registro.
+- Mantém o visualizador oficial Lichess TV com seleção de canal e tema.
+- O iframe só é criado após ação explícita do visitante.
+- Botão de atualização recria o player; mudança de canal/tema reinicia o estado.
+- Além do iframe, a Engine Live consome o feed público NDJSON do Lichess.
+- Reconexão automática em interrupções transitórias; em HTTP 429 respeita pausa de 60 segundos.
+- Limite de tentativas e mensagens de erro evitam loop infinito silencioso.
+- O status do iframe indica somente o carregamento do player, não garante que exista partida disponível.
 
-## 7. Arquivos principais
+## 9. Espectador somente leitura | F3.09 · 1,5 PE
 
-- `src/analysis/AnalysisPanel.tsx`
-- `src/analysis/analysis-utils.ts`
-- `src/analysis/classify.ts`
-- `src/analysis/classify.test.ts`
-- `src/analysis/AnalysisPanel.test.tsx`
-- `src/live/LiveViewer.tsx`
-- `src/live/LiveViewer.test.tsx`
-- `src/app/App.tsx`
-- `src/styles.css`
-- `docs/ENGINE.md`
-- `docs/ROADMAP.md`
+- Nenhum token, login, envio de lance ou ação de controle de partida externa.
+- As APIs e o feed são consultados apenas para leitura de dados públicos.
+- Links para abrir a partida/canal diretamente no provedor.
+- A interface identifica explicitamente o modo somente leitura e a ausência de afiliação.
 
-**Conclusão:** todos os itens definidos para a Fase 3 foram implementados, revisados e aprovados pela execução final de CI e deploy. A Fase 3 está concluída em 100%; o progresso aprovado do projeto é 60%.
+## 10. Engine Live e histórico sincronizado | F3.10 · 3 PE
+
+Implementado em `src/live/LiveEngine.tsx`.
+
+- Inicializa Stockfish 20dev no Worker e conecta ao feed público Lichess TV.
+- Valida cada FEN recebido antes de atualizar a interface.
+- Analisa a posição mais recente automaticamente com orçamento curto de 900 ms por atualização.
+- Exibe avaliação, profundidade, FEN e mini-tabuleiro da posição acompanhada.
+- Mantém até 200 posições recebidas, com navegação anterior/próxima.
+- Ao selecionar uma posição histórica, solicita nova análise Stockfish para aquela FEN.
+- Encerramento aborta o stream e descarta o Worker.
+- Reconexão limitada e tratamento específico do rate limit do provedor.
+
+## Testes e aceite
+
+Testes automatizados adicionados/expandidos para:
+- reconstrução PGN/FEN e FEN inicial customizado;
+- conversão de mate e perspectiva de avaliação;
+- classificação e limites das categorias;
+- MultiPV, reprodução SAN/FEN de variantes e navegação;
+- renderização e fluxo do painel de análise;
+- importação de partidas públicas Chess.com/Lichess, validação de usuário e HTTP 429;
+- iframe Live somente após clique, canais, temas e atualização manual.
+
+**Critério final:** 20/20 PE somente serão aceitos após o workflow desta revisão concluir Stockfish smoke test, TypeScript strict, ESLint, Vitest, build de produção, upload do artefato e deploy GitHub Pages. O sucesso do CI não substitui testes de disponibilidade dos serviços externos, que podem variar por região, CORS, cache ou manutenção do provedor.
+
+## Limitações explícitas
+
+- Chess.com PubAPI é leitura de dados publicados e não oferece atualização em tempo real das partidas.
+- O feed Engine Live desta fase utiliza Lichess TV. Não há feed público equivalente do Chess.com implementado.
+- Ratings e avaliações exibidos são dados do provedor ou cálculos locais, não certificações oficiais do K-Chess.
+- A qualidade e latência da Engine Live dependem do dispositivo, do navegador e do feed externo.
