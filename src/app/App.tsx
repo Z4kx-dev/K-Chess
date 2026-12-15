@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
-import { Activity, ArrowDownUp, ChevronLeft, ChevronRight, CircleHelp, Download, FileUp, Flag, RotateCcw, Settings2, Sparkles, Swords, Undo2 } from 'lucide-react'
+import { Activity, ArrowDownUp, ChevronLeft, ChevronRight, CircleHelp, Download, FileUp, RotateCcw, Settings2, Sparkles, Swords, Undo2 } from 'lucide-react'
 import { exportFen, exportPgn, gameStatus, importFen, importPgn, playMove } from '../chess/game'
 import { loadPreferences, savePreferences, type Preferences } from '../lib/storage'
 import EnginePanel from '../engine/EnginePanel'
@@ -29,14 +29,16 @@ export default function App() {
   },[game,orientation,version])
   const refresh = (next: Chess) => { setGame(next); setVersion(v=>v+1); setSelected(null); setMessage('') }
   const move = (from:Square,to:Square,promo='q') => {
-    const next = new Chess(game.fen())
-    try { playMove(next,from,to,promo); refresh(next) } catch { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null) }
+    try { playMove(game,from,to,promo); refresh(game) } catch { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null) }
   }
   const chooseSquare = (square:Square) => {
     if (promotion) return
     const piece = game.get(square)
     if (selected) {
       if (selected === square) { setSelected(null); return }
+      if (piece?.color === game.turn()) { setSelected(square); return }
+      const legal = game.moves({ square:selected, verbose:true }).some(candidate=>candidate.to===square)
+      if (!legal) { setMessage('Lance ilegal. Escolha uma casa válida.'); setSelected(null); return }
       const moving = game.get(selected)
       if (moving?.type === 'p' && ((moving.color === 'w' && square[1] === '8') || (moving.color === 'b' && square[1] === '1'))) { setPromotion({from:selected,to:square}); return }
       move(selected,square); return
@@ -44,8 +46,8 @@ export default function App() {
     if (piece?.color === game.turn()) setSelected(square)
   }
   const reset = () => refresh(new Chess())
-  const applyEngineMove = useCallback((uci:string) => { const next=new Chess(game.fen()); try { next.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci.slice(4,5)||'q'}); refresh(next) } catch { setMessage('A engine retornou um lance inválido. Reinicie a partida.') } },[game])
-  const undo = () => { const next = new Chess(game.fen()); next.undo(); refresh(next) }
+  const applyEngineMove = useCallback((uci:string) => { try { playMove(game,uci.slice(0,2) as Square,uci.slice(2,4) as Square,uci.slice(4,5)||'q'); refresh(game) } catch { setMessage('A engine retornou um lance inválido. Reinicie a partida.') } },[game])
+  const undo = () => { if (game.undo()) refresh(game) }
   const download = (name:string,text:string,type:string) => {
     const url=URL.createObjectURL(new Blob([text],{type})); const a=document.createElement('a'); a.href=url; a.download=name; a.click(); URL.revokeObjectURL(url)
   }
@@ -63,7 +65,7 @@ export default function App() {
       <section className="play-layout">
         <div className="board-column">
           <div className="player-card"><div className="avatar dark-avatar">♟</div><div><b>Adversário</b><small>Jogador local · Pretas</small></div><strong>{game.turn()==='b'?'●':'○'}</strong></div>
-          <div className="board-frame"><div className="chessboard" role="grid" aria-label="Tabuleiro de xadrez">
+          <div className={'board-frame board-theme-'+preferences.boardTheme}><div className="chessboard" role="grid" aria-label="Tabuleiro de xadrez">
             {board.flatMap((row,r)=>row.map((piece,c)=>{
               const rank=orientation==='w'?8-r:r+1, file=orientation==='w'?files[c]:files[7-c], square=(file+rank) as Square
               const light=(r+c)%2===0, isSelected=selected===square, isLast=lastSquares.includes(square)
@@ -82,7 +84,7 @@ export default function App() {
         </div>
         <aside className="side-panel">
           <div className="panel-tabs"><button className={tab==='moves'?'active':''} onClick={()=>setTab('moves')}><Activity size={15}/> Lances</button><button className={tab==='settings'?'active':''} onClick={()=>setTab('settings')}><Settings2 size={15}/> Ajustes</button></div>
-          {tab==='moves'?<><div className="status-card"><span className="status-label">ESTADO DA PARTIDA</span><b>{status}</b><small>{history.length} {history.length===1?'lance':'lances'} realizados</small></div><div className="moves-head"><span>HISTÓRICO</span><div><button aria-label="Início" onClick={reset}><ChevronLeft size={15}/></button><button aria-label="Voltar um lance" onClick={undo} disabled={!history.length}><ChevronRight size={15}/></button></div></div><div className="move-list">{history.length?Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><span>{i+1}.</span><b>{history[i*2]?.san??''}</b><b>{history[i*2+1]?.san??''}</b></div>):<div className="empty-moves"><Swords size={24}/><b>A partida começa no primeiro lance.</b><span>Selecione uma peça e depois a casa de destino.</span></div>}</div><div className="panel-footer"><button onClick={()=>setShowImport(true)}><FileUp size={15}/> Importar FEN/PGN</button><button onClick={()=>download('kchess-partida.pgn',exportPgn(game),'application/x-chess-pgn')}><Download size={15}/> Exportar PGN</button><button onClick={()=>download('kchess-posicao.fen',game.fen(),'text/plain')}><Download size={15}/> Exportar FEN</button></div></>:<div className="settings-content"><label className="setting-row"><span>Coordenadas do tabuleiro</span><input type="checkbox" checked={preferences.coordinates} onChange={e=>setPreferences(p=>({...p,coordinates:e.target.checked}))}/></label><label className="setting-row"><span>Efeitos sonoros (preparação)</span><input type="checkbox" checked={preferences.sound} onChange={e=>setPreferences(p=>({...p,sound:e.target.checked}))}/></label><div className="setting-group"><span>TEMA DO TABULEIRO</span><div className="theme-options">{(['classic','green','blue'] as const).map(t=><button key={t} className={preferences.boardTheme===t?'chosen':''} onClick={()=>setPreferences(p=>({...p,boardTheme:t}))}>{t==='classic'?'Clássico':t==='green'?'Verde':'Azul'}</button>)}</div></div><p className="settings-note">As preferências são salvas neste dispositivo.</p></div>}
+          {tab==='moves'?<><div className="status-card"><span className="status-label">ESTADO DA PARTIDA</span><b>{status}</b><small>{history.length} {history.length===1?'lance':'lances'} realizados</small></div><div className="moves-head"><span>HISTÓRICO</span><div><button aria-label="Início" onClick={reset}><ChevronLeft size={15}/></button><button aria-label="Voltar um lance" onClick={undo} disabled={!history.length}><ChevronRight size={15}/></button></div></div><div className="move-list">{history.length?Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><span>{i+1}.</span><b>{history[i*2]?.san??''}</b><b>{history[i*2+1]?.san??''}</b></div>):<div className="empty-moves"><Swords size={24}/><b>A partida começa no primeiro lance.</b><span>Selecione uma peça e depois a casa de destino.</span></div>}</div><div className="panel-footer"><button onClick={()=>setShowImport(true)}><FileUp size={15}/> Importar FEN/PGN</button><button onClick={()=>download('korczak-chess-partida.pgn',exportPgn(game),'application/x-chess-pgn')}><Download size={15}/> Exportar PGN</button><button onClick={()=>download('korczak-chess-posicao.fen',game.fen(),'text/plain')}><Download size={15}/> Exportar FEN</button></div></>:<div className="settings-content"><label className="setting-row"><span>Coordenadas do tabuleiro</span><input type="checkbox" checked={preferences.coordinates} onChange={e=>setPreferences(p=>({...p,coordinates:e.target.checked}))}/></label><div className="setting-group"><span>TEMA DO TABULEIRO</span><div className="theme-options">{(['classic','green','blue'] as const).map(t=><button key={t} className={preferences.boardTheme===t?'chosen':''} onClick={()=>setPreferences(p=>({...p,boardTheme:t}))}>{t==='classic'?'Clássico':t==='green'?'Verde':'Azul'}</button>)}</div></div><p className="settings-note">As preferências são salvas neste dispositivo.</p></div>}
           {message&&<div className="message" role="status">{message}</div>}
           <div className="integrity-note"><CircleHelp size={15}/><span>Regras oficiais de xadrez Standard. A engine Stockfish pode ser ativada abaixo. O jogo continua local.</span></div>
         </aside>
@@ -91,6 +93,6 @@ export default function App() {
       {promotion&&<div className="modal-backdrop"><div className="modal"><h2>Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{['q','r','b','n'].map(type=><button key={type} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div></div></div>}
       {showImport&&<div className="modal-backdrop"><div className="modal import-modal"><button className="modal-close" onClick={()=>setShowImport(false)}>×</button><h2>Importar posição ou partida</h2><label>FEN<textarea value={fenInput} onChange={e=>setFenInput(e.target.value)} placeholder="Cole uma posição FEN..."/></label><button className="gold-button" onClick={()=>importData('fen')} disabled={!fenInput.trim()}>Carregar FEN</button><label>PGN<textarea value={pgnInput} onChange={e=>setPgnInput(e.target.value)} placeholder="Cole a partida em PGN..."/></label><button className="gold-button" onClick={()=>importData('pgn')} disabled={!pgnInput.trim()}>Carregar PGN</button></div></div>}
     </main>
-    <footer><span>© K-CHESS</span><span>FEITO PARA PENSAR MELHOR.</span></footer>
+    <footer><span>© KORCZAK CHESS</span><span>FEITO PARA PENSAR MELHOR.</span></footer>
   </div>
 }
