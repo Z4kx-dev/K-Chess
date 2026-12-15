@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BrainCircuit, LoaderCircle, Play, Search, Square } from 'lucide-react'
 import { UciEngine, type EngineLine, type SearchBudget } from './uci'
-import { DEFAULT_ENGINE_PREFERENCES, loadEnginePreferences, saveEnginePreferences } from './storage'
+import { loadEnginePreferences, saveEnginePreferences } from './storage'
 import { engineSettingsFromPlatformRating, RATING_PLATFORMS, type RatingPlatform } from './rating-profiles'
 import PostGameReport from './PostGameReport'
 
@@ -11,10 +11,6 @@ function maxDeviceThreads() {
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2
   const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches
   return Math.max(1, Math.min(mobile ? 2 : 8, cores))
-}
-function recommendedThreads() {
-  const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches
-  return mobile ? 1 : Math.min(2, maxDeviceThreads())
 }
 const profiles = [
   { name: 'Casual', skill: 4, elo: 1500, depth: 8, hash: 16, multiPv: 1, threads: 1 },
@@ -28,7 +24,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
   const engine = useRef<UciEngine | null>(null)
   const [mode, setMode] = useState<'play' | 'analysis' | null>(null)
   const [loading, setLoading] = useState(false)
-  const [color, setColor] = useState<'w' | 'b'>(saved.color ?? DEFAULT_ENGINE_PREFERENCES.color)
+  const [color, setColor] = useState<'w' | 'b'>(saved.color)
   const [profile, setProfile] = useState(saved.profile)
   const [skill, setSkill] = useState(saved.skill)
   const [limitStrength, setLimitStrength] = useState(saved.limitStrength)
