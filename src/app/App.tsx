@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Activity, ArrowDownUp, ChevronLeft, ChevronRight, CircleHelp, Download, FileUp, RotateCcw, Settings2, Sparkles, Swords, Undo2 } from 'lucide-react'
-import { exportFen, exportPgn, gameStatus, importFen, importPgn, playMove } from '../chess/game'
+import { exportPgn, gameStatus, importFen, importPgn, playMove } from '../chess/game'
 import { loadPreferences, savePreferences, type Preferences } from '../lib/storage'
 import EnginePanel from '../engine/EnginePanel'
 
