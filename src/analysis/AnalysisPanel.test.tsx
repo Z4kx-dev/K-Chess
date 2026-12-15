@@ -31,15 +31,15 @@ describe('preparação da análise', () => {
   })
 
   it('recebe todas as linhas MultiPV e mantém PV1 como avaliação principal', async () => {
-    let listener: ((line: EngineLine) => void) | undefined
-    const engine = { onLine: (callback: (line: EngineLine) => void) => { listener = callback; return () => { listener = undefined } }, analyze: () => {} } as unknown as UciEngine
-    let cancel: (() => void) | null = null
+    const listener: { current?: (line: EngineLine) => void } = {}
+    const engine = { onLine: (callback: (line: EngineLine) => void) => { listener.current = callback; return () => { listener.current = undefined } }, analyze: () => {} } as unknown as UciEngine
+    const cancel: { current: (() => void) | null } = { current: null }
     const received: number[] = []
-    const pending = evaluatePosition(engine, 'start', 9, line => received.push(line.multipv), callback => { cancel = callback })
-    listener?.(info(1, 0.2))
-    listener?.(info(2, 0.1))
+    const pending = evaluatePosition(engine, 'start', 9, line => received.push(line.multipv), callback => { cancel.current = callback })
+    listener.current?.(info(1, 0.2))
+    listener.current?.(info(2, 0.1))
     expect(received).toEqual([1, 2])
-    cancel?.()
+    cancel.current?.()
     await expect(pending).resolves.toBeNull()
   })
 
