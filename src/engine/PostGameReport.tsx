@@ -80,7 +80,7 @@ export default function PostGameReport({ pgn, result, humanColor }: { pgn: strin
       engineRef.current = engine
       await engine.initialize()
       if (cancelRef.current) return
-      await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1 })
+      await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 100 })
       const reviewed: ReviewedMove[] = []
       let previous: number | null = null
       for (let index = 0; index < positions.length; index++) {
