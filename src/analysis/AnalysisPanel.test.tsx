@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Chess } from 'chess.js'
 import AnalysisPanel from './AnalysisPanel'
-import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './analysis-utils'
+import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, previewPrincipalVariation, scoreForAnalysis } from './analysis-utils'
 import type { EngineLine, UciEngine } from '../engine/uci'
 
 vi.mock('../engine/uci', () => {
@@ -72,6 +72,13 @@ describe('preparação da análise', () => {
     const lines = mergeMultiPvLines([info(1, 0.2)], info(2, 0.1))
     expect(lines.map(line => line.multipv)).toEqual([1, 2])
     expect(mergeMultiPvLines(lines, info(1, 0.4)).map(line => line.score)).toEqual([0.4, 0.1])
+  })
+
+  it('reproduz uma variante MultiPV em SAN e FEN navegáveis', () => {
+    const preview = previewPrincipalVariation('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ['e2e4', 'e7e5', 'g1f3'])
+    expect(preview.map(move => move.san)).toEqual(['e4', 'e5', 'Nf3'])
+    expect(preview).toHaveLength(3)
+    expect(previewPrincipalVariation('invalid', ['e2e4'])).toEqual([])
   })
 
   it('converte mate 0 para a perspectiva correta das brancas', () => {
