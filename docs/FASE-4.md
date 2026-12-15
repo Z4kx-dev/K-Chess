@@ -1,6 +1,6 @@
 # Korczak Chess | Fase 4: conhecimento e treinamento
 
-**Estado:** implementação concluída; validação automatizada final pendente.  
+**Estado:** concluída e validada, 100%.  
 **Peso:** 20 pontos percentuais do projeto.  
 **Escopo entregue:** enciclopédia curada de aberturas com códigos ECO, linhas principais e referências de variantes, repertório pessoal local, puzzles com integração Lichess, Puzzle Rush e Academia com progresso.
 
@@ -66,9 +66,9 @@ Implementada em `src/learning/storage.ts`.
 - [x] Persistência e recuperação de progresso.
 - [x] TypeScript strict.
 - [x] ESLint.
-- [ ] Vitest, build de produção e deploy GitHub Pages: aguardando resultado do workflow final.
+- [x] Vitest: 46 testes em 9 arquivos aprovados.\n- [x] Build de produção Vite.\n- [x] Artefato GitHub Pages enviado.\n- [x] Jobs `quality` e `deploy` concluídos com sucesso.
 
-## 7. Arquivos principais
+## 7. Execução final de CI\n\n- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467\n- Commit validado: `8cad9b3e268cebb28c20ad381085a96755d3c0d6`.\n- Stockfish smoke test: `bestmove a2a3 ponder a7a6`.\n- Testes: **46/46 aprovados em 9 arquivos**.\n- TypeScript strict, ESLint e build de produção: sucesso.\n- Artefato `github-pages`: 97.232.281 bytes.\n- Jobs `quality` e `deploy`: sucesso.\n\nO deploy do artefato foi concluído pelo GitHub Actions. A URL pública final não foi verificada separadamente neste registro.\n\n## 8. Arquivos principais
 
 - `src/learning/data.ts`
 - `src/learning/storage.ts`
