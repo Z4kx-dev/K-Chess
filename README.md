@@ -1,8 +1,8 @@
 # Korczak Chess
 
-Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições e um visualizador público de partidas ao vivo.
+Plataforma web de xadrez em português brasileiro. As Fases 1 a 4 implementam o núcleo Standard, Stockfish WASM, Engine Lab, análise de partidas/posições, Live Chess, estudo de aberturas, repertório local, puzzles e Academia.
 
-**Estado:** Fases 0, 1, 2 e 3 concluídas. A validação mais recente aprovou Stockfish WASM, smoke test UCI, TypeScript, ESLint, 39 testes, build de produção, artefato Pages e job de deploy. A URL pública final ainda não foi verificada separadamente.
+**Estado:** Fases 0 a 3 aprovadas. A implementação da Fase 4 está concluída e em validação automatizada no GitHub Actions. Progresso implementado: 80%; aprovação final da Fase 4 depende do CI e do deploy desta revisão.
 
 ## Funcionalidades atuais
 
@@ -18,15 +18,21 @@ Plataforma web de xadrez em português brasileiro. As Fases 1 a 3 entregam o nú
 - Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
 - Análise de PGN/FEN posição a posição, gráfico de avaliação, variantes MultiPV e classificação heurística de lances.
 - Visualizador público somente leitura da Lichess TV, com canais e temas selecionáveis.
+- Enciclopédia curada de 22 aberturas com códigos ECO, linhas SAN e ideias estratégicas.
+- Repertório local de brancas e pretas, com anotações editáveis.
+- Puzzles Lichess diário/aleatório, dois exercícios offline de contingência e Puzzle Rush de três minutos.
+- Rating interno de puzzles, sequência, recorde e progresso persistidos localmente.
+- Academia com oito aulas teóricas, questionários e progresso.
 - Smoke test automatizado que inicia a engine, negocia UCI, carrega NNUE e exige uma resposta `bestmove` real.
 
-Aberturas, repertórios, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
+A Fase 5 concentra perfil, estatísticas, histórico, backup/restauração, acessibilidade e finalização. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Documentação
 - [Fase 0](docs/FASE-0.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Relatório da Fase 3](docs/FASE-3.md)
+- [Relatório da Fase 4](docs/FASE-4.md)
 - [Contribuição](CONTRIBUTING.md)
 - [Segurança e privacidade](SECURITY.md)
 
@@ -47,7 +53,7 @@ npm run preview
 ```
 
 ## Dados
-Preferências são salvas no localStorage. A partida atual permanece em memória nesta primeira etapa; exporte PGN/FEN para guardar uma cópia. Persistência de biblioteca e histórico será ampliada na Fase 5.
+Preferências, repertório e progresso de aprendizagem são salvos localmente no navegador. A partida atual permanece em memória nesta etapa; exporte PGN/FEN para guardar uma cópia. Persistência de biblioteca de partidas, histórico e backup completo pertencem à Fase 5.
 
 ## Licenças
 A engine é compilada em CI a partir do commit oficial Stockfish dev-20261213-84eda064 para WASM, com rede NNUE, build fixada e avisos de licença. A versão de desenvolvimento pode conter regressões. GitHub Pages usa um Service Worker local para habilitar COOP/COEP e as threads WASM. Consulte [docs/ENGINE.md](docs/ENGINE.md) e [ENGINE-SOURCE.md](public/engines/ENGINE-SOURCE.md) após a geração do build. A licença do código original do Korczak Chess ainda deverá ser escolhida.
