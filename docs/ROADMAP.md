@@ -1,4 +1,4 @@
-# K-Chess | Roadmap e controle de progresso
+# Korczak Chess | Roadmap e controle de progresso
 
 ## Regra de progresso
 A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases 1 a 5 têm peso fixo de 20% cada.
