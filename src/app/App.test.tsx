@@ -20,9 +20,9 @@ describe('interface principal', () => {
     click('e2', 'peça branca'); click('e4', 'vazia')
     click('e7', 'peça preta'); click('e5', 'vazia')
     click('g1', 'peça branca'); click('f3', 'vazia')
-    expect(screen.getByText('Nf3')).toBeTruthy()
+    expect(document.querySelector('.move-list')?.textContent).toContain('Nf3')
     fireEvent.click(screen.getByRole('button', { name: /Desfazer/ }))
-    expect(screen.queryByText('Nf3')).toBeNull()
+    expect(document.querySelector('.move-list')?.textContent).not.toContain('Nf3')
     expect(screen.getByText('2 lances realizados')).toBeTruthy()
   })
 
