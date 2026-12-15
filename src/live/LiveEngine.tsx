@@ -38,8 +38,7 @@ export default function LiveEngine() {
     abortRef.current = null
     engineRef.current?.dispose()
     engineRef.current = null
-    setActive(false)
-    setStatus('Parado')
+    setStatus('Encerrando conexão...')
   }
 
   useEffect(() => () => {
