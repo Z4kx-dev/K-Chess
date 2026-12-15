@@ -23,7 +23,7 @@ describe('persistência de configurações Engine Lab', () => {
     expect(loadEnginePreferences()).toEqual(DEFAULT_ENGINE_PREFERENCES)
   })
   it('salva e restaura força, orçamento e perfil de rating', () => {
-    const value = { ...DEFAULT_ENGINE_PREFERENCES, color: 'b' as const, ratingPlatform: 'fide' as const, platformRating: 2100, depth: 14 }
+    const value = { ...DEFAULT_ENGINE_PREFERENCES, color: 'b' as const, ratingPlatform: 'fide' as const, platformRating: 2100, depth: 14, maxAccuracy: 54 }
     saveEnginePreferences(value)
     expect(localStorage.getItem(ENGINE_PREFERENCES_KEY)).toBeTruthy()
     expect(loadEnginePreferences()).toMatchObject(value)
@@ -32,6 +32,10 @@ describe('persistência de configurações Engine Lab', () => {
     localStorage.setItem(ENGINE_PREFERENCES_KEY, '{')
     expect(loadEnginePreferences()).toEqual(DEFAULT_ENGINE_PREFERENCES)
     localStorage.setItem(ENGINE_PREFERENCES_KEY, JSON.stringify({ skill: 99, elo: 1, hash: 7, multiPv: 12 }))
-    expect(loadEnginePreferences()).toMatchObject({ skill: 20, elo: 1320, hash: 16, multiPv: 5 })
+    expect(loadEnginePreferences()).toMatchObject({ skill: 20, elo: 1320, hash: 16, multiPv: 5, maxAccuracy: 100 })
+    localStorage.setItem(ENGINE_PREFERENCES_KEY, JSON.stringify({ maxAccuracy: -20 }))
+    expect(loadEnginePreferences().maxAccuracy).toBe(0)
+    localStorage.setItem(ENGINE_PREFERENCES_KEY, JSON.stringify({ maxAccuracy: 160 }))
+    expect(loadEnginePreferences().maxAccuracy).toBe(100)
   })
 })
