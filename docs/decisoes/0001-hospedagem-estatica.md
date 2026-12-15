@@ -5,21 +5,19 @@
 - **Decisores:** responsável pelo projeto K-Chess
 
 ## Contexto
-
 O projeto será hospedado no GitHub Pages. Essa plataforma publica arquivos estáticos e não oferece runtime de servidor Node, banco de dados ou processos persistentes para a aplicação.
 
 ## Decisão
+Construir K-Chess como SPA com Vite, React e TypeScript. Recursos essenciais executam no navegador. Persistência pequena usa localStorage; IndexedDB é a opção arquitetural para coleções maiores quando implementadas. Stockfish executa em Web Worker com WASM. CI e deploy usam GitHub Actions.
 
-Construir K-Chess como SPA com Vite, React e TypeScript. Recursos essenciais devem executar no navegador. Persistência inicial via IndexedDB e localStorage. Stockfish executará em Web Worker com WASM. CI e deploy serão realizados pelo GitHub Actions.
+A decisão específica de manter Vite, embora o plano inicial mencionasse Next.js, está detalhada na [ADR 0002](0002-stack-frontend.md).
 
 ## Alternativas consideradas
-
-- Next.js com rotas de servidor: incompatível com o modelo de execução estática pretendido sem serviços adicionais.
+- Next.js com recursos de servidor: exigiria hosting Node e não é compatível com GitHub Pages em runtime. Next.js com exportação estática é tecnicamente possível, mas não foi escolhido para esta implementação.
 - Backend próprio desde o início: aumenta custo operacional e bloqueia funcionalidades que podem funcionar localmente.
-- Aplicação inteiramente dependente de APIs externas: reduz confiabilidade offline e cria dependência de disponibilidade/limites de terceiros.
+- Aplicação dependente de APIs externas: reduz confiabilidade offline e cria dependência de disponibilidade e limites de terceiros.
 
 ## Consequências
-
 **Positivas**
 - Hospedagem inicial simples e de baixo custo.
 - Jogo, análise e dados locais sem conta.
@@ -30,8 +28,7 @@ Construir K-Chess como SPA com Vite, React e TypeScript. Recursos essenciais dev
 - Sem sincronização entre dispositivos na primeira versão.
 - Dados locais podem ser apagados pelo navegador.
 - APIs externas dependem de CORS, limites e termos.
-- Rotas e assets precisam respeitar o subpath do GitHub Pages.
+- Rotas e assets precisam respeitar o subpath do projeto.
 
 ## Revisão
-
-Reavaliar somente se autenticação, sincronização ou recursos multiplayer passarem a ser requisitos prioritários. A migração não deve acoplar o domínio de xadrez a um backend específico.
+Reavaliar se autenticação, sincronização ou multiplayer se tornarem requisitos prioritários, ou se Next.js passar a ser requisito obrigatório. A migração não deve acoplar o domínio de xadrez a um backend específico.
