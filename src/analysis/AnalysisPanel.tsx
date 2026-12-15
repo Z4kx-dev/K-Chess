@@ -6,17 +6,55 @@ import { classifyMove, scoreLabel, type MoveGrade } from './classify'
 
 type Props = { currentFen: string; currentPgn: string }
 type Point = { ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
+type InfoLine = Extract<EngineLine, { type: 'info' }>
+type AnalysisPosition = { fen: string; san: string; color: 'w' | 'b'; ply: number }
 
-function evaluatePosition(engine: UciEngine, fen: string, depth: number, onInfo: (line: Extract<EngineLine, { type: 'info' }>) => void) {
-  return new Promise<Extract<EngineLine, { type: 'info' }> | null>((resolve, reject) => {
-    let latest: Extract<EngineLine, { type: 'info' }> | null = null
-    const timeout = window.setTimeout(() => { unsubscribe(); reject(new Error('A análise excedeu 60 segundos.')) }, 60000)
-    const unsubscribe = engine.onLine(line => {
-      if (line.type === 'info' && line.multipv === 1) { latest = line; onInfo(line) }
-      if (line.type === 'bestmove') { window.clearTimeout(timeout); unsubscribe(); resolve(latest) }
-      if (line.type === 'error') { window.clearTimeout(timeout); unsubscribe(); reject(new Error(line.message)) }
+export function buildAnalysisPositions(pgn: string, currentFen: string): AnalysisPosition[] {
+  const game = new Chess()
+  if (pgn.trim()) game.loadPgn(pgn, { strict: false })
+  const moves = game.history({ verbose: true })
+  const startFen = moves[0]?.before ?? (pgn.trim() ? game.fen() : currentFen)
+  if (!startFen) throw new Error('Informe uma posição FEN ou uma partida PGN.')
+  new Chess(startFen)
+  return [{ fen: startFen, san: 'Início', color: 'w', ply: 0 }, ...moves.map((move, index) => ({ fen: move.after, san: move.san, color: move.color, ply: index + 1 }))]
+}
+
+export function scoreForAnalysis(result: InfoLine | null, fen: string): number | null {
+  if (!result) return null
+  if (result.score !== null) return result.score
+  if (result.mate === null) return null
+  if (result.mate !== 0) return result.mate > 0 ? 100 : -100
+  const terminal = new Chess(fen)
+  if (!terminal.isCheckmate()) return 0
+  return terminal.turn() === 'b' ? 100 : -100
+}
+
+function evaluatePosition(engine: UciEngine, fen: string, depth: number, onInfo: (line: InfoLine) => void, registerCancel: (cancel: (() => void) | null) => void) {
+  return new Promise<InfoLine | null>((resolve, reject) => {
+    let latest: InfoLine | null = null
+    let settled = false
+    let unsubscribe = () => {}
+    const finish = (result: InfoLine | null, error?: Error) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timeout)
+      unsubscribe()
+      registerCancel(null)
+      if (error) reject(error)
+      else resolve(result)
+    }
+    const timeout = window.setTimeout(() => finish(null, new Error('A análise excedeu 60 segundos.')), 60000)
+    unsubscribe = engine.onLine(line => {
+      if (line.type === 'info') {
+        if (line.multipv === 1) latest = line
+        onInfo(line)
+      }
+      if (line.type === 'bestmove') finish(latest)
+      if (line.type === 'error') finish(null, new Error(line.message))
     })
-    engine.analyze(fen, { mode: 'depth', depth })
+    registerCancel(() => finish(null))
+    try { engine.analyze(fen, { mode: 'depth', depth }) }
+    catch (error) { finish(null, error instanceof Error ? error : new Error('Falha ao iniciar análise.')) }
   })
 }
 
@@ -32,23 +70,36 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const [summary, setSummary] = useState('')
   const engineRef = useRef<UciEngine | null>(null)
   const cancelRef = useRef(false)
+  const cancelEvaluationRef = useRef<(() => void) | null>(null)
+  const mountedRef = useRef(true)
 
   useEffect(() => { setPgn(currentPgn) }, [currentPgn])
-  useEffect(() => () => { cancelRef.current = true; engineRef.current?.dispose(); engineRef.current = null }, [])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      cancelRef.current = true
+      cancelEvaluationRef.current?.()
+      engineRef.current?.stop()
+      engineRef.current?.dispose()
+      engineRef.current = null
+    }
+  }, [])
 
-  const stop = () => { cancelRef.current = true; engineRef.current?.stop(); engineRef.current?.dispose(); engineRef.current = null; setRunning(false) }
+  const stop = () => {
+    cancelRef.current = true
+    cancelEvaluationRef.current?.()
+    engineRef.current?.stop()
+    engineRef.current?.dispose()
+    engineRef.current = null
+  }
   const runAnalysis = async () => {
     if (running) return
     setError(''); setSummary(''); setPoints([]); setCurrentLines([]); setProgress(0); cancelRef.current = false; setRunning(true)
     let engine: UciEngine | null = null
     try {
-      const game = new Chess()
-      if (pgn.trim()) game.loadPgn(pgn, { strict: false })
-      const moves = game.history({ verbose: true })
-      const startFen = moves[0]?.before ?? (pgn.trim() ? game.fen() : currentFen)
-      const positions = [{ fen: startFen, san: 'Início', color: 'w' as const, ply: 0 }, ...moves.map((move, index) => ({ fen: move.after, san: move.san, color: move.color, ply: index + 1 }))]
+      const positions = buildAnalysisPositions(pgn, currentFen)
       if (positions.length > 81) throw new Error('Para manter o navegador responsivo, analise no máximo 80 lances (80 meios-lances) por execução.')
-      if (positions.length === 1 && !currentFen) throw new Error('Informe uma posição FEN ou uma partida PGN.')
       engine = new UciEngine(); engineRef.current = engine
       await engine.initialize()
       if (cancelRef.current) return
@@ -59,9 +110,11 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
         if (cancelRef.current) return
         const position = positions[index]
         setCurrentLines([])
-        const result = await evaluatePosition(engine, position.fen, depth, line => setCurrentLines(previous => [...previous.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv)))
+        const result = await evaluatePosition(engine, position.fen, depth, line => {
+          if (!cancelRef.current) setCurrentLines(previous => [...previous.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv))
+        }, cancel => { cancelEvaluationRef.current = cancel })
         if (cancelRef.current) return
-        const score = result?.score ?? (result?.mate !== null && result?.mate !== undefined ? (result.mate > 0 ? 100 : -100) : null)
+        const score = scoreForAnalysis(result, position.fen)
         const grade = index === 0 ? { grade: 'Sem avaliação' as MoveGrade, loss: null } : classifyMove(previous, score, position.color)
         next.push({ ...position, score, mate: result?.mate ?? null, grade: grade.grade, loss: grade.loss })
         previous = score
@@ -75,12 +128,13 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
       if (!cancelRef.current) setError(reason instanceof Error ? reason.message : 'Não foi possível analisar a partida.')
     } finally {
       engine?.dispose(); if (engineRef.current === engine) engineRef.current = null
-      if (!cancelRef.current) setRunning(false)
+      cancelEvaluationRef.current = null
+      if (mountedRef.current) setRunning(false)
     }
   }
 
   const chartPoints = points.map((point, index) => {
-    const value = point.mate !== null ? (point.mate > 0 ? 8 : -8) : Math.max(-8, Math.min(8, point.score ?? 0))
+    const value = point.mate !== null ? (point.score !== null && point.score > 0 ? 8 : -8) : Math.max(-8, Math.min(8, point.score ?? 0))
     return { x: points.length <= 1 ? 50 : 18 + (index / (points.length - 1)) * 464, y: 92 - ((value + 8) / 16) * 78, ...point }
   })
   const current = currentLines[0]
