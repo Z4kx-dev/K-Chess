@@ -1,3 +1,5 @@
+let lichessCooldownUntil = 0
+
 export type PublicGame = {
   id: string
   provider: 'Chess.com' | 'Lichess'
@@ -54,11 +56,18 @@ export async function fetchChessComGames(input: string, signal?: AbortSignal): P
 
 export async function fetchLichessGames(input: string, signal?: AbortSignal): Promise<PublicGame[]> {
   const username = cleanUsername(input)
+  if (Date.now() < lichessCooldownUntil) {
+    const seconds = Math.ceil((lichessCooldownUntil - Date.now()) / 1000)
+    throw new Error(`Aguarde ${seconds} segundos antes de consultar o Lichess novamente.`)
+  }
   const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=10&moves=true`, {
     signal,
     headers: { Accept: 'application/x-chess-pgn' },
   })
-  if (response.status === 429) throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+  if (response.status === 429) {
+    lichessCooldownUntil = Date.now() + 60_000
+    throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+  }
   if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
   if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
   const body = await response.text()
