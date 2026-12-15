@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { OPENINGS } from './data'
@@ -18,7 +18,7 @@ function renderTree(
   lineId: string,
   selectedPly: number,
   onSelect: (node: StudyTreeNode) => void,
-): React.ReactNode {
+): ReactNode {
   return <ul role="group">
     {node.children.map(child => <li role="treeitem" aria-expanded={child.children.length > 0} key={`${child.ply}-${child.san}`}>
       <button type="button" className={child.ply === selectedPly && child.lineIds.includes(lineId) ? 'study-tree-move selected' : 'study-tree-move'} aria-current={child.ply === selectedPly && child.lineIds.includes(lineId) ? 'step' : undefined} onClick={() => onSelect(child)}>
