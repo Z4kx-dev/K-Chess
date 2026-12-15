@@ -22,7 +22,6 @@ O limite de threads é adaptado ao dispositivo: uma thread por padrão em telas 
 
 - Skill Level: 0 a 20.
 - Teto de precisão configurável para a IA: 0 a 100%, em passos de 1 ponto percentual, padrão 100%. O valor é persistido junto às preferências do Engine Lab. O teto escala proporcionalmente o Skill Level escolhido (0–20) e a faixa de Elo selecionada acima do piso de 1320; abaixo de 100%, também ativa `UCI_LimitStrength`.
-- 
 - `UCI_LimitStrength` e `UCI_Elo`: Elo limitado de 1320 a 3190 quando habilitado e suportado pela build.
 - Hash: 8, 16, 32 ou 64 MB.
 - Threads: seleção adaptada ao hardware e ao tamanho de tela.
