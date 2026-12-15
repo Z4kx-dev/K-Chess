@@ -62,7 +62,7 @@ export const LESSONS: AcademyLesson[] = [
 
 export function validateOpeningLines() {
   return OPENINGS.map(opening => {
-    const game = new (requireChess())()
+    const game = new Chess()
     try {
       opening.moves.forEach(san => game.move(san))
       return { id: opening.id, valid: true, fen: game.fen() }
@@ -70,8 +70,4 @@ export function validateOpeningLines() {
       return { id: opening.id, valid: false, error: error instanceof Error ? error.message : String(error) }
     }
   })
-}
-
-function requireChess(): typeof Chess {
-  return Chess
 }
