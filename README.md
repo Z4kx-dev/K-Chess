@@ -1,8 +1,8 @@
 # Korczak Chess
 
-Plataforma web de xadrez em português brasileiro. A Fase 1 entrega a fundação executável e o núcleo de xadrez Standard local.
+Plataforma web de xadrez em português brasileiro. As Fases 1 e 2 entregam o núcleo Standard, a engine Stockfish WASM, o Engine Lab e partidas locais contra IA.
 
-**Estado:** Fase 0 concluída. Fase 1 implementada, aguardando validação automatizada no GitHub Actions.
+**Estado:** Fase 0 concluída. Fases 1 e 2 implementadas; TypeScript, ESLint, testes e build de produção aprovados no GitHub Actions. A publicação aguarda habilitação do GitHub Pages.
 
 ## Funcionalidades atuais
 
@@ -13,6 +13,9 @@ Plataforma web de xadrez em português brasileiro. A Fase 1 entrega a fundação
 - Importar FEN/PGN e exportar posição/partida.
 - Preferências locais de coordenadas e tema do tabuleiro.
 - Interface dark premium adaptada a celular e desktop.
+- Partidas locais contra Stockfish.js WASM, escolhendo jogar de brancas ou pretas.
+- Engine Lab com Skill Level, Elo limitado, Hash, MultiPV, profundidade ou tempo por lance.
+- Perfis Casual, Treinamento, Competitivo, Análise profunda e Personalizado.
 
 Análise avançada, Live, aberturas, puzzles e academia pertencem às fases seguintes. A engine está documentada em [docs/ENGINE.md](docs/ENGINE.md).
 
@@ -48,4 +51,4 @@ Preferências são salvas no localStorage. A partida atual permanece em memória
 
 ## Licenças
 
-O protótipo atual utiliza Stockfish.js 19.0.2. A Fase 2 ainda exige validar a build 20dev e concluir as entregas de engine previstas. A distribuição da engine deve preservar os avisos e obrigações da GPLv3. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição funcional pública.
+A distribuição web utiliza Stockfish.js 19.0.2 WASM lite single-threaded, fixado no package.json. O requisito inicial Stockfish 20dev foi substituído de forma explícita porque não há build web pública reproduzível verificada; a ressalva está registrada em [docs/ENGINE.md](docs/ENGINE.md). A distribuição preserva os avisos e obrigações da GPLv3. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição pública.
