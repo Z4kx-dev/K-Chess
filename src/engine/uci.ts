@@ -1,71 +1,203 @@
-export type EngineLine = { type:'ready' } | { type:'info'; depth:number; score:number|null; mate:number|null; pv:string[]; nodes:number|null; nps:number|null } | { type:'bestmove'; move:string } | { type:'error'; message:string }
+export type EngineLine =
+  | { type: 'ready' }
+  | { type: 'info'; depth: number; score: number | null; mate: number | null; pv: string[]; nodes: number | null; nps: number | null; timeMs: number | null; multipv: number }
+  | { type: 'bestmove'; move: string }
+  | { type: 'error'; message: string }
+
+export type EngineSettings = {
+  skillLevel: number
+  limitStrength: boolean
+  elo: number
+  hashMb: number
+}
+
+export type SearchBudget =
+  | { mode: 'depth'; depth: number }
+  | { mode: 'time'; moveTimeMs: number }
+
+export function clampEngineSettings(settings: EngineSettings): EngineSettings {
+  return {
+    skillLevel: Math.max(0, Math.min(20, Math.round(settings.skillLevel))),
+    limitStrength: settings.limitStrength,
+    elo: Math.max(1320, Math.min(3190, Math.round(settings.elo))),
+    hashMb: Math.max(1, Math.min(64, Math.round(settings.hashMb))),
+  }
+}
+
+export function parseInfoLine(raw: string, sideToMove: 'w' | 'b' = 'w'): EngineLine | null {
+  if (!raw.startsWith('info ')) return null
+  const read = (pattern: RegExp) => raw.match(pattern)?.[1]
+  const depth = Number(read(/\bdepth (\d+)/) ?? 0)
+  const cp = read(/\bscore cp (-?\d+)/)
+  const mateRaw = read(/\bscore mate (-?\d+)/)
+  const sign = sideToMove === 'w' ? 1 : -1
+  const pv = read(/\bpv (.+)$/)?.split(' ') ?? []
+  const nodes = Number(read(/\bnodes (\d+)/) ?? 0)
+  const nps = Number(read(/\bnps (\d+)/) ?? 0)
+  const timeMs = Number(read(/\btime (\d+)/) ?? 0)
+  const multipv = Number(read(/\bmultipv (\d+)/) ?? 1)
+  return {
+    type: 'info',
+    depth,
+    score: cp === undefined ? null : sign * Number(cp) / 100,
+    mate: mateRaw === undefined ? null : sign * Number(mateRaw),
+    pv,
+    nodes: nodes || null,
+    nps: nps || null,
+    timeMs: timeMs || null,
+    multipv,
+  }
+}
+
+type Waiter = { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
 
 export class UciEngine {
   private worker: Worker
-  private listeners = new Set<(line:EngineLine)=>void>()
-  private readyResolve?:()=>void
-  private uciResolve?:()=>void
-  private bestResolve?: (move:string)=>void
-  private timeout?:number
+  private listeners = new Set<(line: EngineLine) => void>()
+  private uciWaiter?: Waiter
+  private readyWaiter?: Waiter
+  private bestMoveResolve?: (move: string | null) => void
+  private bestMoveTimer?: ReturnType<typeof setTimeout>
+  private sideToMove: 'w' | 'b' = 'w'
+  private disposed = false
+
   constructor() {
-    this.worker = new Worker(`${import.meta.env.BASE_URL}engines/stockfish-19-lite-single.js`)
+    this.worker = new Worker(\`\${import.meta.env.BASE_URL}engines/stockfish-19-lite-single.js\`)
     this.worker.onmessage = event => this.parse(String(event.data))
-    this.worker.onerror = () => this.emit({type:'error',message:'Falha ao carregar a engine. Verifique a conexão e tente novamente.'})
+    this.worker.onerror = () => {
+      const error = new Error('Falha ao carregar Stockfish. Verifique a conexão e tente novamente.')
+      this.uciWaiter?.reject(error)
+      this.readyWaiter?.reject(error)
+      this.bestMoveResolve?.(null)
+      this.emit({ type: 'error', message: error.message })
+    }
   }
-  onLine(listener:(line:EngineLine)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener)}
-  private emit(line:EngineLine){this.listeners.forEach(listener=>listener(line))}
-  private parse(raw:string){
-    if(raw==='uciok'){this.uciResolve?.();this.uciResolve=undefined;return}
-    if(raw==='readyok'){this.readyResolve?.();this.readyResolve=undefined;this.emit({type:'ready'});return}
-    if(raw.startsWith('info ')){
-      const depth=Number(raw.match(/\\bdepth (\\d+)/)?.[1]??0)
-      const cp=raw.match(/\\bscore cp (-?\\d+)/)?.[1]
-      const mate=raw.match(/\\bscore mate (-?\\d+)/)?.[1]
-      const pv=raw.match(/\\bpv (.+)$/)?.[1]?.split(' ')??[]
-      const nodes=Number(raw.match(/\\bnodes (\\d+)/)?.[1]??0)
-      const nps=Number(raw.match(/\\bnps (\\d+)/)?.[1]??0)
-      this.emit({type:'info',depth,score:cp===undefined?null:Number(cp)/100,mate:mate===undefined?null:Number(mate),pv,nodes:nodes||null,nps:nps||null})
+
+  onLine(listener: (line: EngineLine) => void) {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  private emit(line: EngineLine) {
+    this.listeners.forEach(listener => listener(line))
+  }
+
+  private parse(raw: string) {
+    if (raw === 'uciok') {
+      this.finishWaiter(this.uciWaiter)
+      this.uciWaiter = undefined
       return
     }
-    if(raw.startsWith('bestmove ')){const move=raw.split(/\\s+/)[1];this.bestResolve?.(move);this.bestResolve=undefined;this.emit({type:'bestmove',move})}
+    if (raw === 'readyok') {
+      this.finishWaiter(this.readyWaiter)
+      this.readyWaiter = undefined
+      this.emit({ type: 'ready' })
+      return
+    }
+    const info = parseInfoLine(raw, this.sideToMove)
+    if (info) {
+      this.emit(info)
+      return
+    }
+    if (raw.startsWith('bestmove ')) {
+      const move = raw.split(/\s+/)[1] ?? '(none)'
+      if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
+      this.bestMoveTimer = undefined
+      this.bestMoveResolve?.(move)
+      this.bestMoveResolve = undefined
+      this.emit({ type: 'bestmove', move })
+    }
   }
-  private send(command:string){this.worker.postMessage(command)}
-  async initialize(){
+
+  private finishWaiter(waiter?: Waiter) {
+    if (!waiter) return
+    clearTimeout(waiter.timer)
+    waiter.resolve()
+  }
+
+  private waitFor(kind: 'uci' | 'ready', timeoutMs = 15000) {
+    return new Promise<void>((resolve, reject) => {
+      const waiter: Waiter = {
+        resolve,
+        reject,
+        timer: setTimeout(() => {
+          if (kind === 'uci') this.uciWaiter = undefined
+          else this.readyWaiter = undefined
+          reject(new Error(kind === 'uci' ? 'Stockfish não respondeu ao protocolo UCI.' : 'Stockfish não ficou pronto a tempo.'))
+        }, timeoutMs),
+      }
+      if (kind === 'uci') this.uciWaiter = waiter
+      else this.readyWaiter = waiter
+    })
+  }
+
+  private send(command: string) {
+    if (!this.disposed) this.worker.postMessage(command)
+  }
+
+  async initialize() {
+    const uci = this.waitFor('uci')
     this.send('uci')
-    await new Promise<void>((resolve,reject)=>{
-      this.uciResolve=resolve
-      this.timeout=window.setTimeout(()=>{this.uciResolve=undefined;reject(new Error('Stockfish não respondeu ao comando UCI.'))},15000)
-    })
-    if(this.timeout)window.clearTimeout(this.timeout)
+    await uci
+    await this.ready()
+  }
+
+  private async ready() {
+    const pending = this.waitFor('ready')
     this.send('isready')
-    await new Promise<void>((resolve,reject)=>{
-      this.readyResolve=resolve
-      this.timeout=window.setTimeout(()=>{this.readyResolve=undefined;reject(new Error('Stockfish não ficou pronto a tempo.'))},15000)
+    await pending
+  }
+
+  async configure(settings: EngineSettings) {
+    const safe = clampEngineSettings(settings)
+    this.send(\`setoption name Skill Level value \${safe.skillLevel}\`)
+    this.send(\`setoption name UCI_LimitStrength value \${safe.limitStrength ? 'true' : 'false'}\`)
+    this.send(\`setoption name UCI_Elo value \${safe.elo}\`)
+    this.send(\`setoption name Hash value \${safe.hashMb}\`)
+    await this.ready()
+  }
+
+  private cancelPendingMove() {
+    if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
+    this.bestMoveTimer = undefined
+    this.bestMoveResolve?.(null)
+    this.bestMoveResolve = undefined
+  }
+
+  async bestMove(fen: string, budget: SearchBudget): Promise<string | null> {
+    this.stop()
+    this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
+    this.send(\`position fen \${fen}\`)
+    const result = new Promise<string | null>(resolve => {
+      this.bestMoveResolve = resolve
+      this.bestMoveTimer = setTimeout(() => {
+        this.bestMoveResolve = undefined
+        this.bestMoveTimer = undefined
+        resolve(null)
+        this.emit({ type: 'error', message: 'A busca excedeu o tempo limite. Reduza a profundidade ou o tempo de cálculo.' })
+      }, 60000)
     })
-    if(this.timeout)window.clearTimeout(this.timeout)
+    this.send(budget.mode === 'depth' ? \`go depth \${Math.max(1, Math.min(24, budget.depth))}\` : \`go movetime \${Math.max(100, Math.min(10000, budget.moveTimeMs))}\`)
+    return result
   }
-  async configure(options:{skill:number;limitStrength:boolean;elo:number;threads:number;hash:number}){
+
+  analyze(fen: string, budget: SearchBudget) {
+    this.stop()
+    this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
+    this.send(\`position fen \${fen}\`)
+    this.send(budget.mode === 'depth' ? \`go depth \${Math.max(1, Math.min(24, budget.depth))}\` : \`go movetime \${Math.max(100, Math.min(10000, budget.moveTimeMs))}\`)
+  }
+
+  stop() {
+    this.cancelPendingMove()
     this.send('stop')
-    this.send(`setoption name Skill Level value ${options.skill}`)
-    this.send(`setoption name UCI_LimitStrength value ${options.limitStrength?'true':'false'}`)
-    this.send(`setoption name UCI_Elo value ${options.elo}`)
-    this.send(`setoption name Threads value ${options.threads}`)
-    this.send(`setoption name Hash value ${options.hash}`)
-    this.send('isready')
-    await new Promise<void>(resolve=>{this.readyResolve=resolve;this.timeout=window.setTimeout(resolve,5000)})
-    if(this.timeout)window.clearTimeout(this.timeout)
   }
-  async bestMove(fen:string,depth:number):Promise<string>{
-    this.send('stop')
-    this.send(`position fen ${fen}`)
-    const result=new Promise<string>((resolve,reject)=>{
-      this.bestResolve=resolve
-      this.timeout=window.setTimeout(()=>{this.bestResolve=undefined;reject(new Error('Tempo limite da engine excedido.'))},45000)
-    })
-    this.send(`go depth ${depth}`)
-    try{return await result}finally{if(this.timeout)window.clearTimeout(this.timeout)}
+
+  dispose() {
+    if (this.disposed) return
+    this.stop()
+    this.disposed = true
+    this.worker.terminate()
+    this.listeners.clear()
   }
-  analyze(fen:string,depth:number){this.send('stop');this.send(`position fen ${fen}`);this.send(`go depth ${depth}`)}
-  stop(){this.send('stop');this.bestResolve=undefined}
-  dispose(){this.stop();this.worker.terminate();this.listeners.clear()}
 }

@@ -1,14 +1,164 @@
 import { useEffect, useRef, useState } from 'react'
-import { BrainCircuit, LoaderCircle, Play, Square } from 'lucide-react'
-import { UciEngine, type EngineLine } from './uci'
-type Props={fen:string;turn:'w'|'b';finished:boolean;onMove:(uci:string)=>void}
-const presets=[{name:'Iniciante',skill:2,elo:800,depth:7},{name:'Casual',skill:6,elo:1200,depth:9},{name:'Intermediário',skill:10,elo:1600,depth:11},{name:'Avançado',skill:15,elo:2000,depth:14},{name:'Máximo',skill:20,elo:2600,depth:16}]
-export default function EnginePanel({fen,turn,finished,onMove}:Props){
- const engine=useRef<UciEngine|null>(null); const [active,setActive]=useState(false); const [loading,setLoading]=useState(false); const [color,setColor]=useState<'w'|'b'>('w'); const [preset,setPreset]=useState(1); const [depth,setDepth]=useState(9); const [line,setLine]=useState<EngineLine|null>(null); const [error,setError]=useState(''); const busy=useRef(false)
- useEffect(()=>()=>{engine.current?.dispose();engine.current=null},[])
- const stop=()=>{engine.current?.dispose();engine.current=null;busy.current=false;setActive(false);setLine(null)}
- const start=async()=>{if(active||loading)return;setLoading(true);setError('');try{const instance=new UciEngine();engine.current=instance;instance.onLine(next=>{if(next.type==='info')setLine(next);if(next.type==='error')setError(next.message)});await instance.initialize();const chosen=presets[preset];await instance.configure({skill:chosen.skill,limitStrength:true,elo:chosen.elo,threads:1,hash:16});setActive(true)}catch(e){setError(e instanceof Error?e.message:'Não foi possível iniciar Stockfish.');engine.current?.dispose();engine.current=null}finally{setLoading(false)}}
- useEffect(()=>{if(!active||finished||turn===color||busy.current||!engine.current)return;let cancelled=false;busy.current=true;setError('');engine.current.bestMove(fen,depth).then(uci=>{if(!cancelled&&uci&&uci!=='(none)'&&uci!=='0000')onMove(uci)}).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:'Erro na busca da engine.')}).finally(()=>{busy.current=false});return()=>{cancelled=true;engine.current?.stop();busy.current=false}},[active,fen,turn,color,finished,depth,onMove])
- const selected=presets[preset]
- return <section className="engine-panel"><div className="engine-heading"><div><span className="engine-kicker"><BrainCircuit size={14}/> STOCKFISH WASM</span><h2>Jogar contra a engine</h2></div><span className={active?'engine-state on':'engine-state'}>{active?'ATIVA':'DESLIGADA'}</span></div><p className="engine-description">A engine calcula os lances localmente no navegador. O primeiro carregamento baixa os arquivos WASM.</p><div className="engine-controls"><label>Seu lado<select value={color} onChange={e=>{stop();setColor(e.target.value as 'w'|'b')}} disabled={active}><option value="w">Jogar de brancas</option><option value="b">Jogar de pretas</option></select></label><label>Dificuldade<select value={preset} onChange={e=>{stop();const n=Number(e.target.value);setPreset(n);setDepth(presets[n].depth)} } disabled={active}>{presets.map((p,i)=><option key={p.name} value={i}>{p.name}</option>)}</select></label></div><div className="engine-strength"><div><span>Skill Level</span><b>{selected.skill}/20</b></div><div><span>Elo configurado</span><b>{selected.elo}</b></div><div><span>Profundidade</span><b>{depth}</b></div></div><div className="engine-actions">{!active?<button className="gold-button engine-start" onClick={start} disabled={loading}>{loading?<LoaderCircle className="spin" size={16}/>:<Play size={16}/>} {loading?'Carregando engine...':'Iniciar partida contra IA'}</button>:<button className="engine-stop" onClick={stop}><Square size={14}/> Encerrar partida contra IA</button>}</div>{active&&<div className="engine-thinking"><span className="thinking-dot"/> Stockfish está {turn===color?'aguardando seu lance':'calculando...'}{line?.type==='info'&&<small>Profundidade {line.depth} · {line.nps?line.nps.toLocaleString('pt-BR')+' nós/s':''} · {line.score===null?'':'Avaliação '+(line.score>0?'+':'')+line.score.toFixed(2)}</small>}</div>}{error&&<div className="engine-error" role="alert">{error}</div>}<small className="engine-footnote">Stockfish.js 19.0.2 · Lite single-threaded · GPL-3.0. O Elo é referência interna, não rating oficial.</small></section>
+import { BrainCircuit, LoaderCircle, Play, Search, Square } from 'lucide-react'
+import { UciEngine, type EngineLine, type SearchBudget } from './uci'
+
+type Props = {
+  fen: string
+  turn: 'w' | 'b'
+  finished: boolean
+  onMove: (uci: string) => void
+  onHumanTurn: (canMove: boolean) => void
+}
+
+const profiles = [
+  { name: 'Iniciante', skill: 0, elo: 1320, depth: 5, hash: 8 },
+  { name: 'Casual', skill: 5, elo: 1500, depth: 8, hash: 16 },
+  { name: 'Intermediário', skill: 10, elo: 1800, depth: 11, hash: 16 },
+  { name: 'Avançado', skill: 16, elo: 2200, depth: 14, hash: 32 },
+  { name: 'Mestre', skill: 20, elo: 2600, depth: 17, hash: 32 },
+]
+
+export default function EnginePanel({ fen, turn, finished, onMove, onHumanTurn }: Props) {
+  const engine = useRef<UciEngine | null>(null)
+  const [mode, setMode] = useState<'play' | 'analysis' | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [color, setColor] = useState<'w' | 'b'>('w')
+  const [profile, setProfile] = useState(1)
+  const [skill, setSkill] = useState(5)
+  const [limitStrength, setLimitStrength] = useState(true)
+  const [elo, setElo] = useState(1500)
+  const [hash, setHash] = useState(16)
+  const [budgetMode, setBudgetMode] = useState<'depth' | 'time'>('depth')
+  const [depth, setDepth] = useState(8)
+  const [moveTime, setMoveTime] = useState(1000)
+  const [line, setLine] = useState<EngineLine | null>(null)
+  const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+
+  const budget: SearchBudget = budgetMode === 'depth' ? { mode: 'depth', depth } : { mode: 'time', moveTimeMs: moveTime }
+  const stop = () => {
+    engine.current?.dispose()
+    engine.current = null
+    setMode(null)
+    setReady(false)
+    setLine(null)
+    onHumanTurn(true)
+  }
+
+  useEffect(() => () => {
+    engine.current?.dispose()
+    engine.current = null
+  }, [])
+
+  useEffect(() => {
+    onHumanTurn(mode !== 'play' || turn === color)
+  }, [mode, turn, color, onHumanTurn])
+
+  useEffect(() => {
+    if (!ready || !engine.current || finished || !mode) return
+    if (mode === 'analysis') {
+      engine.current.analyze(fen, budget)
+      return () => engine.current?.stop()
+    }
+    if (turn === color) {
+      engine.current.stop()
+      return
+    }
+    let cancelled = false
+    engine.current.bestMove(fen, budget).then(uci => {
+      if (!cancelled && uci && uci !== '(none)' && uci !== '0000') onMove(uci)
+    }).catch(reason => {
+      if (!cancelled) setError(reason instanceof Error ? reason.message : 'Erro na busca da engine.')
+    })
+    return () => {
+      cancelled = true
+      engine.current?.stop()
+    }
+  }, [ready, mode, fen, turn, color, finished, budgetMode, depth, moveTime, onMove])
+
+  const start = async (nextMode: 'play' | 'analysis') => {
+    if (loading) return
+    stop()
+    setLoading(true)
+    setError('')
+    setLine(null)
+    try {
+      const instance = new UciEngine()
+      engine.current = instance
+      instance.onLine(next => {
+        if (next.type === 'info') setLine(next)
+        if (next.type === 'error') setError(next.message)
+      })
+      await instance.initialize()
+      await instance.configure({ skillLevel: skill, limitStrength, elo, hashMb: hash })
+      setMode(nextMode)
+      setReady(true)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível iniciar Stockfish.')
+      engine.current?.dispose()
+      engine.current = null
+      setReady(false)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const applyProfile = (index: number) => {
+    const chosen = profiles[index]
+    setProfile(index)
+    setSkill(chosen.skill)
+    setElo(chosen.elo)
+    setDepth(chosen.depth)
+    setHash(chosen.hash)
+  }
+
+  const scoreLabel = line?.type === 'info'
+    ? line.mate !== null ? \`Mate em \${Math.abs(line.mate)}\` : line.score === null ? 'Calculando...' : \`\${line.score > 0 ? '+' : ''}\${line.score.toFixed(2)}\`
+    : 'Aguardando análise'
+
+  return <section className="engine-panel">
+    <div className="engine-heading">
+      <div><span className="engine-kicker"><BrainCircuit size={14}/> STOCKFISH WASM · ENGINE LAB</span><h2>Engine Lab e partida contra IA</h2></div>
+      <span className={mode ? 'engine-state on' : 'engine-state'}>{mode === 'play' ? 'PARTIDA ATIVA' : mode === 'analysis' ? 'ANALISANDO' : 'DESLIGADA'}</span>
+    </div>
+    <p className="engine-description">Cálculo local no navegador. Escolha um perfil pronto ou ajuste força, memória e orçamento de busca.</p>
+
+    <div className="engine-controls">
+      <label>Seu lado
+        <select value={color} onChange={event => setColor(event.target.value as 'w' | 'b')} disabled={!!mode || loading}>
+          <option value="w">Jogar de brancas</option><option value="b">Jogar de pretas</option>
+        </select>
+      </label>
+      <label>Perfil
+        <select value={profile} onChange={event => applyProfile(Number(event.target.value))} disabled={!!mode || loading}>
+          {profiles.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
+        </select>
+      </label>
+    </div>
+
+    <div className="engine-lab-grid">
+      <label className="engine-lab-field"><span>Skill Level <b>{skill}/20</b></span><input type="range" min="0" max="20" value={skill} disabled={!!mode || loading} onChange={event => { setSkill(Number(event.target.value)); setProfile(-1) }}/></label>
+      <label className="engine-lab-field"><span>Elo aproximado <b>{elo}</b></span><input type="range" min="1320" max="3190" step="10" value={elo} disabled={!!mode || loading || !limitStrength} onChange={event => { setElo(Number(event.target.value)); setProfile(-1) }}/></label>
+      <label className="engine-lab-field"><span>Hash <b>{hash} MB</b></span><select value={hash} disabled={!!mode || loading} onChange={event => { setHash(Number(event.target.value)); setProfile(-1) }}><option value="8">8 MB</option><option value="16">16 MB</option><option value="32">32 MB</option><option value="64">64 MB</option></select></label>
+      <label className="engine-lab-field"><span>Orçamento de busca</span><select value={budgetMode} disabled={!!mode || loading} onChange={event => setBudgetMode(event.target.value as 'depth' | 'time')}><option value="depth">Profundidade</option><option value="time">Tempo por lance</option></select></label>
+      {budgetMode === 'depth'
+        ? <label className="engine-lab-field"><span>Profundidade <b>{depth}</b></span><input type="range" min="5" max="20" value={depth} disabled={!!mode || loading} onChange={event => setDepth(Number(event.target.value))}/></label>
+        : <label className="engine-lab-field"><span>Tempo por lance <b>{moveTime / 1000}s</b></span><input type="range" min="100" max="5000" step="100" value={moveTime} disabled={!!mode || loading} onChange={event => setMoveTime(Number(event.target.value))}/></label>}
+      <label className="engine-lab-check"><input type="checkbox" checked={limitStrength} disabled={!!mode || loading} onChange={event => setLimitStrength(event.target.checked)}/> Limitar força pelo Elo</label>
+    </div>
+
+    <div className="engine-actions">
+      {!mode ? <>
+        <button className="gold-button engine-start" onClick={() => start('play')} disabled={loading || finished}>{loading ? <LoaderCircle className="spin" size={16}/> : <Play size={16}/>} {loading ? 'Carregando engine...' : 'Jogar contra IA'}</button>
+        <button className="engine-secondary" onClick={() => start('analysis')} disabled={loading}><Search size={15}/> Analisar posição</button>
+      </> : <button className="engine-stop" onClick={stop}><Square size={14}/> Encerrar engine</button>}
+    </div>
+
+    {mode && <div className="engine-thinking">
+      <span className="thinking-dot"/> {mode === 'play' ? turn === color ? 'Sua vez de jogar.' : 'Stockfish está calculando...' : 'Analisando a posição atual.'}
+      {line?.type === 'info' && <div className="engine-evaluation"><b>{scoreLabel}</b><small>Profundidade {line.depth} · {line.nodes?.toLocaleString('pt-BR') ?? '—'} nós · {line.nps?.toLocaleString('pt-BR') ?? '—'} nós/s · {line.timeMs ?? 0} ms</small>{line.pv.length > 0 && <small>PV: {line.pv.slice(0, 8).join(' ')}</small>}</div>}
+    </div>}
+    {error && <div className="engine-error" role="alert">{error}</div>}
+    <small className="engine-footnote">Stockfish.js 19.0.2 · WASM lite single-threaded · 1 thread · GPL-3.0. Elo aproximado e Skill Level são controles internos, não rating oficial.</small>
+  </section>
 }

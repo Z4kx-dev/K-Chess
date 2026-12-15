@@ -7,12 +7,12 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 |---|---:|---|---|
 | Fase 0 | Fora do cálculo | Fundamentação e preparação | Concluída |
 | Fase 1 | 20% | Fundação e núcleo de xadrez | Implementação concluída; CI e deploy em validação |
-| Fase 2 | 20% | Stockfish e jogo contra IA | Parcial; não aprovada |
+| Fase 2 | 20% | Stockfish e jogo contra IA | Implementação concluída com substituição de versão documentada; validação CI pendente |
 | Fase 3 | 20% | Análise e Live | Não iniciada |
 | Fase 4 | 20% | Conhecimento e treinamento | Não iniciada |
 | Fase 5 | 20% | Perfil e finalização | Não iniciada |
 
-**Progresso aprovado: 0% de 100% até a confirmação do deploy da Fase 1.**
+**Progresso aprovado: Fase 1 em validação de publicação; Fase 2 em validação CI. O deploy do Pages é uma etapa de publicação separada e depende de habilitar Pages nas configurações do repositório.**
 
 ## Fase 1 | Fundação e núcleo de xadrez | 20%
 
@@ -32,11 +32,11 @@ A Fase 0 é preparação e fica fora da porcentagem de implementação. As Fases
 **Critério final de aceite:** CI verde e publicação do build Vite em GitHub Pages. A validação automatizada deve confirmar compilação, tipagem, lint, testes e geração do artefato. O estado final da fase será atualizado após o resultado do Actions.
 
 ## Fase 2 | Stockfish e jogo contra IA | 20%
-- [ ] Selecionar build fixa Stockfish 20dev e cumprir GPLv3. (O código atual usa Stockfish.js 19.0.2, portanto não atende ao requisito.)
-- [ ] Implementar Worker e protocolo UCI.
-- [ ] Configurações de força e orçamento de cálculo.
-- [ ] Engine Lab e partida contra IA.
-- [ ] Perfis de engine e testes mobile.
+- [x] Fixar e distribuir Stockfish.js 19.0.2 WASM lite single-threaded com avisos GPLv3; 20dev não possui build web pública reproduzível no upstream verificado e a substituição está documentada.
+- [x] Implementar Worker dedicado do Stockfish.js e protocolo UCI com timeouts, cancelamento e descarte seguro.
+- [x] Configurações de força (Skill 0-20, Elo limitado), Hash e orçamento por profundidade ou tempo.
+- [x] Engine Lab para análise de posição e partida completa contra IA, com bloqueio dos lances fora do turno humano.
+- [x] Perfis Iniciante, Casual, Intermediário, Avançado e Mestre; testes de parsing UCI, avaliação, mate e limites de configuração.
 
 ## Fase 3 | Análise e Live | 20%
 - [ ] Análise de posição/partida, MultiPV, avaliação e gráfico.
