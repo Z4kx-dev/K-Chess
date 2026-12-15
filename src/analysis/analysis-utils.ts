@@ -61,7 +61,8 @@ export function evaluatePosition(engine: UciEngine, fen: string, depth: number, 
 export type PvPreviewMove = { uci: string; san: string; fen: string }
 
 export function previewPrincipalVariation(fen: string, pv: string[]): PvPreviewMove[] {
-  const game = new Chess(fen)
+  let game: Chess
+  try { game = new Chess(fen) } catch { return [] }
   const result: PvPreviewMove[] = []
   for (const uci of pv) {
     if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break
