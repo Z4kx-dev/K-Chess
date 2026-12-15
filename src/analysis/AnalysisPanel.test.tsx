@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Chess } from 'chess.js'
-import AnalysisPanel, { buildAnalysisPositions, mergeMultiPvLines, scoreForAnalysis } from './AnalysisPanel'
-import type { EngineLine } from '../engine/uci'
+import AnalysisPanel, { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, scoreForAnalysis } from './AnalysisPanel'
+import type { EngineLine, UciEngine } from '../engine/uci'
 
 afterEach(() => cleanup())
 
@@ -25,9 +25,22 @@ describe('preparação da análise', () => {
 
   it('preserva a posição inicial personalizada declarada no PGN', () => {
     const game = new Chess()
-    game.loadPgn('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kf2')
+    game.loadPgn('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kh1')
     const positions = buildAnalysisPositions('[SetUp "1"]\n[FEN "8/8/8/8/8/8/4k3/6K1 w - - 0 1"]\n\n1. Kf2', '')
     expect(positions[0].fen).toBe(game.history({ verbose: true })[0].before)
+  })
+
+  it('recebe todas as linhas MultiPV e mantém PV1 como avaliação principal', async () => {
+    let listener: ((line: EngineLine) => void) | undefined
+    const engine = { onLine: (callback: (line: EngineLine) => void) => { listener = callback; return () => { listener = undefined } }, analyze: () => {} } as unknown as UciEngine
+    let cancel: (() => void) | null = null
+    const received: number[] = []
+    const pending = evaluatePosition(engine, 'start', 9, line => received.push(line.multipv), callback => { cancel = callback })
+    listener?.(info(1, 0.2))
+    listener?.(info(2, 0.1))
+    expect(received).toEqual([1, 2])
+    cancel?.()
+    await expect(pending).resolves.toBeNull()
   })
 
   it('mantém e substitui linhas MultiPV pela classificação da variante', () => {
