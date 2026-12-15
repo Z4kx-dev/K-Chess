@@ -101,7 +101,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
         if (next.type === 'error') setError(next.message)
       })
       await instance.initialize()
-      await instance.configure({ skillLevel: skill, limitStrength, elo, hashMb: hash, multiPv, threads, maxAccuracy })
+      await instance.configure({ skillLevel: skill, limitStrength, elo, hashMb: hash, multiPv, threads, maxAccuracy: nextMode === 'play' ? maxAccuracy : 100 })
       setMode(nextMode)
       setReady(true)
     } catch (reason) {
