@@ -1,4 +1,9 @@
 let lichessCooldownUntil = 0
+let lichessLiveStreamActive = false
+
+export function setLichessLiveStreamActive(active: boolean) {
+  lichessLiveStreamActive = active
+}
 
 export type PublicGame = {
   id: string
@@ -56,6 +61,7 @@ export async function fetchChessComGames(input: string, signal?: AbortSignal): P
 
 export async function fetchLichessGames(input: string, signal?: AbortSignal): Promise<PublicGame[]> {
   const username = cleanUsername(input)
+  if (lichessLiveStreamActive) throw new Error('Encerre a Engine Live antes de consultar o histórico Lichess para manter uma única requisição ativa.')
   if (Date.now() < lichessCooldownUntil) {
     const seconds = Math.ceil((lichessCooldownUntil - Date.now()) / 1000)
     throw new Error(`Aguarde ${seconds} segundos antes de consultar o Lichess novamente.`)
