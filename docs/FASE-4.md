@@ -66,9 +66,24 @@ Implementada em `src/learning/storage.ts`.
 - [x] Persistência e recuperação de progresso.
 - [x] TypeScript strict.
 - [x] ESLint.
-- [x] Vitest: 46 testes em 9 arquivos aprovados.\n- [x] Build de produção Vite.\n- [x] Artefato GitHub Pages enviado.\n- [x] Jobs `quality` e `deploy` concluídos com sucesso.
+- [x] Vitest: 46 testes em 9 arquivos aprovados.
+- [x] Build de produção Vite.
+- [x] Artefato GitHub Pages enviado.
+- [x] Jobs `quality` e `deploy` concluídos com sucesso.
 
-## 7. Execução final de CI\n\n- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467\n- Commit validado: `8cad9b3e268cebb28c20ad381085a96755d3c0d6`.\n- Stockfish smoke test: `bestmove a2a3 ponder a7a6`.\n- Testes: **46/46 aprovados em 9 arquivos**.\n- TypeScript strict, ESLint e build de produção: sucesso.\n- Artefato `github-pages`: 97.232.281 bytes.\n- Jobs `quality` e `deploy`: sucesso.\n\nO deploy do artefato foi concluído pelo GitHub Actions. A URL pública final não foi verificada separadamente neste registro.\n\n## 8. Arquivos principais
+## 7. Execução final de CI
+
+- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49521958467
+- Commit validado: `8cad9b3e268cebb28c20ad381085a96755d3c0d6`.
+- Stockfish smoke test: `bestmove a2a3 ponder a7a6`.
+- Testes: **46/46 aprovados em 9 arquivos**.
+- TypeScript strict, ESLint e build de produção: sucesso.
+- Artefato `github-pages`: 97.232.281 bytes.
+- Jobs `quality` e `deploy`: sucesso.
+
+O deploy do artefato foi concluído pelo GitHub Actions. A URL pública final não foi verificada separadamente neste registro.
+
+## 8. Arquivos principais
 
 - `src/learning/data.ts`
 - `src/learning/storage.ts`
