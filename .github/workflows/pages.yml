@@ -22,6 +22,52 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/checkout@v4
+        with:
+          repository: lichess-org/stockfish-web
+          ref: fd63ef45525e9f0af3d96a96a962127ca279439b
+          path: .engine-builder
+      - name: Build pinned Stockfish development WASM
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('.engine-builder/build.py')
+          source = path.read_text()
+          old = 'commit="1c6f497afc176044b2feca9ce74a7bdce9e7e0cb"'
+          new = 'commit="84eda064146c63fa3b75464ad423d6bffce4d659"'
+          if old not in source:
+              raise SystemExit('Pinned sf_dev target was not found in the build recipe.')
+          path.write_text(source.replace(old, new, 1))
+          PY
+          python .engine-builder/build.py sf_dev
+          mkdir -p public/engines
+          cp .engine-builder/sf_dev.js .engine-builder/sf_dev.wasm public/engines/
+          cp .engine-builder/fishes/sf_dev/Copying.txt public/engines/Stockfish-GPL-3.0.txt
+          cp .engine-builder/LICENSE public/engines/Stockfish-Web-LICENSE.txt
+          cp .engine-builder/patches/sf_dev.patch public/engines/stockfish-web-sf_dev.patch
+          NNUE="$(grep -Eo 'nn-[0-9a-f]+\.nnue' .engine-builder/fishes/sf_dev/src/evaluate.h | head -n 1)"
+          test -n "$NNUE"
+          curl --fail --location "https://tests.stockfishchess.org/api/nn/$NNUE" --output "public/engines/$NNUE"
+          EXPECTED="$(printf '%s' "$NNUE" | sed -E 's/^nn-([0-9a-f]{12})\.nnue$/\1/')"
+          ACTUAL="$(sha256sum "public/engines/$NNUE" | cut -c1-${#EXPECTED})"
+          test "$ACTUAL" = "$EXPECTED"
+          cat > public/engines/ENGINE-SOURCE.md <<'EOF'
+          # Engine source and reproducible build
+
+          - Engine: official Stockfish development source.
+          - Exact upstream commit: https://github.com/official-stockfish/Stockfish/commit/84eda064146c63fa3b75464ad423d6bffce4d659
+          - Release tag: stockfish-dev-20261213-84eda064.
+          - Browser/WASM build recipe: https://github.com/lichess-org/stockfish-web/tree/fd63ef45525e9f0af3d96a96a962127ca279439b
+          - Applied browser integration patch: stockfish-web-sf_dev.patch in this directory and licenses/stockfish-web-sf_dev.patch in the Korczak Chess source repository.
+          - Build target: sf_dev, Emscripten 7.0.0, WebAssembly SIMD and pthreads.
+          - Neural network: exact NNUE file named by the pinned upstream evaluate.h; SHA-256 prefix verified against its filename.
+          - Stockfish license: GPL-3.0. Browser build integration license: see Stockfish-Web-LICENSE.txt.
+          - Build workflow: .github/workflows/pages.yml in the Korczak Chess repository.
+          EOF
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Typecheck
