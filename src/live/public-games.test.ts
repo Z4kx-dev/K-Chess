@@ -27,8 +27,12 @@ describe('integrações públicas de partidas', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('expõe o limite de requisição dos provedores', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 429 }))
+  it('expõe e aplica pausa de 60 segundos após HTTP 429 no Lichess', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 429 }))
     await expect(fetchLichessGames('player')).rejects.toThrow('Aguarde um minuto')
+    await expect(fetchLichessGames('player')).rejects.toThrow('Aguarde 60 segundos')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    now.mockRestore()
   })
 })
