@@ -47,7 +47,7 @@ index 25a96617..526c6354 100644
  #ifdef UNIVERSAL_BINARY
  namespace Stockfish {
  
-@@ -37,12 +39,17 @@ int main(int argc, char* argv[]) {
+@@ -37,12 +39,15 @@ int main(int argc, char* argv[]) {
  int main(int argc, char* argv[]) {
      std::cout << engine_info() << std::endl;
  
