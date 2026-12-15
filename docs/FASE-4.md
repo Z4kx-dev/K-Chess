@@ -1,9 +1,9 @@
 # Korczak Chess | Fase 4: Academia e conhecimento enxadrístico
 
 **Peso oficial:** 20% do esforço total de implementação.  
-**Estado de implementação:** concluída.  
-**Estado de validação:** aguardando o resultado final do CI desta revisão.  
-**Critério para aprovação:** TypeScript strict, ESLint, todos os testes, build de produção, smoke test Stockfish e deploy do GitHub Pages aprovados.
+**Estado:** concluída e validada, 100%.  
+**Progresso total aprovado do projeto:** 80%.  
+**Fase seguinte:** Fase 5, últimos 20%.
 
 ## Distribuição interna do esforço
 
@@ -37,7 +37,7 @@ Implementada em src/learning/study-data.ts e src/learning/StudyExplorer.tsx.
 
 - 13 linhas de estudo reproduzíveis, distribuídas entre 10 aberturas.
 - Árvore de variantes com prefixos compartilhados e ramificações alternativas.
-- Navegação por abertura e variante.
+- Navegação agrupada por abertura e variante.
 - Tabuleiro sincronizado com o lance selecionado.
 - Controles de início, lance anterior, próximo lance e seleção direta de um lance SAN.
 - Reconstrução de FEN/PGN e validação dos lances com chess.js.
@@ -124,10 +124,27 @@ Implementada em src/learning/storage.ts.
 - [x] Puzzles online validados e fallback offline disponível.
 - [x] Aulas, questionários e progresso por competência.
 - [x] Persistência e recuperação de progresso.
-- [ ] TypeScript strict, ESLint, Vitest, Stockfish smoke test e build de produção aprovados na execução final.
-- [ ] Deploy do artefato GitHub Pages aprovado.
+- [x] TypeScript strict.
+- [x] ESLint.
+- [x] Vitest: 52 testes em 11 arquivos aprovados.
+- [x] Stockfish 20dev UCI smoke test.
+- [x] Build de produção.
+- [x] Artefato GitHub Pages enviado.
+- [x] Jobs quality e deploy concluídos com sucesso.
 
-## 10. Arquivos principais
+## 10. Execução final de CI
+
+- Workflow run: https://github.com/Z4kx-dev/K-Chess/actions/runs/49523788906
+- Commit de código validado: 5de786954573faf191316a338551610b07dbf110.
+- Testes: 52/52 em 11 arquivos.
+- Stockfish smoke test: bestmove a2a3 ponder a7a6.
+- TypeScript strict, ESLint e build de produção: sucesso.
+- Artefato github-pages: 97.233.839 bytes.
+- Jobs quality e deploy: sucesso.
+
+O deploy do artefato foi concluído pelo GitHub Actions. A URL pública final não foi verificada separadamente neste registro.
+
+## 11. Arquivos principais
 
 - src/learning/data.ts
 - src/learning/study-data.ts
