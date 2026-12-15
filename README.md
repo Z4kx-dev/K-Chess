@@ -1,4 +1,4 @@
-# K-Chess
+# Korczak Chess
 
 Plataforma web de xadrez em português brasileiro. A Fase 1 entrega a fundação executável e o núcleo de xadrez Standard local.
 
@@ -26,7 +26,7 @@ Análise avançada, Live, aberturas, puzzles e academia pertencem às fases segu
 
 ## Stack
 
-Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/K-Chess/` para GitHub Pages.
+Vite, React, TypeScript strict, Tailwind CSS v4, chess.js, Vitest e GitHub Actions. O build é estático e usa o subpath `/Korczak Chess/` para GitHub Pages.
 
 ## Desenvolvimento local
 
@@ -48,4 +48,4 @@ Preferências são salvas no localStorage. A partida atual permanece em memória
 
 ## Licenças
 
-Stockfish será integrado na Fase 2, com cumprimento de GPLv3 e avisos aplicáveis. A licença do código original do K-Chess ainda deverá ser escolhida antes da distribuição funcional pública.
+Stockfish será integrado na Fase 2, com cumprimento de GPLv3 e avisos aplicáveis. A licença do código original do Korczak Chess ainda deverá ser escolhida antes da distribuição funcional pública.
