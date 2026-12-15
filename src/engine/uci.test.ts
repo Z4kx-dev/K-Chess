@@ -3,8 +3,8 @@ import { clampEngineSettings, parseInfoLine } from './uci'
 
 describe('configuração UCI', () => {
   it('limita força, Elo e memória aos intervalos suportados pela interface', () => {
-    expect(clampEngineSettings({ skillLevel: 25, limitStrength: true, elo: 900, hashMb: 128, multiPv: 9 })).toEqual({
-      skillLevel: 20, limitStrength: true, elo: 1320, hashMb: 64, multiPv: 5,
+    expect(clampEngineSettings({ skillLevel: 25, limitStrength: true, elo: 900, hashMb: 128, multiPv: 9, threads: 20 })).toEqual({
+      skillLevel: 20, limitStrength: true, elo: 1320, hashMb: 64, multiPv: 5, threads: 8,
     })
   })
 
