@@ -98,6 +98,23 @@ describe('ciclo de vida do Worker UCI', () => {
   })
 
 
+  it('serializa barreiras isready concorrentes sem perder readyok', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+
+    await Promise.all([
+      engine.configure({ skillLevel: 8, limitStrength: true, elo: 1700, hashMb: 16, multiPv: 2, threads: 1 }),
+      engine.analyzePgn('1. e4 e5', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 8 }),
+    ])
+
+    expect(worker.messages.filter(message => message === 'isready')).toHaveLength(3)
+    expect(worker.messages).toContain('position startpos moves e2e4 e7e5')
+    engine.dispose()
+  })
+
   it('envia posição, orçamento de profundidade e resolve o bestmove UCI', async () => {
     const engine = new UciEngine()
     const worker = FakeWorker.instances[0]
