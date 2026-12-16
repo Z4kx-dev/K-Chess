@@ -80,9 +80,12 @@ export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
   const step=Math.max(1,Math.floor(rough.size/96))
   const originRange=rough.size*.12,sizeRange=rough.size*.1
   let best:{rect:BoardRect;score:number;contrast:number}|null=null
-  for(let size=Math.max(80,rough.size-sizeRange);size<=rough.size+sizeRange;size+=step) {
-    for(let y=Math.max(0,rough.y-originRange);y+size<=image.height&&y<=rough.y+originRange;y+=step) {
-      for(let x=Math.max(0,rough.x-originRange);x+size<=image.width&&x<=rough.x+originRange;x+=step) {
+  const minSize=Math.max(80,Math.floor(rough.size-sizeRange)),maxSize=Math.ceil(rough.size+sizeRange)
+  const minY=Math.max(0,Math.floor(rough.y-originRange)),maxY=Math.ceil(rough.y+originRange)
+  const minX=Math.max(0,Math.floor(rough.x-originRange)),maxX=Math.ceil(rough.x+originRange)
+  for(let size=minSize;size<=maxSize;size+=step) {
+    for(let y=minY;y+size<=image.height&&y<=maxY;y+=step) {
+      for(let x=minX;x+size<=image.width&&x<=maxX;x+=step) {
         const result=gridScore(image,x,y,size)
         if(!best||result.score>best.score)best={rect:{x,y,size},score:result.score,contrast:result.contrast}
       }
@@ -112,10 +115,13 @@ export function locateBoard(image: ImageData): BoardRect | null {
   const coarse=best
   const fineStep=Math.max(1,Math.floor(coarse.rect.size/96))
   const minX=Math.max(0,coarse.rect.x-coarse.positionStep),maxX=Math.min(width-coarse.rect.size,coarse.rect.x+coarse.positionStep)
-  let refined={...coarse}
-  for(let size=Math.max(minSize,coarse.rect.size-coarse.sizeStep);size<=Math.min(maxSize,coarse.rect.size+coarse.sizeStep);size+=fineStep) {
-    for(let y=Math.max(0,coarse.rect.y-coarse.positionStep);y+size<=height&&y<=coarse.rect.y+coarse.positionStep;y+=fineStep) {
-      for(let x=minX;x<=maxX&&x+size<=width;x+=fineStep) {
+  let refined={...coarse,score:Number.NEGATIVE_INFINITY}
+  const fineMinSize=Math.max(minSize,Math.floor(coarse.rect.size-coarse.sizeStep)),fineMaxSize=Math.min(maxSize,Math.ceil(coarse.rect.size+coarse.sizeStep))
+  const fineMinX=Math.max(0,Math.floor(coarse.rect.x-coarse.positionStep)),fineMaxX=Math.min(width,fineMaxSize+coarse.rect.x+coarse.positionStep)
+  const fineMinY=Math.max(0,Math.floor(coarse.rect.y-coarse.positionStep)),fineMaxY=Math.min(height,coarse.rect.y+coarse.positionStep)
+  for(let size=fineMinSize;size<=fineMaxSize;size+=fineStep) {
+    for(let y=fineMinY;y+size<=height&&y<=fineMaxY;y+=fineStep) {
+      for(let x=fineMinX;x+size<=width&&x<=fineMaxX;x+=fineStep) {
         const result=gridScore(image,x,y,size,scale)
         if(result.score>refined.score)refined={...refined,rect:{x,y,size},score:result.score,contrast:result.contrast}
       }
