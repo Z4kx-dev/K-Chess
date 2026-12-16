@@ -1,6 +1,6 @@
 const KEY = 'korczak-chess.preferences.v1'
-export type Preferences = { coordinates: boolean; boardTheme: 'classic' | 'green' | 'blue'; pieceSet: 'neo' }
-const DEFAULTS: Preferences = { coordinates: true, boardTheme: 'classic', pieceSet: 'neo' }
+export type Preferences = { coordinates: boolean; boardTheme: 'neo'; pieceSet: 'neo' }
+const DEFAULTS: Preferences = { coordinates: true, boardTheme: 'neo', pieceSet: 'neo' }
 
 export function loadPreferences(): Preferences {
   try {
@@ -9,11 +9,11 @@ export function loadPreferences(): Preferences {
     const value = JSON.parse(raw) as Partial<Preferences>
     return {
       coordinates: typeof value.coordinates === 'boolean' ? value.coordinates : DEFAULTS.coordinates,
-      boardTheme: ['classic', 'green', 'blue'].includes(value.boardTheme ?? '') ? value.boardTheme! : DEFAULTS.boardTheme,
+      boardTheme: 'neo',
       pieceSet: 'neo',
     }
   } catch { return DEFAULTS }
 }
 export function savePreferences(value: Preferences) {
-  try { localStorage.setItem(KEY, JSON.stringify(value)); return true } catch { return false }
+  try { localStorage.setItem(KEY, JSON.stringify({ coordinates: value.coordinates, boardTheme: 'neo', pieceSet: 'neo' })); return true } catch { return false }
 }
