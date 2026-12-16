@@ -1,6 +1,6 @@
 # Arquitetura: Screen Recognition para análise externa
 
-**Status:** arquitetura aprovada; captura de tela implementada como primeiro incremento. Reconhecimento de peças/FEN e overlay de setas são etapas seguintes, ainda não entregues.
+**Status:** arquitetura e primeiro fluxo integrado implementados na branch de feature. Captura, calibração manual, classificador visual calibrado por amostras da posição inicial, inferência legal de até dois meios-lances, Stockfish MultiPV e setas SVG sobre a pré-visualização estão conectados. A robustez cross-theme e validação em navegadores reais ainda não estão certificadas.
 
 ## Objetivo e limites
 
