@@ -73,6 +73,23 @@ describe('ciclo de vida do Worker UCI', () => {
     const startup = engine.initialize()
     worker.emit({ type: 'engine-ready' })
     await startup
+    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 0 })
+    expect(worker.messages).toContain('setoption name Skill Level value 0')
+    expect(worker.messages).toContain('setoption name UCI_LimitStrength value true')
+    expect(worker.messages).toContain('setoption name UCI_Elo value 1320')
+    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 100 })
+    expect(worker.messages).toContain('setoption name Skill Level value 20')
+    expect(worker.messages).toContain('setoption name UCI_LimitStrength value false')
+    expect(worker.messages).toContain('setoption name UCI_Elo value 3190')
+    engine.dispose()
+  })
+
+  it('converte o teto de precisão em limites efetivos de Skill Level e Elo', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
     await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 54 })
     expect(worker.messages).toContain('setoption name Skill Level value 11')
     expect(worker.messages).toContain('setoption name UCI_LimitStrength value true')
