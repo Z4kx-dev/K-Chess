@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, Search } from 'lucide-react'
 import { fetchChessComGames, fetchLichessGames, type PublicGame } from './public-games'
 
-export default function ProviderGames() {
+export default function ProviderGames({ onAnalyzePgn = () => undefined }: { onAnalyzePgn?: (pgn: string) => void } = {}) {
   const [provider, setProvider] = useState<'chesscom' | 'lichess'>('lichess')
   const [username, setUsername] = useState('')
   const [games, setGames] = useState<PublicGame[]>([])
@@ -35,7 +35,7 @@ export default function ProviderGames() {
     </div>
     {error && <div className="engine-error" role="status">{error}</div>}
     {games.length > 0 && <div className="provider-game-list">{games.map(game => <article key={game.id}><div><b>{game.white} × {game.black}</b><small>{game.date} · {game.timeControl} · {game.result}</small></div><button className="engine-secondary" onClick={() => setSelected(game)}>Ver PGN</button><a href={game.url} target="_blank" rel="noreferrer" aria-label="Abrir partida no provedor"><ExternalLink size={14}/></a></article>)}</div>}
-    {selected && <div className="provider-pgn"><div><b>PGN · {selected.white} × {selected.black}</b><button className="engine-secondary" onClick={() => setSelected(null)}>Fechar</button></div><pre>{selected.pgn || 'PGN indisponível para esta partida.'}</pre></div>}
+    {selected && <div className="provider-pgn"><div><b>PGN · {selected.white} × {selected.black}</b><div><button className="gold-button" onClick={() => onAnalyzePgn(selected.pgn)} disabled={!selected.pgn || selected.result === '*'}>Enviar para Análise</button><button className="engine-secondary" onClick={() => setSelected(null)}>Fechar</button></div></div><pre>{selected.pgn || 'PGN indisponível para esta partida.'}</pre></div>}
     <small className="analysis-footnote">Integração pública e somente leitura. A API do Chess.com atualiza arquivos em ciclos de até 12 horas e não fornece a posição de uma partida em andamento. O Lichess oferece acompanhamento público com atraso de três lances. O K-Chess não é afiliado a essas plataformas.</small>
   </section>
 }
