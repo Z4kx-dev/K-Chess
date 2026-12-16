@@ -38,7 +38,7 @@ describe('screen recognition position model', () => {
     expect(advancePosition(game,board).status).toBe('ambiguous')
   })
   it('locates a high-contrast 8 by 8 board in a captured frame', () => {
-    const image = new ImageData(320, 320)
+    const image = { width: 320, height: 320, data: new Uint8ClampedArray(320 * 320 * 4) } as ImageData
     for (let y = 0; y < 320; y++) for (let x = 0; x < 320; x++) {
       const offset = (y * 320 + x) * 4
       image.data[offset] = 28; image.data[offset + 1] = 32; image.data[offset + 2] = 40; image.data[offset + 3] = 255
