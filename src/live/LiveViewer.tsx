@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import ProviderGames from './ProviderGames'
 import LiveEngine from './LiveEngine'
 import { ExternalLink, Radio } from 'lucide-react'
@@ -12,7 +12,7 @@ const channels = [
   { value: 'ultraBullet', label: 'UltraBullet' },
 ]
 
-export default function LiveViewer() {
+function LiveViewer() {
   const [channel, setChannel] = useState('best')
   const [enabled, setEnabled] = useState(false)
   const [refresh, setRefresh] = useState(0)
@@ -31,3 +31,4 @@ export default function LiveViewer() {
     <small className="analysis-footnote">Fonte: Lichess TV oficial. A disponibilidade, seleção de partidas e atualização dependem do serviço externo. Se o provedor estiver indisponível, abra o canal diretamente no Lichess. Korczak Chess não controla nem transmite as partidas.</small>
   </section>
 }
+\nexport default memo(LiveViewer)\n
