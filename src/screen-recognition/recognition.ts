@@ -89,7 +89,7 @@ function gridScore(image: ImageData, x: number, y: number, size: number, scale =
     let error = 0
     for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
       const cx=x+(col+.5)*cell, cy=y+(row+.5)*cell
-      let rgb=[0,0,0]
+      const rgb=[0,0,0]
       for (const [dx,dy] of [[-.08,-.08],[.08,-.08],[-.08,.08],[.08,.08]] as const) {
         const px=Math.min(image.width-1,Math.max(0,Math.floor((cx+dx*cell)/scale)))
         const py=Math.min(image.height-1,Math.max(0,Math.floor((cy+dy*cell)/scale)))
