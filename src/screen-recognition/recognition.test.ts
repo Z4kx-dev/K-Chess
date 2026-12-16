@@ -21,6 +21,23 @@ describe('screen recognition position model', () => {
     expect(result.status).toBe('advanced')
     expect(result.game.fen()).toBe(after.fen())
   })
+  it('preserves the complete PGN history across successive recognized frames', () => {
+    const game = new Chess()
+    const afterWhite = new Chess()
+    afterWhite.move('e4')
+    const firstBoard = afterWhite.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const first = advancePosition(game, firstBoard)
+    expect(first.status).toBe('advanced')
+    const afterBlack = new Chess()
+    afterBlack.move('e4')
+    afterBlack.move('e5')
+    const secondBoard = afterBlack.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const second = advancePosition(first.game, secondBoard)
+    expect(second.status).toBe('advanced')
+    expect(second.game.history()).toEqual(['e4', 'e5'])
+    expect(second.game.pgn()).toContain('1. e4 e5')
+  })
+
   it('reconstructs two legal plies when two moves occur between sampled frames', () => {
     const game=new Chess()
     const after=new Chess()
