@@ -21,7 +21,16 @@ describe('screen recognition position model', () => {
     expect(result.status).toBe('advanced')
     expect(result.game.fen()).toBe(after.fen())
   })
-  it('reconstructs two legal plies when two moves occur between sampled frames', () => {\n    const game=new Chess()\n    const after=new Chess()\n    after.move('e4'); after.move('e5')\n    const board=after.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]\n    const result=advancePosition(game,board)\n    expect(result.status).toBe('advanced')\n    expect(result.game.fen()).toBe(after.fen())\n  })\n  it('refuses to guess when a frame jumps beyond the supported inference window', () => {
+  it('reconstructs two legal plies when two moves occur between sampled frames', () => {
+    const game=new Chess()
+    const after=new Chess()
+    after.move('e4'); after.move('e5')
+    const board=after.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    const result=advancePosition(game,board)
+    expect(result.status).toBe('advanced')
+    expect(result.game.fen()).toBe(after.fen())
+  })
+  it('refuses to guess when a frame jumps beyond the supported inference window', () => {
     const game=new Chess()
     const later=new Chess()
     later.move('e4'); later.move('e5')
