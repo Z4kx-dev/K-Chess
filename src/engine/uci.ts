@@ -181,12 +181,18 @@ export class UciEngine {
   analyzePgn(pgn: string, baseFen: string, budget: SearchBudget) {
     // PGN is the source of truth for the game. Rebuild the legal move list,
     // then send the complete UCI move sequence to Stockfish in one position command.
-    const game = new Chess(baseFen)
-    if (pgn.trim()) game.loadPgn(pgn)
+    const standardStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const hasFenHeader = /\\[FEN\\s+"/i.test(pgn)
+    const moveText = pgn.replace(/^\\s*\\[[^\\]]+\\]\\s*$/gm, '').trim()
+    const replayPgn = baseFen !== standardStart && !hasFenHeader
+      ? `[SetUp "1"]\\n[FEN "${baseFen}"]\\n\\n${moveText}`
+      : pgn
+    const game = new Chess()
+    if (replayPgn.trim()) game.loadPgn(replayPgn)
+    else if (baseFen !== standardStart) game.load(baseFen)
     const moves = game.history({ verbose: true }).map(move => move.from + move.to + (move.promotion ?? ''))
     this.stop()
     this.sideToMove = game.turn()
-    const standardStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     const position = baseFen === standardStart
       ? `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`
       : `position fen ${baseFen}${moves.length ? ' moves ' + moves.join(' ') : ''}`
