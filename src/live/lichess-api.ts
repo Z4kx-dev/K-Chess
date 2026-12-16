@@ -1,4 +1,4 @@
-import { getLichessCooldownSeconds, registerLichessRateLimit } from './public-games'
+import { acquireLichessRequest, getLichessCooldownSeconds, registerLichessRateLimit, releaseLichessRequest } from './public-games'
 
 export type LichessPlayer = {
   user?: { name?: string; id?: string; title?: string }
@@ -47,6 +47,12 @@ function statusName(value: unknown): string {
   return 'started'
 }
 
+function acquireOrThrow() {
+  if (!acquireLichessRequest()) {
+    throw new Error('Já existe uma consulta ou transmissão Lichess em andamento. Aguarde ou pare a transmissão atual.')
+  }
+}
+
 async function checkedResponse(url: string, accept: string, signal?: AbortSignal) {
   const cooldown = getLichessCooldownSeconds()
   if (cooldown > 0) throw new Error(`Aguarde ${cooldown} segundos antes de consultar o Lichess novamente.`)
@@ -63,14 +69,19 @@ async function checkedResponse(url: string, accept: string, signal?: AbortSignal
 /** Public, unauthenticated endpoint. Ongoing games are intentionally delayed by three moves. */
 export async function fetchLichessCurrentGame(usernameInput: string, signal?: AbortSignal): Promise<LichessCurrentGame> {
   const username = cleanUsername(usernameInput)
-  const response = await checkedResponse(
-    `https://lichess.org/api/user/${encodeURIComponent(username)}/current-game?moves=true&tags=true&clocks=true&opening=true`,
-    'application/json',
-    signal,
-  )
-  const game = await response.json() as LichessCurrentGame
-  if (!game.id || !game.status) throw new Error('A API retornou dados incompletos para a partida.')
-  return game
+  acquireOrThrow()
+  try {
+    const response = await checkedResponse(
+      `https://lichess.org/api/user/${encodeURIComponent(username)}/current-game?moves=true&tags=true&clocks=true&opening=true`,
+      'application/json',
+      signal,
+    )
+    const game = await response.json() as LichessCurrentGame
+    if (!game.id || !game.status) throw new Error('A API retornou dados incompletos para a partida.')
+    return game
+  } finally {
+    releaseLichessRequest()
+  }
 }
 
 /** Streams public game positions. The official endpoint applies a three-move anti-cheat delay. */
@@ -80,62 +91,72 @@ export async function streamLichessGame(
   signal: AbortSignal,
 ): Promise<LichessStreamResult> {
   if (!/^[a-zA-Z0-9]{8}$/.test(gameId)) throw new Error('Identificador de partida Lichess inválido.')
-  const response = await checkedResponse(
-    `https://lichess.org/api/stream/game/${encodeURIComponent(gameId)}`,
-    'application/x-ndjson',
-    signal,
-  )
-  if (!response.body) throw new Error('Este navegador não oferece leitura de transmissão HTTP.')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let status = 'started'
+  acquireOrThrow()
   try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() ?? ''
-      for (const raw of lines) {
-        if (!raw.trim()) continue
-        let event: Record<string, unknown>
-        try { event = JSON.parse(raw) as Record<string, unknown> } catch { continue }
-        if ('status' in event) status = statusName(event.status)
-        if (typeof event.fen === 'string') {
-          onPosition({
-            fen: event.fen,
-            lastMove: typeof event.lm === 'string' ? event.lm : undefined,
-            whiteClock: typeof event.wc === 'number' ? event.wc : undefined,
-            blackClock: typeof event.bc === 'number' ? event.bc : undefined,
-          })
+    const response = await checkedResponse(
+      `https://lichess.org/api/stream/game/${encodeURIComponent(gameId)}`,
+      'application/x-ndjson',
+      signal,
+    )
+    if (!response.body) throw new Error('Este navegador não oferece leitura de transmissão HTTP.')
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let status = 'started'
+    try {
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+        for (const raw of lines) {
+          if (!raw.trim()) continue
+          let event: Record<string, unknown>
+          try { event = JSON.parse(raw) as Record<string, unknown> } catch { continue }
+          if ('status' in event) status = statusName(event.status)
+          if (typeof event.fen === 'string') {
+            onPosition({
+              fen: event.fen,
+              lastMove: typeof event.lm === 'string' ? event.lm : undefined,
+              whiteClock: typeof event.wc === 'number' ? event.wc : undefined,
+              blackClock: typeof event.bc === 'number' ? event.bc : undefined,
+            })
+          }
         }
+        if (signal.aborted) break
       }
-      if (signal.aborted) break
+      if (buffer.trim() && !signal.aborted) {
+        try {
+          const event = JSON.parse(buffer) as Record<string, unknown>
+          if ('status' in event) status = statusName(event.status)
+          if (typeof event.fen === 'string') onPosition({ fen: event.fen, lastMove: typeof event.lm === 'string' ? event.lm : undefined })
+        } catch { /* Ignore an incomplete final NDJSON record. */ }
+      }
+    } finally {
+      reader.releaseLock()
     }
-    if (buffer.trim() && !signal.aborted) {
-      try {
-        const event = JSON.parse(buffer) as Record<string, unknown>
-        if ('status' in event) status = statusName(event.status)
-        if (typeof event.fen === 'string') onPosition({ fen: event.fen, lastMove: typeof event.lm === 'string' ? event.lm : undefined })
-      } catch { /* Ignore an incomplete final NDJSON record. */ }
-    }
+    return { finished: FINAL_STATUSES.has(status), status }
   } finally {
-    reader.releaseLock()
+    releaseLichessRequest()
   }
-  return { finished: FINAL_STATUSES.has(status), status }
 }
 
 export async function fetchLichessGamePgn(gameId: string, signal?: AbortSignal): Promise<string> {
   if (!/^[a-zA-Z0-9]{8}$/.test(gameId)) throw new Error('Identificador de partida Lichess inválido.')
-  const response = await checkedResponse(
-    `https://lichess.org/game/export/${encodeURIComponent(gameId)}`,
-    'application/x-chess-pgn',
-    signal,
-  )
-  const pgn = await response.text()
-  if (!pgn.includes('[Result "') || pgn.includes('[Result "*"]')) {
-    throw new Error('A partida ainda não possui um PGN finalizado para análise.')
+  acquireOrThrow()
+  try {
+    const response = await checkedResponse(
+      `https://lichess.org/game/export/${encodeURIComponent(gameId)}`,
+      'application/x-chess-pgn',
+      signal,
+    )
+    const pgn = await response.text()
+    if (!pgn.includes('[Result "') || pgn.includes('[Result "*"]')) {
+      throw new Error('A partida ainda não possui um PGN finalizado para análise.')
+    }
+    return pgn
+  } finally {
+    releaseLichessRequest()
   }
-  return pgn
 }
