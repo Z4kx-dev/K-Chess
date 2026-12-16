@@ -36,6 +36,13 @@ describe('interface principal', () => {
     expect(screen.getByText('2 lances realizados')).toBeTruthy()
   })
 
+  it('usa os arquivos oficiais de peças Neo do Chess.com sem códigos em minúsculas', () => {
+    render(<App />)
+    const images = Array.from(document.querySelectorAll<HTMLImageElement>('.piece-set-neo .piece-image'))
+    expect(images).toHaveLength(32)
+    expect(images.every(image => /\/neo\/300\/[wb][KQRBNP]\.png$/.test(image.src))).toBe(true)
+  })
+
   it('mantém o conjunto Neo fixo ao alterar o tema do tabuleiro', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
