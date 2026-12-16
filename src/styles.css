@@ -146,3 +146,5 @@
 .tactic-filter{display:flex;align-items:center;gap:9px;margin:0 0 10px;color:#aeb5c1;font-size:10px}
 .tactic-filter select{min-width:190px;background:#11151c;border:1px solid #3b4350;border-radius:7px;color:#e7e9ef;padding:8px 10px;font-size:10px}
 @media(max-width:480px){.tactic-filter{align-items:stretch;flex-direction:column}.tactic-filter select{width:100%}}
+
+.piece-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}.piece-set-neo .piece{width:100%;height:100%;display:grid;place-items:center;filter:none}.piece-set-neo .piece-image{width:100%;height:100%;object-fit:contain}.piece-set-neo .piece-arrival{animation:piece-arrival .18s ease-out}

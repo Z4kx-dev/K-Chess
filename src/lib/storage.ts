@@ -1,6 +1,6 @@
 const KEY = 'korczak-chess.preferences.v1'
-export type Preferences = { coordinates: boolean; boardTheme: 'classic' | 'green' | 'blue'; pieceSet: 'classic' | 'modern' }
-const DEFAULTS: Preferences = { coordinates: true, boardTheme: 'classic', pieceSet: 'classic' }
+export type Preferences = { coordinates: boolean; boardTheme: 'classic' | 'green' | 'blue'; pieceSet: 'classic' | 'neo' }
+const DEFAULTS: Preferences = { coordinates: true, boardTheme: 'classic', pieceSet: 'neo' }
 
 export function loadPreferences(): Preferences {
   try {
@@ -10,7 +10,7 @@ export function loadPreferences(): Preferences {
     return {
       coordinates: typeof value.coordinates === 'boolean' ? value.coordinates : DEFAULTS.coordinates,
       boardTheme: ['classic', 'green', 'blue'].includes(value.boardTheme ?? '') ? value.boardTheme! : DEFAULTS.boardTheme,
-      pieceSet: value.pieceSet === 'modern' ? 'modern' : DEFAULTS.pieceSet,
+      pieceSet: value.pieceSet === 'classic' ? 'classic' : DEFAULTS.pieceSet,
     }
   } catch { return DEFAULTS }
 }
