@@ -49,6 +49,9 @@ export class UciEngine {
   private bestMoveTimer?: ReturnType<typeof setTimeout>
   private sideToMove: 'w' | 'b' = 'w'
   private disposed = false
+  private analysisRevision = 0
+  private analysisQueue: Promise<void> = Promise.resolve()
+  private acceptingInfo = true
 
   constructor() {
     assertEngineIsolation()
@@ -116,7 +119,7 @@ export class UciEngine {
     if (raw === 'uciok') { this.finishWaiter(this.uciWaiter); this.uciWaiter = undefined; return }
     if (raw === 'readyok') { this.finishWaiter(this.readyWaiter); this.readyWaiter = undefined; this.emit({ type: 'ready' }); return }
     const info = parseInfoLine(raw, this.sideToMove)
-    if (info) { this.emit(info); return }
+    if (info) { if (this.acceptingInfo) this.emit(info); return }
     if (raw.startsWith('bestmove ')) {
       const move = raw.split(/\s+/)[1] ?? '(none)'
       if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
@@ -163,6 +166,7 @@ export class UciEngine {
   }
   async bestMove(fen: string, budget: SearchBudget): Promise<string | null> {
     this.stop()
+    this.acceptingInfo = true
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
     const result = new Promise<string | null>(resolve => {
@@ -178,9 +182,9 @@ export class UciEngine {
     this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
     return result
   }
-  analyzePgn(pgn: string, baseFen: string, budget: SearchBudget) {
-    // PGN is the source of truth for the game. Rebuild the legal move list,
-    // then send the complete UCI move sequence to Stockfish in one position command.
+  analyzePgn(pgn: string, baseFen: string, budget: SearchBudget): Promise<void> {
+    // PGN is authoritative. Serialize searches behind a stop/isready barrier so
+    // info lines from the previous side-to-move cannot repaint the new arrows.
     const standardStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     const hasFenHeader = /\[FEN\s+"/i.test(pgn)
     const moveText = pgn.replace(/^\s*\[[^\]]+\]\s*$/gm, '').trim()
@@ -191,22 +195,32 @@ export class UciEngine {
     if (replayPgn.trim()) game.loadPgn(replayPgn)
     else if (baseFen !== standardStart) game.load(baseFen)
     const moves = game.history({ verbose: true }).map(move => move.from + move.to + (move.promotion ?? ''))
-    this.stop()
-    this.sideToMove = game.turn()
     const position = baseFen === standardStart
       ? `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`
       : `position fen ${baseFen}${moves.length ? ' moves ' + moves.join(' ') : ''}`
-    this.send(position)
-    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    const revision = ++this.analysisRevision
+    this.acceptingInfo = false
+    this.analysisQueue = this.analysisQueue.catch(() => undefined).then(async () => {
+      if (this.disposed || revision !== this.analysisRevision) return
+      this.send('stop')
+      await this.ready()
+      if (this.disposed || revision !== this.analysisRevision) return
+      this.sideToMove = game.turn()
+      this.acceptingInfo = true
+      this.send(position)
+      this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    })
+    return this.analysisQueue
   }
   analyze(fen: string, budget: SearchBudget) {
     // Compatibility for single-position consumers outside PGN-backed live analysis.
     this.stop()
+    this.acceptingInfo = true
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
     this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
   }
-  stop() { this.cancelPendingMove(); this.send('stop') }
+  stop() { this.analysisRevision++; this.acceptingInfo = false; this.cancelPendingMove(); this.send('stop') }
   dispose() {
     if (this.disposed) return
     this.stop()
