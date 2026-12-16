@@ -97,6 +97,20 @@ describe('ciclo de vida do Worker UCI', () => {
     engine.dispose()
   })
 
+  it('reduz a profundidade e o tempo reais de busca conforme o teto de força', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    await engine.configure({ skillLevel: 20, limitStrength: false, elo: 3190, hashMb: 16, multiPv: 1, threads: 1, maxAccuracy: 50 })
+    engine.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 16 })
+    expect(worker.messages).toContain('go depth 8')
+    engine.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'time', moveTimeMs: 1000 })
+    expect(worker.messages).toContain('go movetime 500')
+    engine.dispose()
+  })
+
   it('aguarda o WASM, negocia UCI, aplica Threads e encerra o Worker', async () => {
     const engine = new UciEngine()
     const worker = FakeWorker.instances[0]
