@@ -17,7 +17,7 @@ const profiles = [
   { name: 'Casual', skill: 4, elo: 1500, depth: 8, hash: 16, multiPv: 1, threads: 1 },
   { name: 'Treinamento', skill: 10, elo: 1800, depth: 10, hash: 16, multiPv: 2, threads: 1 },
   { name: 'Competitivo', skill: 18, elo: 2400, depth: 14, hash: 32, multiPv: 1, threads: 2 },
-  { name: 'Análise profunda', skill: 20, elo: 3000, depth: 18, hash: 64, multiPv: 3, threads: 4 },
+  { name: 'Análise máxima', skill: 20, elo: 3190, depth: 50, hash: 64, multiPv: 1, threads: 8 },
 ]
 
 export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, onHumanTurn, onHumanColor }: Props) {
@@ -122,6 +122,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
     if (index === 4) { setProfile(4); return }
     const chosen = profiles[index]
     setProfile(index)
+    if (index === 3) setLimitStrength(false)
     setSkill(chosen.skill)
     setElo(chosen.elo)
     setDepth(chosen.depth)
@@ -167,7 +168,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
       <label className="engine-lab-field"><span>Threads <b>{threads}</b></span><select value={threads} disabled={locked} onChange={event => { setThreads(Number(event.target.value)); setProfile(4) }}>{Array.from({ length: maxThreads }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value} {value === 1 ? 'thread' : 'threads'}</option>)}</select></label>
       <label className="engine-lab-field"><span>MultiPV <b>{multiPv} linha(s)</b></span><select value={multiPv} disabled={locked} onChange={event => { setMultiPv(Number(event.target.value)); setProfile(4) }}>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} linha(s)</option>)}</select></label>
       <label className="engine-lab-field"><span>Orçamento de busca</span><select value={budgetMode} disabled={locked} onChange={event => setBudgetMode(event.target.value as 'depth' | 'time')}><option value="depth">Profundidade</option><option value="time">Tempo por lance</option></select></label>
-      {budgetMode === 'depth' ? <label className="engine-lab-field"><span>Profundidade <b>{depth}</b></span><input type="range" min="5" max="20" value={depth} disabled={locked} onChange={event => setDepth(Number(event.target.value))}/></label> : <label className="engine-lab-field"><span>Tempo por lance <b>{moveTime / 1000}s</b></span><input type="range" min="100" max="5000" step="100" value={moveTime} disabled={locked} onChange={event => setMoveTime(Number(event.target.value))}/></label>}
+      {budgetMode === 'depth' ? <label className="engine-lab-field"><span>Profundidade <b>{depth}</b></span><input type="range" min="5" max="50" value={depth} disabled={locked} onChange={event => setDepth(Number(event.target.value))}/></label> : <label className="engine-lab-field"><span>Tempo por lance <b>{moveTime / 1000}s</b></span><input type="range" min="100" max="5000" step="100" value={moveTime} disabled={locked} onChange={event => setMoveTime(Number(event.target.value))}/></label>}
       <small className="rating-profile-note">O teto reduz Skill Level e Elo efetivos quando configurado abaixo de 100%. É um controle de força do motor, não uma garantia matemática da porcentagem final do relatório.</small>
       <label className="engine-lab-check"><input type="checkbox" checked={limitStrength} disabled={locked} onChange={event => setLimitStrength(event.target.checked)}/> Limitar força pelo Elo</label>
     </div>
