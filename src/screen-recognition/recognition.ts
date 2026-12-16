@@ -313,6 +313,45 @@ export class TemporalBoardConsensus {
   }
 }
 
+/** Reconstruct moves by scoring legal candidate positions against per-square visual probabilities. */
+export function advancePositionFromEvidence(game: Chess, evidence: SquareEvidence[], maxPlies = 2, minimumGain = 0.035, minimumMargin = 0.018) {
+  if (evidence.length !== 64) throw new Error('A evidência visual precisa conter exatamente 64 casas.')
+  const boardOf = (position: Chess) => position.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+  const score = (position: Chess) => {
+    const board = boardOf(position)
+    let total = 0
+    for (let index = 0; index < 64; index++) {
+      const key = board[index] ?? 'empty'
+      total += Math.log(Math.max(0.0001, evidence[index][key as keyof SquareEvidence] ?? 0.0001))
+    }
+    return total / 64
+  }
+  const baseline = score(game)
+  const candidates: { position: Chess; moves: string[]; score: number }[] = []
+  let frontier: { position: Chess; moves: string[] }[] = [{ position: new Chess(game.fen()), moves: [] }]
+  const limit = Math.max(1, Math.min(2, maxPlies))
+  for (let ply = 1; ply <= limit; ply++) {
+    const next: typeof frontier = []
+    for (const node of frontier) {
+      for (const move of node.position.moves({ verbose: true })) {
+        const position = new Chess(node.position.fen())
+        position.move({ from: move.from, to: move.to, promotion: move.promotion })
+        const moves = [...node.moves, move.san]
+        candidates.push({ position, moves, score: score(position) })
+        if (ply < limit) next.push({ position, moves })
+      }
+    }
+    frontier = next
+  }
+  candidates.sort((a, b) => b.score - a.score)
+  const best = candidates[0]
+  if (!best || best.score - baseline < minimumGain) return { status: 'unchanged' as const, game }
+  const second = candidates[1]
+  if (second && (best.score - second.score < minimumMargin || best.position.fen() === second.position.fen())) return { status: 'ambiguous' as const, game }
+  for (const san of best.moves) game.move(san)
+  return { status: 'advanced' as const, game, move: best.moves.join(' '), plies: best.moves.length, sideToMove: game.turn(), visualScore: best.score, visualMargin: best.score - (second?.score ?? baseline) }
+}
+
 export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2, uncertainSquares: number[] = []) {
   // Both colors are handled by chess.js from the current FEN turn. The visual
   // recognizer supplies a board, while the legal game state decides whose move
