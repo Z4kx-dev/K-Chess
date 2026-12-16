@@ -30,6 +30,22 @@ describe('screen recognition position model', () => {
     expect(result.status).toBe('advanced')
     expect(result.game.fen()).toBe(after.fen())
   })
+  it('uses low-confidence squares as wildcards and still identifies a unique legal move', () => {
+    const game=new Chess()
+    const after=new Chess()
+    after.move('e4')
+    const board=after.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    // The destination square is visually uncertain during a piece animation.
+    board[4 * 8 + 4] = null
+    const result=advancePosition(game,board,2,[4 * 8 + 4])
+    expect(result.status).toBe('advanced')
+    expect(result.game.fen()).toBe(after.fen())
+  })
+  it('does not guess when too many squares are visually uncertain', () => {
+    const game=new Chess()
+    const board=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    expect(advancePosition(game,board,2,Array.from({length:11},(_,index)=>index)).status).toBe('ambiguous')
+  })
   it('refuses to guess when a frame jumps beyond the supported inference window', () => {
     const game=new Chess()
     const later=new Chess()
