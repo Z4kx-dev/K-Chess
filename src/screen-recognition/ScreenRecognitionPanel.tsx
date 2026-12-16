@@ -93,7 +93,7 @@ export default function ScreenRecognitionPanel() {
     const image=latestImage.current,activeRect=rectRef.current
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
-      recognizer.current.calibrateInitialPosition(image,activeRect,flippedRef.current)
+      recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
       const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
       setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
       const instance=new UciEngine();engineRef.current=instance
@@ -114,7 +114,7 @@ export default function ScreenRecognitionPanel() {
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
   return <section className="screen-recognition-panel" id="screen-recognition" aria-labelledby="screen-recognition-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · LOCAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div><span className={status==='capturing'?'screen-capture-state active':'screen-capture-state'}>{statusLabels[status]}</span></div>
-    <p className="analysis-description">Compartilhe uma aba ou janela e marque o tabuleiro. A calibração visual usa a posição inicial padrão para aprender o conjunto de peças exibido. Imagens e posições permanecem no dispositivo.</p>
+    <p className="analysis-description">Compartilhe uma aba ou janela e marque o tabuleiro. A calibração visual usa o FEN informado para aprender as peças visíveis no tabuleiro atual. Imagens e posições permanecem no dispositivo.</p>
     <div className="screen-capture-actions">{status==='capturing'||status==='requesting'?<button className="engine-stop" onClick={()=>{controllerRef.current?.stop();controllerRef.current=null;stopEngine()}}><Square size={14}/> Encerrar captura</button>:<button className="gold-button engine-start" onClick={()=>void start()}><MonitorUp size={16}/> Selecionar tela ou aba</button>}<span>{frames.toLocaleString('pt-BR')} quadros recebidos</span></div>
     <div className="screen-preview">
       <canvas ref={canvasRef} aria-label="Pré-visualização local da tela compartilhada" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
@@ -124,7 +124,7 @@ export default function ScreenRecognitionPanel() {
       </svg>}
       {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
     </div>
-    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
+    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar usando FEN</button></div>
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
     <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
@@ -132,6 +132,6 @@ export default function ScreenRecognitionPanel() {
       {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
     </div>
     {message&&<div className="engine-error" role="status">{message}</div>}
-    <small className="analysis-footnote">A calibração inicial exige a posição padrão. Mudanças de múltiplos lances entre quadros, peças não reconhecidas e estados ambíguos são recusados em vez de enviados à engine. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
+    <small className="analysis-footnote">A calibração exige que o FEN-base corresponda exatamente à posição exibida. Mudanças de múltiplos lances entre quadros, peças não reconhecidas e estados ambíguos são recusados em vez de enviados à engine. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
   </section>
 }
