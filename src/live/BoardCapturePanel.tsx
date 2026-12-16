@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Recognizer } from '@scoriiu/fenshot'
-import { FixedBoardScanner } from './fixed-board-scanner'
 import { Camera, CameraOff, ImageUp, Radio, ShieldCheck, ClipboardCopy, Download } from 'lucide-react'
 import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
 
@@ -36,7 +35,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const candidateRef = useRef('')
   const processedRef = useRef('')
   const boardRegionRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
-  const fixedScannerRef = useRef<FixedBoardScanner | null>(null)
+  const fixedScannerRef = useRef<import('./fixed-board-scanner').FixedBoardScanner | null>(null)
   const lastMetricUpdateRef = useRef(0)
   const onPositionRef = useRef(onPosition)
 
@@ -176,6 +175,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
                 boardRegionRef.current = nextRegion
                 const cropScaleX = Math.min(1, 1600 / Math.max(nextRegion.width, nextRegion.height))
                 const cropScaleY = cropScaleX
+                const { FixedBoardScanner } = await import('./fixed-board-scanner')
                 fixedScannerRef.current = new FixedBoardScanner({
                   x0: result.corners.x0 * scaleX * cropScaleX - x * cropScaleX,
                   y0: result.corners.y0 * scaleY * cropScaleY - y * cropScaleY,
