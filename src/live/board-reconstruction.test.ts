@@ -45,7 +45,7 @@ describe('BoardReconstructor', () => {
   })
 
   it('preserves castling rights from the baseline instead of guessing from pixels', () => {
-    const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'
+    const fen = 'k6r/8/8/8/8/8/8/R3K2R w KQ - 0 1'
     const reader = new BoardReconstructor({ fen })
     reader.accept(fen.split(' ')[0])
     expect(reader.accept(after(fen, 'e1g1'))).toMatchObject({ kind: 'move', move: 'e1g1', san: 'O-O' })
