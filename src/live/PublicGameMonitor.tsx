@@ -65,16 +65,26 @@ export default function PublicGameMonitor({ onAnalyzePgn }: Props) {
         return
       }
       setStatus('Partida encontrada · recebendo posições com atraso oficial de 3 lances')
-      const result = await streamLichessGame(snapshot.id, (position: LichessPositionUpdate) => {
+      let streamFinished = false
+      try {
+        const result = await streamLichessGame(snapshot.id, (position: LichessPositionUpdate) => {
+          if (controller.signal.aborted) return
+          try { new Chess(position.fen) } catch { return }
+          setFen(position.fen)
+          setLastMove(position.lastMove ?? '')
+          setClocks({ white: position.whiteClock, black: position.blackClock })
+          setPositions(count => count + 1)
+        }, controller.signal)
+        streamFinished = result.finished
+      } catch (reason) {
+        // The game can finish between the current-game lookup and stream opening.
         if (controller.signal.aborted) return
-        try { new Chess(position.fen) } catch { return }
-        setFen(position.fen)
-        setLastMove(position.lastMove ?? '')
-        setClocks({ white: position.whiteClock, black: position.blackClock })
-        setPositions(count => count + 1)
-      }, controller.signal)
+        const message = reason instanceof Error ? reason.message : ''
+        if (!message.includes('HTTP 404')) throw reason
+        streamFinished = true
+      }
       if (controller.signal.aborted) return
-      if (result.finished) {
+      if (streamFinished) {
         setStatus('Partida encerrada · obtendo PGN final...')
         const completedPgn = await fetchLichessGamePgn(snapshot.id, controller.signal)
         if (!controller.signal.aborted) {
