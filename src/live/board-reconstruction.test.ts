@@ -25,7 +25,7 @@ describe('BoardReconstructor', () => {
   it('rejects a visual change that is not a legal next move', () => {
     const reader = new BoardReconstructor({ fen: STANDARD_START_FEN })
     reader.accept(STANDARD_START_FEN.split(' ')[0])
-    expect(reader.accept('rnbqkbnr/pppppppp/8/8/4P3/8/PPPPPPPP/RNBQKBNR').kind).toBe('desync')
+    expect(reader.accept('rnbqkbnr/pppppppp/8/8/8/1N6/PPPPPPPP/R1BQKBNR').kind).toBe('desync')
   })
 
   it('detects a rotated board by matching the legal next position', () => {
