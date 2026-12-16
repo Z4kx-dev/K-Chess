@@ -6,7 +6,7 @@ import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
 import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
-import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
+import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, advancePositionFromEvidence, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
 const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
@@ -121,7 +121,7 @@ export default function ScreenRecognitionPanel() {
         if(!result){setPositionStatus('Estabilizando a leitura visual…');return}
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
         if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
-        const next=advancePosition(gameRef.current,result.board,2,result.uncertain)
+        const next=result.evidence ? advancePositionFromEvidence(gameRef.current,result.evidence,2) : advancePosition(gameRef.current,result.board,2,result.uncertain)
         if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);const nextSide=next.game.turn()==='w'?'brancas':'pretas';setPositionStatus('Lance detectado: '+next.move+' · vez das '+nextSide)
