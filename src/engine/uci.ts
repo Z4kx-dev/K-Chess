@@ -51,6 +51,7 @@ export class UciEngine {
   private disposed = false
   private analysisRevision = 0
   private analysisQueue: Promise<void> = Promise.resolve()
+  private readyQueue: Promise<void> = Promise.resolve()
   private acceptingInfo = true
 
   constructor() {
@@ -134,15 +135,22 @@ export class UciEngine {
   async initialize() {
     assertEngineIsolation()
     await this.waitFor('startup', 180000)
-    const uci = this.waitFor('uci')
+    const uci = this.waitFor('uci', 30000)
     this.send('uci')
     await uci
     await this.ready()
   }
-  private async ready() {
-    const pending = this.waitFor('ready')
-    this.send('isready')
-    await pending
+  private ready() {
+    // UCI has one readyok stream. Concurrent configure/analysis calls must not
+    // overwrite each other's waiter or leave a request waiting until timeout.
+    const pending = this.readyQueue.catch(() => undefined).then(async () => {
+      if (this.disposed) throw new Error('Engine encerrada.')
+      const response = this.waitFor('ready', 60000)
+      this.send('isready')
+      await response
+    })
+    this.readyQueue = pending
+    return pending
   }
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
