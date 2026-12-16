@@ -50,46 +50,78 @@ function indexToSquare(index: number, flipped: boolean): Square {
   return (FILES[file] + rank) as Square
 }
 
+function gridScore(image: ImageData, x: number, y: number, size: number, scale = 1) {
+  const luminance=(workingX:number,workingY:number)=>{
+    const px=Math.min(image.width-1,Math.max(0,Math.floor(workingX/scale)))
+    const py=Math.min(image.height-1,Math.max(0,Math.floor(workingY/scale)))
+    const offset=(py*image.width+px)*4
+    return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
+  }
+  let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
+  for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
+    const cellX=x+col*size/8,cellY=y+row*size/8,cell=size/8
+    const value=[
+      luminance(cellX+cell*.2,cellY+cell*.2),
+      luminance(cellX+cell*.8,cellY+cell*.2),
+      luminance(cellX+cell*.2,cellY+cell*.8),
+      luminance(cellX+cell*.8,cellY+cell*.8),
+    ].reduce((sum,item)=>sum+item,0)/4
+    if((row+col)%2===0){evenSum+=value;evenSq+=value*value;evenCount++}
+    else{oddSum+=value;oddSq+=value*value;oddCount++}
+  }
+  const evenMean=evenSum/evenCount,oddMean=oddSum/oddCount
+  const contrast=Math.abs(evenMean-oddMean)
+  const evenVariance=Math.max(0,evenSq/evenCount-evenMean*evenMean)
+  const oddVariance=Math.max(0,oddSq/oddCount-oddMean*oddMean)
+  return {score:contrast-.35*(Math.sqrt(evenVariance)+Math.sqrt(oddVariance)),contrast}
+}
+
+export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
+  const step=Math.max(1,Math.floor(rough.size/96))
+  const originRange=rough.size*.12,sizeRange=rough.size*.1
+  let best:{rect:BoardRect;score:number;contrast:number}|null=null
+  for(let size=Math.max(80,rough.size-sizeRange);size<=rough.size+sizeRange;size+=step) {
+    for(let y=Math.max(0,rough.y-originRange);y+size<=image.height&&y<=rough.y+originRange;y+=step) {
+      for(let x=Math.max(0,rough.x-originRange);x+size<=image.width&&x<=rough.x+originRange;x+=step) {
+        const result=gridScore(image,x,y,size)
+        if(!best||result.score>best.score)best={rect:{x,y,size},score:result.score,contrast:result.contrast}
+      }
+    }
+  }
+  if(!best||best.contrast<.055||best.score<.02) return rough
+  return best.rect
+}
+
 export function locateBoard(image: ImageData): BoardRect | null {
-  // Search on a bounded working resolution to keep the one-time scan responsive.
+  // Coarse scan finds a neighborhood. A second, fine scan aligns the 8x8 grid;
+  // the coarse position alone can be off by an entire square on large boards.
   const scale=Math.min(1,640/image.width,450/image.height)
   const width=Math.max(1,Math.floor(image.width*scale))
   const height=Math.max(1,Math.floor(image.height*scale))
   const minSize=Math.max(72,Math.floor(Math.min(width,height)*.2))
   const maxSize=Math.floor(Math.min(width,height)*.94)
-  let best:{rect:BoardRect;score:number;contrast:number}|null=null
-  const luminance=(x:number,y:number)=>{
-    const px=Math.min(image.width-1,Math.max(0,Math.floor(x/scale)))
-    const py=Math.min(image.height-1,Math.max(0,Math.floor(y/scale)))
-    const offset=(py*image.width+px)*4
-    return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
-  }
-  for(let size=minSize;size<=maxSize;size+=Math.max(4,Math.floor(size/16))){
+  let best:{rect:BoardRect;score:number;contrast:number;sizeStep:number;positionStep:number}|null=null
+  for(let size=minSize;size<=maxSize;size+=Math.max(4,Math.floor(size/16))) {
     const positionStep=Math.max(8,Math.floor(size/4))
-    for(let y=0;y+size<=height;y+=positionStep) for(let x=0;x+size<=width;x+=positionStep){
-      let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
-      for(let row=0;row<8;row++) for(let col=0;col<8;col++){
-        const cellX=x+col*size/8,cellY=y+row*size/8,cell=size/8
-        const samples=[
-          luminance(cellX+cell*.2,cellY+cell*.2),
-          luminance(cellX+cell*.8,cellY+cell*.2),
-          luminance(cellX+cell*.2,cellY+cell*.8),
-          luminance(cellX+cell*.8,cellY+cell*.8),
-        ]
-        const value=samples.reduce((sum,item)=>sum+item,0)/4
-        if((row+col)%2===0){evenSum+=value;evenSq+=value*value;evenCount++}
-        else{oddSum+=value;oddSq+=value*value;oddCount++}
-      }
-      const evenMean=evenSum/evenCount,oddMean=oddSum/oddCount
-      const contrast=Math.abs(evenMean-oddMean)
-      const evenVariance=Math.max(0,evenSq/evenCount-evenMean*evenMean)
-      const oddVariance=Math.max(0,oddSq/oddCount-oddMean*oddMean)
-      const score=contrast-.35*(Math.sqrt(evenVariance)+Math.sqrt(oddVariance))
-      if(!best||score>best.score)best={rect:{x,y,size},score,contrast}
+    for(let y=0;y+size<=height;y+=positionStep) for(let x=0;x+size<=width;x+=positionStep) {
+      const result=gridScore(image,x,y,size,scale)
+      if(!best||result.score>best.score)best={rect:{x,y,size},score:result.score,contrast:result.contrast,sizeStep:Math.max(4,Math.floor(size/16)),positionStep}
     }
   }
   if(!best||best.contrast<.075||best.score<.035)return null
-  return {x:best.rect.x/scale,y:best.rect.y/scale,size:best.rect.size/scale}
+  const coarse=best
+  const fineStep=Math.max(1,Math.floor(coarse.rect.size/96))
+  const minX=Math.max(0,coarse.rect.x-coarse.positionStep),maxX=Math.min(width-coarse.rect.size,coarse.rect.x+coarse.positionStep)
+  let refined={...coarse}
+  for(let size=Math.max(minSize,coarse.rect.size-coarse.sizeStep);size<=Math.min(maxSize,coarse.rect.size+coarse.sizeStep);size+=fineStep) {
+    for(let y=Math.max(0,coarse.rect.y-coarse.positionStep);y+size<=height&&y<=coarse.rect.y+coarse.positionStep;y+=fineStep) {
+      for(let x=minX;x<=maxX&&x+size<=width;x+=fineStep) {
+        const result=gridScore(image,x,y,size,scale)
+        if(result.score>refined.score)refined={...refined,rect:{x,y,size},score:result.score,contrast:result.contrast}
+      }
+    }
+  }
+  return {x:refined.rect.x/scale,y:refined.rect.y/scale,size:refined.rect.size/scale}
 }
 export function boardToFenPlacement(board: CellCode[]) {
   const ranks: string[] = []
@@ -109,7 +141,7 @@ export function boardSignature(board: CellCode[]) { return board.map(piece=>piec
 
 export class BoardPieceRecognizer {
   private templates: Template[] = []
-  private emptyEnergy = 0.03
+  private emptyEnergy: [number,number] = [0.03,0.03]
   get calibrated() { return this.templates.length > 0 }
 
   calibrateInitialPosition(image: ImageData, rect: BoardRect, flipped = false) {
@@ -119,19 +151,19 @@ export class BoardPieceRecognizer {
   calibrateFromFen(image: ImageData, rect: BoardRect, fen: string, flipped = false) {
     const position=new Chess(fen)
     const samples: Template[]=[]
-    const emptySamples: number[]=[]
+    const emptySamples: [number[],number[]]=[[],[]]
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const square=indexToSquare(row*8+col,flipped)
       const piece=position.get(square)
       const code:PieceCode|null=piece?(piece.color==='w'?piece.type.toUpperCase():piece.type) as PieceCode:null
       const patch=squarePatch(image,rect,row,col)
-      if(!code){emptySamples.push(norm(patch));continue}
+      if(!code){emptySamples[(row+col)%2].push(norm(patch));continue}
       const patchNorm=norm(patch)
       if(patchNorm<0.055) throw new Error('A FEN-base não corresponde à imagem ou há peças encobertas. Confira a posição e a região selecionada.')
       samples.push({code,values:patch,norm:patchNorm})
     }
     if(!samples.length) throw new Error('A FEN-base não contém peças reconhecíveis.')
-    this.emptyEnergy=emptySamples.reduce((sum,value)=>sum+value,0)/Math.max(1,emptySamples.length)
+    this.emptyEnergy=[0,1].map(parity=>{const values=emptySamples[parity].sort((a,b)=>a-b);const q90=values[Math.min(values.length-1,Math.floor(values.length*.9))]??0;return Math.max(.035,q90*1.2)}) as [number,number]
     this.templates=PIECES.flatMap(code=>{
       const sources=samples.filter(item=>item.code===code)
       if(!sources.length)return []
@@ -149,12 +181,16 @@ export class BoardPieceRecognizer {
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const patch=squarePatch(image,rect,row,col)
       const energy=norm(patch)
-      if(energy < Math.max(0.055,this.emptyEnergy*1.7)) { board.push(null); totalConfidence+=1; continue }
       const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
       const best=ranked[0]
       const margin=best.score-(ranked[1]?.score??-1)
+      const emptyThreshold=this.emptyEnergy[(row+col)%2]
+      // Only call a square empty when it is below the calibrated background
+      // envelope and does not resemble any known piece. Borderline cases stay
+      // uncertain instead of silently deleting a piece from the board.
+      if(energy<emptyThreshold&&(!best||best.score<.42)) { board.push(null); totalConfidence+=1; continue }
       const confidence=Math.max(0,Math.min(1,(best.score-.45)/.45))*Math.max(0,Math.min(1,margin/.08))
-      if(best.score < 0.58 || margin < 0.035) {
+      if(!best||energy<emptyThreshold*1.25||best.score<0.58||margin<0.035) {
         board.push(null)
         uncertain.push(row*8+col)
       } else {
