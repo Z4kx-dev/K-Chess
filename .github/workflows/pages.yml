@@ -100,7 +100,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- --ignore-pattern '.emsdk/**'
       - name: Unit tests
         run: npm test
       - name: Production build
