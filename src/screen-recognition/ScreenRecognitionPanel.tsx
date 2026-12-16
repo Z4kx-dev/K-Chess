@@ -7,6 +7,7 @@ import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } 
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
 import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, advancePositionFromEvidence, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
+import { OnnxScreenRecognizer } from './onnx-runtime'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
 const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
@@ -40,6 +41,8 @@ export default function ScreenRecognitionPanel() {
   const enginePreferencesRef=useRef<EnginePreferences>(loadEnginePreferences())
   const budgetRef=useRef<SearchBudget>({mode:'depth',depth:loadEnginePreferences().depth})
   const recognizer=useRef(new BoardPieceRecognizer())
+  const onnxRecognizer=useRef<OnnxScreenRecognizer|null>(null)
+  const inferenceInFlight=useRef(false)
   const temporalConsensus=useRef(new TemporalBoardConsensus(5,3))
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
@@ -71,7 +74,7 @@ export default function ScreenRecognitionPanel() {
   rectRef.current=rect; flippedRef.current=flipped
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
-  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  const stopEngine=useCallback(()=>{onnxRecognizer.current?.dispose();onnxRecognizer.current=null;inferenceInFlight.current=false;engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
   const analyzeCurrentGame=()=>{
     const instance=engineRef.current
     if(!instance||!engineReadyRef.current)return
@@ -115,8 +118,8 @@ export default function ScreenRecognitionPanel() {
       if(!activeRect&&autoLocateLastAttempt.current===0){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
       if(!activeRect||!recognizer.current.calibrated)return
       if(!isValidBoardRect(activeRect,image)){setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
+      const processRecognition=(rawResult: import('./recognition').RecognitionResult)=>{
       try{
-        const rawResult=recognizer.current.recognize(image,activeRect,flippedRef.current)
         const result=temporalConsensus.current.push(rawResult)
         if(!result){setPositionStatus('Estabilizando a leitura visual…');return}
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
@@ -128,6 +131,13 @@ export default function ScreenRecognitionPanel() {
           analyzeCurrentGame()
         }else{setPositionStatus('Posição reconhecida e sincronizada.');analyzeCurrentGame()}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
+      }
+      const neural=onnxRecognizer.current
+      if(neural){
+        if(inferenceInFlight.current)return
+        inferenceInFlight.current=true
+        void neural.recognize(image,activeRect,flippedRef.current).then(processRecognition).catch(()=>processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))).finally(()=>{inferenceInFlight.current=false})
+      }else processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))
     }})
     controllerRef.current=session
     try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
@@ -156,6 +166,10 @@ export default function ScreenRecognitionPanel() {
       const alignedRect=refineBoardRect(image,activeRect)
       rectRef.current=alignedRect;setRect(alignedRect)
       recognizer.current.calibrateFromFen(image,alignedRect,fen,flippedRef.current)
+      onnxRecognizer.current?.dispose();onnxRecognizer.current=null
+      const optionalNeural=new OnnxScreenRecognizer(import.meta.env.BASE_URL+'models/square-classifier.production.onnx')
+      onnxRecognizer.current=optionalNeural
+      void optionalNeural.ready().then(backend=>{if(onnxRecognizer.current===optionalNeural)setPositionStatus('Modelo ONNX local ativo ('+backend.toUpperCase()+').')}).catch(()=>{if(onnxRecognizer.current===optionalNeural){optionalNeural.dispose();onnxRecognizer.current=null}})
       const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
