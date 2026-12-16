@@ -45,7 +45,7 @@ export class ScreenCaptureController {
     this.options.onStatus?.('requesting')
     try {
       this.stream = await mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30, max: 30 } },
+        video: { frameRate: { ideal: 120, max: 120 } },
         audio: false,
       })
       if (this.stopped) {
