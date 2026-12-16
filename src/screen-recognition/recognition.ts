@@ -171,6 +171,13 @@ export class BoardPieceRecognizer {
       for(const source of sources) for(let index=0;index<values.length;index++) values[index]+=source.values[index]/sources.length
       return [{code,values,norm:norm(values)}]
     })
+    const verification=this.recognize(image,rect,flipped)
+    const expected=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    const mismatches=verification.board.reduce((count,piece,index)=>count+(verification.uncertain.includes(index)||piece!==expected[index]?1:0),0)
+    if(mismatches>6) {
+      this.templates=[]
+      throw new Error('A calibração visual não passou na verificação: '+mismatches+' casas foram lidas incorretamente. Ajuste o contorno, a orientação ou o FEN e calibre novamente.')
+    }
   }
 
   recognize(image: ImageData, rect: BoardRect, flipped = false): RecognitionResult {
