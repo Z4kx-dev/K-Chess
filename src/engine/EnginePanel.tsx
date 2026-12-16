@@ -11,7 +11,7 @@ type Props = { fen: string; pgn: string; result: string; turn: 'w' | 'b'; finish
 function maxDeviceThreads() {
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2
   const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches
-  return Math.max(1, Math.min(mobile ? 2 : 8, cores))
+  return Math.max(1, Math.min(mobile ? 1 : 4, cores))
 }
 const profiles = [
   { name: 'Casual', skill: 4, elo: 1500, depth: 8, hash: 16, multiPv: 1, threads: 1 },
