@@ -75,16 +75,21 @@ export function boardSignature(board: CellCode[]) { return board.map(piece=>piec
 
 export class BoardPieceRecognizer {
   private templates: Template[] = []
+  private emptyEnergy = 0.03
   get calibrated() { return this.templates.length === 12 }
 
   calibrateInitialPosition(image: ImageData, rect: BoardRect, flipped = false) {
     const templates: Template[] = []
+    const emptySamples: number[] = []
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const code = flipped ? expectedStart(7-row,7-col) : expectedStart(row,col)
-      if(!code) continue
       const patch=squarePatch(image,rect,row,col)
-      templates.push({code,values:patch,norm:norm(patch)})
+      if(!code) { emptySamples.push(norm(patch)); continue }
+      const patchNorm=norm(patch)
+      if(patchNorm<0.055) throw new Error('A posição inicial não foi reconhecida com clareza. Confirme que as 32 peças estão visíveis e marque o tabuleiro inteiro.')
+      templates.push({code,values:patch,norm:patchNorm})
     }
+    this.emptyEnergy=emptySamples.reduce((sum,value)=>sum+value,0)/Math.max(1,emptySamples.length)
     // Calibration is only valid if all twelve piece classes occur in the
     // standard initial arrangement; duplicated classes intentionally share samples.
     this.templates=PIECES.map(code=>{
@@ -92,7 +97,6 @@ export class BoardPieceRecognizer {
       if(!source) throw new Error('Não foi possível criar o modelo visual das peças.')
       return source
     })
-    void flipped
   }
 
   recognize(image: ImageData, rect: BoardRect, flipped = false): RecognitionResult {
@@ -103,7 +107,7 @@ export class BoardPieceRecognizer {
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const patch=squarePatch(image,rect,row,col)
       const energy=norm(patch)
-      if(energy < 0.055) { board.push(null); totalConfidence+=1; continue }
+      if(energy < Math.max(0.055,this.emptyEnergy*1.7)) { board.push(null); totalConfidence+=1; continue }
       const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
       const best=ranked[0]
       const margin=best.score-ranked[1].score
