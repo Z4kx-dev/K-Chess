@@ -70,7 +70,7 @@ describe('interface principal', () => {
 
   it('promove um peão com escolha explícita da peça', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     fireEvent.click(screen.getByRole('gridcell', { name: 'a7 peça branca' }))
@@ -83,7 +83,7 @@ describe('interface principal', () => {
 
   it('promove corretamente também ao soltar uma peça arrastada', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     const pawn = screen.getByRole('gridcell', { name: 'a7 peça branca' }).querySelector('.piece')!
@@ -98,7 +98,7 @@ describe('interface principal', () => {
 
   it('rejeita uma importação FEN inválida sem substituir a posição', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: 'isso não é FEN' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     expect(screen.getByRole('dialog', { name: 'Importar posição ou partida' })).toBeTruthy()
