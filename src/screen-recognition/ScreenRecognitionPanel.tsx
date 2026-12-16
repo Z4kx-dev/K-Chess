@@ -6,7 +6,7 @@ import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
 import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
-import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
+import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
 const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
@@ -147,7 +147,9 @@ export default function ScreenRecognitionPanel() {
     const image=latestImage.current,activeRect=rectRef.current
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
-      recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
+      const alignedRect=refineBoardRect(image,activeRect)
+      rectRef.current=alignedRect;setRect(alignedRect)
+      recognizer.current.calibrateFromFen(image,alignedRect,fen,flippedRef.current)
       const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
