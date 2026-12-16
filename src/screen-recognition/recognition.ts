@@ -65,7 +65,7 @@ export function locateBoard(image: ImageData): BoardRect | null {
     return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
   }
   for(let size=minSize;size<=maxSize;size+=Math.max(4,Math.floor(size/16))){
-    const positionStep=Math.max(5,Math.floor(size/8))
+    const positionStep=Math.max(8,Math.floor(size/4))
     for(let y=0;y+size<=height;y+=positionStep) for(let x=0;x+size<=width;x+=positionStep){
       let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
       for(let row=0;row<8;row++) for(let col=0;col<8;col++){
