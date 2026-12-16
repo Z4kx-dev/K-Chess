@@ -118,28 +118,34 @@ export function boardSignature(board: CellCode[]) { return board.map(piece=>piec
 export class BoardPieceRecognizer {
   private templates: Template[] = []
   private emptyEnergy = 0.03
-  get calibrated() { return this.templates.length === 12 }
+  get calibrated() { return this.templates.length > 0 }
 
   calibrateInitialPosition(image: ImageData, rect: BoardRect, flipped = false) {
-    const templates: Template[] = []
-    const emptySamples: number[] = []
+    this.calibrateFromFen(image,rect,START,flipped)
+  }
+
+  calibrateFromFen(image: ImageData, rect: BoardRect, fen: string, flipped = false) {
+    const position=new Chess(fen)
+    const samples: Template[]=[]
+    const emptySamples: number[]=[]
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
-      const code = flipped ? expectedStart(7-row,7-col) : expectedStart(row,col)
+      const square=indexToSquare(row*8+col,flipped)
+      const piece=position.get(square)
+      const code:PieceCode|null=piece?(piece.color==='w'?piece.type.toUpperCase():piece.type) as PieceCode:null
       const patch=squarePatch(image,rect,row,col)
-      if(!code) { emptySamples.push(norm(patch)); continue }
+      if(!code){emptySamples.push(norm(patch));continue}
       const patchNorm=norm(patch)
-      if(patchNorm<0.055) throw new Error('A posição inicial não foi reconhecida com clareza. Confirme que as 32 peças estão visíveis e marque o tabuleiro inteiro.')
-      templates.push({code,values:patch,norm:patchNorm})
+      if(patchNorm<0.055) throw new Error('A FEN-base não corresponde à imagem ou há peças encobertas. Confira a posição e a região selecionada.')
+      samples.push({code,values:patch,norm:patchNorm})
     }
+    if(!samples.length) throw new Error('A FEN-base não contém peças reconhecíveis.')
     this.emptyEnergy=emptySamples.reduce((sum,value)=>sum+value,0)/Math.max(1,emptySamples.length)
-    // Calibration is only valid if all twelve piece classes occur in the
-    // standard initial arrangement; duplicated classes intentionally share samples.
-    this.templates=PIECES.map(code=>{
-      const sources=templates.filter(item=>item.code===code)
-      if(!sources.length) throw new Error('Não foi possível criar o modelo visual das peças.')
+    this.templates=PIECES.flatMap(code=>{
+      const sources=samples.filter(item=>item.code===code)
+      if(!sources.length)return []
       const values=new Float32Array(sources[0].values.length)
       for(const source of sources) for(let index=0;index<values.length;index++) values[index]+=source.values[index]/sources.length
-      return {code,values,norm:norm(values)}
+      return [{code,values,norm:norm(values)}]
     })
   }
 
@@ -154,7 +160,7 @@ export class BoardPieceRecognizer {
       if(energy < Math.max(0.055,this.emptyEnergy*1.7)) { board.push(null); totalConfidence+=1; continue }
       const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
       const best=ranked[0]
-      const margin=best.score-ranked[1].score
+      const margin=best.score-(ranked[1]?.score??-1)
       const confidence=Math.max(0,Math.min(1,(best.score+1)/2))*Math.min(1,margin*5)
       if(best.score < 0.58 || margin < 0.035) {
         board.push(null)
