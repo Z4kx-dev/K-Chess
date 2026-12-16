@@ -39,7 +39,9 @@ function scoreText(line?: InfoLine) {
   return line.score === null ? '—' : `${line.score > 0 ? '+' : ''}${line.score.toFixed(2)}`
 }
 
-type Props = { onPgnChange?: (pgn: string) => void }\n\nexport default function LiveAnalysisPanel({ onPgnChange }: Props) {
+type Props = { onPgnChange?: (pgn: string) => void }
+
+export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const [platform, setPlatform] = useState<Platform>('lichess')
   const [username, setUsername] = useState('')
   const [games, setGames] = useState<PublicGame[]>([])
