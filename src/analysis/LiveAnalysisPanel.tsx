@@ -39,7 +39,7 @@ function scoreText(line?: InfoLine) {
   return line.score === null ? '—' : `${line.score > 0 ? '+' : ''}${line.score.toFixed(2)}`
 }
 
-export default function LiveAnalysisPanel() {
+type Props = { onPgnChange?: (pgn: string) => void }\n\nexport default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const [platform, setPlatform] = useState<Platform>('lichess')
   const [username, setUsername] = useState('')
   const [games, setGames] = useState<PublicGame[]>([])
@@ -155,6 +155,7 @@ export default function LiveAnalysisPanel() {
       setSelectedGame(game)
       setSnapshot({ fen: chess.fen(), lastMove: chess.history({ verbose: true }).at(-1)?.lan ?? '', white: game.white, black: game.black, gameId: game.id, url: game.url, source: game.provider, status: game.result, pgn: game.pgn })
       setMoveList(chess.history())
+      onPgnChange?.(game.pgn)
       acceptFen(chess.fen(), chess.history({ verbose: true }).at(-1)?.lan ?? '')
       setStatus('Partida arquivada carregada. A engine analisa a posição selecionada, mas o provedor não fornece feed ao vivo para este jogo.')
       setError('')
@@ -242,6 +243,7 @@ export default function LiveAnalysisPanel() {
   const handleCapturePosition = useCallback((update: { fen: string; pgn: string; history: string[]; move: string; san: string; initial: boolean }) => {
     acceptFen(update.fen, update.move)
     setMoveList(update.history)
+    onPgnChange?.(update.pgn)
     setSelectedGame(null)
     setSnapshot({
       fen: update.fen,
@@ -256,7 +258,7 @@ export default function LiveAnalysisPanel() {
     })
     setError('')
     setStatus(update.initial ? 'Posição-base reconhecida e sincronizada.' : `Lance ${update.san} validado pelas regras do xadrez.`)
-  }, [acceptFen])
+  }, [acceptFen, onPgnChange])
 
   const boardFen = fen || snapshot?.fen || ''
   let board: ReturnType<Chess['board']> | null = null
