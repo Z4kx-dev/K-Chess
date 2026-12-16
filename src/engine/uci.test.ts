@@ -122,7 +122,7 @@ describe('ciclo de vida do Worker UCI', () => {
     const startup = engine.initialize()
     worker.emit({ type: 'engine-ready' })
     await startup
-    const pgn = '[Event "Test"]\\n\\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6'
+    const pgn = `[Event "Test"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6`
     engine.analyzePgn(pgn, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 16 })
     expect(worker.messages).toContain('position startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6')
     expect(worker.messages.some(message => message.startsWith('position fen'))).toBe(false)
@@ -136,7 +136,7 @@ describe('ciclo de vida do Worker UCI', () => {
     worker.emit({ type: 'engine-ready' })
     await startup
     const baseFen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1'
-    engine.analyzePgn('1. Kd2 Kd7', baseFen, { mode: 'time', moveTimeMs: 500 })
+    engine.analyzePgn(`[SetUp "1"]\n[FEN "${baseFen}"]\n\n1. Kd2 Kd7`, baseFen, { mode: 'time', moveTimeMs: 500 })
     expect(worker.messages).toContain('position fen 4k3/8/8/8/8/8/8/4K3 w - - 0 1 moves e1d2 e8d7')
     engine.dispose()
   })
