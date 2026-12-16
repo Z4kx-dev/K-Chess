@@ -104,7 +104,7 @@ export default function LiveAnalysisPanel() {
     setLines([])
     setAccuracy(null)
     setAccuracyLabel(nextMove ? 'Calculando precisão do lance recebido' : 'Aguardando próximo lance')
-  }, [budgetMode, depth, moveTime])
+  }, [])
 
   useEffect(() => {
     if (!engineReady || !engineRef.current || !fen) return
@@ -172,12 +172,16 @@ export default function LiveAnalysisPanel() {
       const result = await streamLichessGame(snapshot.gameId, update => {
         if (controller.signal.aborted) return
         try {
-          const next = new Chess(update.fen)
-          setMoveList(previous => {
-            const prior = previous.length
-            const replayed = next.history()
-            return replayed.length >= prior ? replayed : previous
-          })
+          const previousFen = fenRef.current
+          let san = ''
+          if (previousFen && update.lastMove) {
+            try {
+              const previousPosition = new Chess(previousFen)
+              const uci = update.lastMove
+              san = previousPosition.move({ from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square, promotion: uci[4] || 'q' })?.san ?? ''
+            } catch { /* The feed may begin from a position whose prior ply is not in this client. */ }
+          }
+          if (san) setMoveList(previous => [...previous, san])
           acceptFen(update.fen, update.lastMove ?? '')
           setSnapshot(previous => previous ? { ...previous, fen: update.fen, lastMove: update.lastMove ?? '', status: 'started' } : previous)
         } catch { /* Ignore malformed position updates. */ }
@@ -248,6 +252,7 @@ export default function LiveAnalysisPanel() {
       <label>Nickname<input value={username} onChange={event => setUsername(event.target.value)} placeholder="Nome de usuário" maxLength={30} disabled={searching || streaming}/></label>
       <button className="gold-button" onClick={searchPlayer} disabled={searching || !username.trim()}><Search size={14}/>{searching ? 'Pesquisando…' : 'Pesquisar jogador'}</button>
     </div>
+    <div className="live-feed-status" role="status">{status}</div>
     {error && <div className="engine-error" role="alert">{error}</div>}
     {games.length > 0 && <div className="live-analysis-games"><b>Partidas públicas encontradas</b>{games.map(game => <button key={game.id} onClick={() => selectArchivedGame(game)} className={selectedGame?.id === game.id ? 'selected' : ''}><span><strong>{game.white} × {game.black}</strong><small>{game.date} · {game.timeControl} · {game.result}</small></span><ExternalLink size={14}/></button>)}</div>}
     {snapshot && <div className="live-analysis-layout">
