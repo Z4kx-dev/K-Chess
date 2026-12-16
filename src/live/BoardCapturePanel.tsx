@@ -16,7 +16,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const [mode, setMode] = useState<'fen' | 'pgn'>('fen')
   const [seedFen, setSeedFen] = useState(STANDARD_START_FEN)
   const [seedPgn, setSeedPgn] = useState('')
-  const [intervalMs, setIntervalMs] = useState(50)
+  const [intervalMs, setIntervalMs] = useState(0)
   const [capturing, setCapturing] = useState(false)
   const [status, setStatus] = useState('Configure a posição-base e inicie a captura.')
   const [error, setError] = useState('')
@@ -129,7 +129,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       recognizer.warmUp()
       setStatus('Solicitando permissão para compartilhar a tela…')
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30, max: 60 } },
+        video: { frameRate: { ideal: 120, max: 180 } },
         audio: false,
       })
       streamRef.current = stream
@@ -166,7 +166,8 @@ export default function BoardCapturePanel({ onPosition }: Props) {
               if (right > x && bottom > y) boardRegionRef.current = { x, y, width: right - x, height: bottom - y }
             }
           } finally { bitmap.close() }
-          setLastScanMs(Math.round(performance.now() - scanStartedAt))
+          const scanDuration = Math.round(performance.now() - scanStartedAt)
+          if (scanDuration >= 0 && Math.floor(performance.now() / 500) !== Math.floor(scanStartedAt / 500)) setLastScanMs(scanDuration)
           const placement = result.placement
           if (processedRef.current !== placement && candidateRef.current !== placement) {
             candidateRef.current = placement
@@ -227,7 +228,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores. A leitura é aceita assim que o reconhecimento confiável corresponde a um único lance legal.</small>
     </div>
     <div className="capture-actions">
-      <label>Intervalo mínimo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="50">50 ms · até 20 leituras/s</option><option value="75">75 ms · até 13,3 leituras/s</option><option value="100">100 ms · até 10 leituras/s</option><option value="150">150 ms · até 6,7 leituras/s</option><option value="200">200 ms · até 5 leituras/s</option></select></label>
+      <label>Intervalo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="0">0 ms · contínuo, sem espera</option><option value="25">25 ms</option><option value="50">50 ms</option><option value="100">100 ms</option></select></label>
       {!capturing
         ? <button type="button" className="gold-button" onClick={startCapture}><Camera size={14}/> Iniciar captura contínua</button>
         : <button type="button" className="engine-stop" onClick={stopCapture}><CameraOff size={14}/> Parar captura</button>}
