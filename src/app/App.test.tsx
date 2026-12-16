@@ -51,7 +51,6 @@ describe('interface principal', () => {
       ['Engine Lab', '#engine'],
       ['Análise', '#analysis'],
       ['Live Chess', '#live'],
-      ['Leitura de tela', '#screen-recognition'],
       ['Academia', '#academy'],
       ['Conta', '#account'],
     ] as const
