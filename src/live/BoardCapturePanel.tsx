@@ -136,6 +136,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       const scan = async () => {
         if (!activeRef.current || busyRef.current) return
         busyRef.current = true
+        const scanStartedAt = performance.now()
         try {
           const bitmap = await createImageBitmap(video)
           let result: Awaited<ReturnType<typeof scanSource>>
@@ -156,7 +157,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
           stableCountRef.current = 0
         } finally {
           busyRef.current = false
-          if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, Math.max(0, intervalMs - 1))
+          if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, Math.max(0, intervalMs - (performance.now() - scanStartedAt)))
         }
       }
       void scan()
@@ -208,8 +209,8 @@ export default function BoardCapturePanel({ onPosition }: Props) {
     </div>
     <div className="capture-status" role="status">{status}</div>
     <div className="capture-pgn-actions">
-      <button type="button" onClick={() => { if (currentPgn) void navigator.clipboard.writeText(currentPgn).then(() => setStatus('PGN copiado.')).catch(() => setError('Não foi possível copiar o PGN neste navegador.')) }} disabled={!currentPgn}><ClipboardCopy size={13}/> Copiar PGN</button>
-      <button type="button" onClick={() => { if (!currentPgn) return; const url = URL.createObjectURL(new Blob([currentPgn], { type: 'application/x-chess-pgn' })); const link = document.createElement('a'); link.href = url; link.download = 'k-chess-captura.pgn'; link.click(); URL.revokeObjectURL(url) }} disabled={!currentPgn}><Download size={13}/> Baixar PGN</button>
+      <button type="button" onClick={() => { if (!currentPgn) return; void (async () => { try { await navigator.clipboard.writeText(currentPgn); setStatus('PGN copiado.') } catch { setError('Não foi possível copiar o PGN neste navegador.') } })() }} disabled={!currentPgn}><ClipboardCopy size={13}/> Copiar PGN</button>
+      <button type="button" onClick={() => { if (!currentPgn) return; const url = URL.createObjectURL(new Blob([currentPgn], { type: 'application/x-chess-pgn' })); const link = document.createElement('a'); link.href = url; link.download = 'k-chess-captura.pgn'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000) }} disabled={!currentPgn}><Download size={13}/> Baixar PGN</button>
     </div>
     <div className="capture-metrics">
       <span><ShieldCheck size={13}/> Regras completas via chess.js</span>
