@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createRecognizer, type Recognizer } from '@scoriiu/fenshot'
+import { Camera, CameraOff, ImageUp, Radio, ShieldCheck } from 'lucide-react'
+import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
+
+type CaptureUpdate = { fen: string; pgn: string; history: string[]; move: string; san: string; initial: boolean }
+type Props = { onPosition: (update: CaptureUpdate) => void }
+
+const BASE = import.meta.env.BASE_URL
+const recognizerOptions = {
+  modelUrl: `${BASE}vision/chess-tiles-v2.onnx`,
+  wasmPaths: `${BASE}vision/ort/`,
+}
+
+export default function BoardCapturePanel({ onPosition }: Props) {
+  const [mode, setMode] = useState<'fen' | 'pgn'>('fen')
+  const [seedFen, setSeedFen] = useState(STANDARD_START_FEN)
+  const [seedPgn, setSeedPgn] = useState('')
+  const [intervalMs, setIntervalMs] = useState(250)
+  const [capturing, setCapturing] = useState(false)
+  const [status, setStatus] = useState('Configure a posição-base e inicie a captura.')
+  const [error, setError] = useState('')
+  const [lastConfidence, setLastConfidence] = useState<number | null>(null)
+  const [lastMove, setLastMove] = useState('')
+  const [supported, setSupported] = useState(true)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const timerRef = useRef<number | null>(null)
+  const recognizerRef = useRef<Recognizer | null>(null)
+  const reconstructorRef = useRef<BoardReconstructor | null>(null)
+  const activeRef = useRef(false)
+  const busyRef = useRef(false)
+  const candidateRef = useRef('')
+  const stableCountRef = useRef(0)
+  const processedRef = useRef('')
+  const onPositionRef = useRef(onPosition)
+
+  useEffect(() => { onPositionRef.current = onPosition }, [onPosition])
+
+  const getRecognizer = useCallback(() => {
+    if (!recognizerRef.current) recognizerRef.current = createRecognizer(recognizerOptions)
+    return recognizerRef.current
+  }, [])
+
+  const stopCapture = useCallback(() => {
+    activeRef.current = false
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = null
+    streamRef.current?.getTracks().forEach(track => track.stop())
+    streamRef.current = null
+    if (videoRef.current) videoRef.current.srcObject = null
+    setCapturing(false)
+    setStatus('Captura pausada.')
+  }, [])
+
+  useEffect(() => () => {
+    activeRef.current = false
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    streamRef.current?.getTracks().forEach(track => track.stop())
+  }, [])
+
+  const prepareReconstructor = () => {
+    if (mode === 'pgn' && !seedPgn.trim()) throw new Error('Cole um PGN inicial ou selecione a posição inicial.')
+    if (mode === 'fen' && !seedFen.trim()) throw new Error('Informe a FEN completa da posição-base.')
+    return new BoardReconstructor(mode === 'pgn' ? { pgn: seedPgn } : { fen: seedFen })
+  }
+
+  const publishResult = (result: ReturnType<BoardReconstructor['accept']>) => {
+    if (result.kind === 'baseline') {
+      setLastMove('Posição-base sincronizada')
+      setStatus('Tabuleiro sincronizado. Aguardando um lance legal.')
+      onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: '', san: '', initial: true })
+      return
+    }
+    if (result.kind === 'move') {
+      setLastMove(`${result.san} · ${result.move}`)
+      setStatus(`Lance validado: ${result.san}. PGN atualizado.`)
+      onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: result.move, san: result.san, initial: false })
+      return
+    }
+    if (result.kind === 'ambiguous') {
+      setError(`Leitura ambígua: ${result.candidates.join(', ')}. Nenhum lance foi aplicado.`)
+      setStatus('Aguardando uma leitura visual inequívoca.')
+      return
+    }
+    if (result.kind === 'desync') {
+      setError(result.reason)
+      setStatus('Sincronização interrompida. A posição não foi enviada à engine.')
+    }
+  }
+
+  const scanSource = async (source: ImageBitmap | File) => {
+    const result = await getRecognizer().recognize(source)
+    if (!result) throw new Error('Nenhum tabuleiro foi encontrado na imagem.')
+    setLastConfidence(Math.round(result.minConfidence * 100))
+    if (!result.plausible || !result.reliable) {
+      throw new Error(`Leitura visual não confiável (confiança mínima ${Math.round(result.minConfidence * 100)}%). Nenhuma posição foi aceita.`)
+    }
+    return result
+  }
+
+  const startCapture = async () => {
+    if (capturing || activeRef.current) return
+    setError('')
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setSupported(false)
+      setStatus('Este navegador não oferece captura contínua de tela. Use a opção de imagem para importar capturas.')
+      return
+    }
+    try {
+      const reconstructor = prepareReconstructor()
+      reconstructorRef.current = reconstructor
+      candidateRef.current = ''
+      stableCountRef.current = 0
+      processedRef.current = ''
+      const recognizer = getRecognizer()
+      recognizer.warmUp()
+      setStatus('Solicitando permissão para compartilhar a tela…')
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 5, max: 10 } },
+        audio: false,
+      })
+      streamRef.current = stream
+      const video = videoRef.current
+      if (!video) throw new Error('Pré-visualização de captura indisponível.')
+      video.srcObject = stream
+      await video.play()
+      activeRef.current = true
+      setCapturing(true)
+      setStatus('Captura ativa. Selecione a tela ou aba que contém o tabuleiro.')
+      stream.getVideoTracks()[0]?.addEventListener('ended', stopCapture, { once: true })
+
+      const scan = async () => {
+        if (!activeRef.current || busyRef.current) return
+        busyRef.current = true
+        try {
+          const bitmap = await createImageBitmap(video)
+          let result
+          try { result = await scanSource(bitmap) } finally { bitmap.close() }
+          const placement = result.placement
+          if (placement === candidateRef.current) stableCountRef.current += 1
+          else { candidateRef.current = placement; stableCountRef.current = 1 }
+          if (stableCountRef.current >= 2 && processedRef.current !== placement) {
+            processedRef.current = placement
+            setError('')
+            const reconstructed = reconstructorRef.current?.accept(placement)
+            if (reconstructed) publishResult(reconstructed)
+          }
+        } catch (reason) {
+          if (reason instanceof Error && !reason.message.includes('Nenhum tabuleiro')) setError(reason.message)
+          setStatus('Não foi possível validar esta captura. O histórico foi preservado.')
+          candidateRef.current = ''
+          stableCountRef.current = 0
+        } finally {
+          busyRef.current = false
+          if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, intervalMs)
+        }
+      }
+      void scan()
+    } catch (reason) {
+      stopCapture()
+      setError(reason instanceof Error ? reason.message : 'Não foi possível iniciar a captura de tela.')
+      setStatus('Captura não iniciada.')
+    }
+  }
+
+  const importImage = async (file?: File) => {
+    if (!file) return
+    setError('')
+    try {
+      const reconstructor = prepareReconstructor()
+      reconstructorRef.current = reconstructor
+      const result = await scanSource(file)
+      publishResult(reconstructor.accept(result.placement))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Falha ao reconhecer a imagem.')
+    }
+  }
+
+  return <section className="board-capture-panel" aria-labelledby="board-capture-title">
+    <div className="board-capture-heading">
+      <div><span className="engine-kicker"><Radio size={13}/> LIVE BOARD CAPTURE</span><h3 id="board-capture-title">Captura visual do tabuleiro</h3></div>
+      <span className={capturing ? 'capture-state capture-active' : 'capture-state'}>{capturing ? 'CAPTURANDO' : 'PARADA'}</span>
+    </div>
+    <p>Captura autorizada da tela, reconhecimento local por IA e reconstrução de lances legais. As imagens são processadas no navegador e não são enviadas a um servidor.</p>
+    <div className="capture-seed">
+      <div className="capture-seed-tabs">
+        <button type="button" className={mode === 'fen' ? 'selected' : ''} onClick={() => setMode('fen')} disabled={capturing}>Posição-base FEN</button>
+        <button type="button" className={mode === 'pgn' ? 'selected' : ''} onClick={() => setMode('pgn')} disabled={capturing}>Histórico PGN</button>
+      </div>
+      {mode === 'fen'
+        ? <label>FEN completa da posição inicial<textarea value={seedFen} onChange={event => setSeedFen(event.target.value)} rows={2} disabled={capturing}/></label>
+        : <label>PGN da partida até a posição atual<textarea value={seedPgn} onChange={event => setSeedPgn(event.target.value)} rows={3} placeholder={'[Event "Training"]\n\n1. e4 e5 2. Nf3 Nc6'} disabled={capturing}/></label>}
+      <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores.</small>
+    </div>
+    <div className="capture-actions">
+      <label>Intervalo de leitura<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="200">200 ms · 5 leituras/s</option><option value="250">250 ms · 4 leituras/s</option><option value="400">400 ms · 2,5 leituras/s</option><option value="600">600 ms · 1,7 leituras/s</option></select></label>
+      {!capturing
+        ? <button type="button" className="gold-button" onClick={startCapture}><Camera size={14}/> Iniciar captura contínua</button>
+        : <button type="button" className="engine-stop" onClick={stopCapture}><CameraOff size={14}/> Parar captura</button>}
+      <label className="capture-upload"><ImageUp size={14}/> Importar captura<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => { void importImage(event.target.files?.[0]); event.currentTarget.value = '' }} disabled={capturing}/></label>
+    </div>
+    <div className="capture-preview-wrap" hidden={!capturing}>
+      <video ref={videoRef} muted playsInline autoPlay aria-label="Prévia da tela compartilhada"/>
+    </div>
+    <div className="capture-status" role="status">{status}</div>
+    <div className="capture-metrics">
+      <span><ShieldCheck size={13}/> Regras completas via chess.js</span>
+      <span>Confiança mínima: {lastConfidence === null ? '—' : `${lastConfidence}%`}</span>
+      <span>Último lance: {lastMove || '—'}</span>
+    </div>
+    {error && <div className="engine-error" role="alert">{error}</div>}
+    {!supported && <div className="capture-browser-note">A captura automática depende do suporte do navegador a getDisplayMedia. Em celulares, esse recurso pode não estar disponível; a importação de imagem continua disponível.</div>}
+    <small className="capture-fairplay">Use somente em tabuleiros próprios, treino ou análise autorizada. Não use assistência de engine durante partidas competitivas em andamento.</small>
+  </section>
+}
