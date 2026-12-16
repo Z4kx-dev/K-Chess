@@ -108,7 +108,7 @@ def main():
     torch.onnx.export(model, torch.zeros(1, 1, 64, 64), args.output, input_names=["square"], output_names=["logits"], dynamic_axes={"square": {0: "batch"}, "logits": {0: "batch"}}, opset_version=17)
     metadata = {"classes": CLASSES, "input": "grayscale 64x64 float32 normalized to [0,1]", "validation_accuracy": best_accuracy, "held_out_test_accuracy": test_accuracy, "per_class_test_metrics": class_metrics, "dataset_kind": "inspect-manifest-and-provenance-before-claiming-real-site-accuracy"}
     args.output.with_suffix(".json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    print(f"Exported {args.output}; synthetic validation accuracy={best_accuracy:.4f}")
+    print(f"Exported {args.output}; validation accuracy={best_accuracy:.4f}")
     print("If training data is synthetic, this is only a pipeline smoke-test. Real theme recognition requires licensed screen captures and a held-out game/session test split.")
 
 
