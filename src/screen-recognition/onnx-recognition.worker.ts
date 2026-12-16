@@ -37,7 +37,9 @@ function makeBatch(message: InferMessage) {
   return batch
 }
 
-const workerScope = self as unknown as { onmessage: ((event: MessageEvent<Incoming>) => void) | null; postMessage: (message: unknown) => void; crossOriginIsolated: boolean }\n\nworkerScope.onmessage = async (event: MessageEvent<Incoming>) => {
+const workerScope = self as unknown as { onmessage: ((event: MessageEvent<Incoming>) => void) | null; postMessage: (message: unknown) => void; crossOriginIsolated: boolean }
+
+workerScope.onmessage = async (event: MessageEvent<Incoming>) => {
   const message = event.data
   if (message.type === 'init') {
     try {
@@ -51,7 +53,7 @@ const workerScope = self as unknown as { onmessage: ((event: MessageEvent<Incomi
       }
       workerScope.postMessage({ type: 'ready', backend })
     } catch (error) {
-      self.postMessage({ type: 'unavailable', message: error instanceof Error ? error.message : 'Modelo ONNX indisponível.' })
+      workerScope.postMessage({ type: 'unavailable', message: error instanceof Error ? error.message : 'Modelo ONNX indisponível.' })
     }
     return
   }
@@ -81,8 +83,8 @@ const workerScope = self as unknown as { onmessage: ((event: MessageEvent<Incomi
       else uncertain.push(canonicalIndex)
       confidence += best.probability
     }
-    self.postMessage({ type: 'result', id: message.id, result: { board, evidence, uncertain, confidence: confidence / 64 }, backend })
+    workerScope.postMessage({ type: 'result', id: message.id, result: { board, evidence, uncertain, confidence: confidence / 64 }, backend })
   } catch (error) {
-    self.postMessage({ type: 'failed', id: message.id, message: error instanceof Error ? error.message : 'Falha na inferência ONNX.' })
+    workerScope.postMessage({ type: 'failed', id: message.id, message: error instanceof Error ? error.message : 'Falha na inferência ONNX.' })
   }
 }
