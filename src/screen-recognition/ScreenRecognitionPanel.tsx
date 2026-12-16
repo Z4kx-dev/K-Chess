@@ -46,6 +46,8 @@ export default function ScreenRecognitionPanel() {
   const lastFen=useRef('')
   const selecting=useRef<{x:number;y:number}|null>(null)
   const autoLocateLastAttempt=useRef(0)
+  const engineWarmupRef=useRef<Promise<void>|null>(null)
+  const receivedFrameCount=useRef(0)
   const [status,setStatus]=useState<CaptureStatus>('idle')
   const [message,setMessage]=useState('')
   const [frames,setFrames]=useState(0)
@@ -67,26 +69,43 @@ export default function ScreenRecognitionPanel() {
   rectRef.current=rect; flippedRef.current=flipped
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
-  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  const prepareEngine=()=>{
+    if(engineWarmupRef.current)return engineWarmupRef.current
+    const settings=loadEnginePreferences()
+    const instance=new UciEngine()
+    engineRef.current=instance
+    instance.onLine(line=>{
+      if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv))
+      if(line.type==='error')setMessage(line.message)
+    })
+    const pending=instance.initialize()
+      .then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.min(settings.threads,maxScreenEngineThreads()),maxAccuracy:settings.maxAccuracy}))
+      .then(()=>{if(engineRef.current===instance){engineReadyRef.current=true;setEngineReady(true)}})
+      .catch(error=>{if(engineRef.current===instance)stopEngine();throw error})
+    engineWarmupRef.current=pending
+    return pending
+  }
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
   const start=async()=>{
-    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
-    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);receivedFrameCount.current=0;setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
+    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:180,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='capturing')void prepareEngine().catch(()=>{});if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
       if(canvas){if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height}
-      setFrames(count=>count+1)
+      receivedFrameCount.current+=1
+      if(receivedFrameCount.current%5===0)setFrames(count=>count+5)
       const activeRect=rectRef.current
-      if(!activeRect&&performance.now()-autoLocateLastAttempt.current>=1200){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
+      if(!activeRect&&autoLocateLastAttempt.current===0){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
       if(!activeRect||!recognizer.current.calibrated)return
       if(!isValidBoardRect(activeRect,image)){setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
       try{
         const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
-        if(result.uncertain.length||result.confidence<0.12){setPositionStatus('Leitura visual temporariamente incerta. Mantendo a última posição válida e a análise da engine.');return}
-        const next=advancePosition(gameRef.current,result.board)
-        if(next.status==='ambiguous'){setPositionStatus('Mudança visual ambígua. Mantendo a última posição válida e a análise até a próxima leitura confiável.');return}
+        if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
+        const next=advancePosition(gameRef.current,result.board,2,result.uncertain)
+        if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
           if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
@@ -120,12 +139,14 @@ export default function ScreenRecognitionPanel() {
       recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
       const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
-      setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
-      const instance=new UciEngine();engineRef.current=instance
-      instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
-      void instance.initialize().then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.min(settings.threads,maxScreenEngineThreads()),maxAccuracy:settings.maxAccuracy})).then(()=>{
-        engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,settings.budgetMode==='time'?{mode:'time',moveTimeMs:settings.moveTime}:{mode:'depth',depth:settings.depth})
-      }).catch(error=>{stopEngine();setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.')})
+      setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
+      void prepareEngine().then(()=>{
+        const instance=engineRef.current
+        if(!instance||!engineReadyRef.current)return
+        const initialFen=gameRef.current.fen();lastFen.current=initialFen
+        instance.analyze(initialFen,budgetRef.current)
+        setPositionStatus('Tabuleiro calibrado. Reconhecimento de lances ativo.')
+      }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.'))
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
