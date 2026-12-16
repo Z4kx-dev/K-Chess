@@ -5,6 +5,7 @@ import { UciEngine, type EngineLine } from '../engine/uci'
 import { fetchChessComGames, fetchLichessGames, type PublicGame } from '../live/public-games'
 import { fetchLichessCurrentGame, streamLichessGame, fetchLichessGamePgn } from '../live/lichess-api'
 import { classifyMove } from './classify'
+import BoardCapturePanel from '../live/BoardCapturePanel'
 
 type Platform = 'chesscom' | 'lichess'
 type BudgetMode = 'depth' | 'time'
@@ -238,6 +239,25 @@ export default function LiveAnalysisPanel() {
     } finally { if (mountedRef.current) setEngineLoading(false) }
   }
 
+  const handleCapturePosition = useCallback((update: { fen: string; pgn: string; history: string[]; move: string; san: string; initial: boolean }) => {
+    acceptFen(update.fen, update.move)
+    setMoveList(update.history)
+    setSelectedGame(null)
+    setSnapshot({
+      fen: update.fen,
+      lastMove: update.move,
+      white: 'Brancas',
+      black: 'Pretas',
+      gameId: 'captura-local',
+      url: '',
+      source: 'Captura local',
+      status: 'captured',
+      pgn: update.pgn,
+    })
+    setError('')
+    setStatus(update.initial ? 'Posição-base reconhecida e sincronizada.' : `Lance ${update.san} validado pelas regras do xadrez.`)
+  }, [acceptFen])
+
   const boardFen = fen || snapshot?.fen || ''
   let board: ReturnType<Chess['board']> | null = null
   try { if (boardFen) board = new Chess(boardFen).board() } catch { board = null }
@@ -253,6 +273,7 @@ export default function LiveAnalysisPanel() {
       <button className="gold-button" onClick={searchPlayer} disabled={searching || !username.trim()}><Search size={14}/>{searching ? 'Pesquisando…' : 'Pesquisar jogador'}</button>
     </div>
     <div className="live-feed-status" role="status">{status}</div>
+    <BoardCapturePanel onPosition={handleCapturePosition}/>
     {error && <div className="engine-error" role="alert">{error}</div>}
     {games.length > 0 && <div className="live-analysis-games"><b>Partidas públicas encontradas</b>{games.map(game => <button key={game.id} onClick={() => selectArchivedGame(game)} className={selectedGame?.id === game.id ? 'selected' : ''}><span><strong>{game.white} × {game.black}</strong><small>{game.date} · {game.timeControl} · {game.result}</small></span><ExternalLink size={14}/></button>)}</div>}
     {snapshot && <div className="live-analysis-layout">
@@ -263,7 +284,7 @@ export default function LiveAnalysisPanel() {
           <svg className="live-analysis-arrows" viewBox="0 0 100 100" preserveAspectRatio="none">{arrowLines.map(line => { const move = uciMove(line.pv[0]); const from = squareCenter(move.slice(0, 2)); const to = squareCenter(move.slice(2, 4)); const color = arrowColors[Math.min(4, line.multipv - 1)]; return <g key={line.multipv} opacity={1 - (line.multipv - 1) * .12}><defs><marker id={`live-arrow-${line.multipv}`} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill={color}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={color} strokeWidth="1.45" strokeLinecap="round" markerEnd={`url(#live-arrow-${line.multipv})`}/></g> })}</svg></div>}
         </div>
         <div className="live-player-line"><b>{snapshot.white}</b><span>BRANCAS</span></div>
-        <div className="live-game-meta"><span>{snapshot.source} · {snapshot.gameId}</span><a href={snapshot.url} target="_blank" rel="noreferrer">Abrir partida <ExternalLink size={12}/></a></div>
+        <div className="live-game-meta"><span>{snapshot.source} · {snapshot.gameId}</span>{snapshot.url && <a href={snapshot.url} target="_blank" rel="noreferrer">Abrir partida <ExternalLink size={12}/></a>}</div>
         <div className="live-move-list"><b>LANCES DA PARTIDA</b><div>{moveList.length ? Array.from({ length: Math.ceil(moveList.length / 2) }, (_, index) => <span key={index}><i>{index + 1}.</i> {moveList[index * 2]} <strong>{moveList[index * 2 + 1] ?? ''}</strong></span>) : <small>Aguardando lances do provedor.</small>}</div></div>
       </div>
       <div className="live-engine-column">
@@ -279,7 +300,7 @@ export default function LiveAnalysisPanel() {
           {budgetMode === 'depth' ? <label>Profundidade <b>{depth}</b><input type="range" min="5" max="50" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={engineReady}/></label> : <label>Tempo por posição <b>{(moveTime / 1000).toFixed(1)}s</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event => setMoveTime(Number(event.target.value))} disabled={engineReady}/></label>}
           <small>Hash máximo disponibilizado nesta build: 64 MB. As opções de força são mutuamente exclusivas: Elo interno ou nível, nunca ambos.</small>
         </div>
-        {platform === 'lichess' && snapshot.status === 'started' && <div className="live-stream-controls"><span><Radio size={13}/> Feed Lichess · atraso oficial de 3 lances</span><button className="engine-secondary" onClick={streaming ? stopStream : startLichessStream} disabled={false}>{streaming ? 'Parar feed' : 'Acompanhar posições'}</button></div>}
+        {platform === 'lichess' && snapshot.source === 'Lichess' && snapshot.status === 'started' && <div className="live-stream-controls"><span><Radio size={13}/> Feed Lichess · atraso oficial de 3 lances</span><button className="engine-secondary" onClick={streaming ? stopStream : startLichessStream} disabled={false}>{streaming ? 'Parar feed' : 'Acompanhar posições'}</button></div>}
       </div>
     </div>}
     <div className="live-analysis-legend">{['Melhor lance','2ª melhor','3ª melhor','4ª melhor','5ª melhor'].map((label,index)=><span key={label}><i style={{ background: arrowColors[index] }}/>{label}</span>)}</div>
