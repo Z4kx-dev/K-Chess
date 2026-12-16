@@ -247,7 +247,7 @@ export class TemporalBoardConsensus {
     if (frame.board.length !== 64) throw new Error('A observação precisa conter exatamente 64 casas.')
     this.frames.push(frame)
     if (this.frames.length > this.windowSize) this.frames.shift()
-    const votesRequired = Math.min(this.requiredVotes, this.frames.length)
+    const votesRequired = this.frames.length < this.requiredVotes ? 2 : this.requiredVotes
     const board: CellCode[] = []
     const uncertain: number[] = []
     let confidence = 0
@@ -279,6 +279,7 @@ export class TemporalBoardConsensus {
     // Only commit a new stable board when every square has a sufficiently
     // supported observation. Uncertain squares retain their previous value.
     this.stableBoard = board.slice()
+    if (this.frames.length < this.requiredVotes) return null
     return { board, confidence: confidence / 64, uncertain }
   }
 }
