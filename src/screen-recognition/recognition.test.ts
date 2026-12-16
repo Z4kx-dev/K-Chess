@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { advancePosition, boardSignature, boardToFenPlacement, createSeedGame, type CellCode } from './recognition'
+import { advancePosition, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, type CellCode } from './recognition'
 
 describe('screen recognition position model', () => {
   it('starts from a legal standard chess position', () => {
@@ -37,6 +37,29 @@ describe('screen recognition position model', () => {
     const board=later.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
     expect(advancePosition(game,board).status).toBe('ambiguous')
   })
+  it('locates a high-contrast 8 by 8 board in a captured frame', () => {
+    const image = new ImageData(320, 320)
+    for (let y = 0; y < 320; y++) for (let x = 0; x < 320; x++) {
+      const offset = (y * 320 + x) * 4
+      image.data[offset] = 28; image.data[offset + 1] = 32; image.data[offset + 2] = 40; image.data[offset + 3] = 255
+    }
+    const originX = 64, originY = 64, boardSize = 192, cell = boardSize / 8
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+      const value = (row + col) % 2 === 0 ? 225 : 65
+      for (let y = Math.floor(originY + row * cell); y < originY + (row + 1) * cell; y++) {
+        for (let x = Math.floor(originX + col * cell); x < originX + (col + 1) * cell; x++) {
+          const offset = (y * 320 + x) * 4
+          image.data[offset] = value; image.data[offset + 1] = value; image.data[offset + 2] = value; image.data[offset + 3] = 255
+        }
+      }
+    }
+    const found = locateBoard(image)
+    expect(found).not.toBeNull()
+    expect(Math.abs((found?.x ?? 0) - originX)).toBeLessThan(20)
+    expect(Math.abs((found?.y ?? 0) - originY)).toBeLessThan(20)
+    expect(Math.abs((found?.size ?? 0) - boardSize)).toBeLessThan(20)
+  })
+
   it('does not treat a repeated board as a new move', () => {
     const game=new Chess()
     const board=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
