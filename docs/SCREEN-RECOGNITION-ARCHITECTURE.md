@@ -103,7 +103,7 @@ A evolução correta é um pipeline híbrido, não substituir regras de xadrez p
 5. **Resincronização:** quando nenhuma hipótese legal for confiável, pausar a análise e solicitar nova calibração/FEN, sem inventar lances.
 6. **Runtime:** quando houver um modelo treinado, preferir ONNX Runtime Web com WebGPU quando disponível e fallback WASM SIMD, executado fora da thread principal. O modelo precisa carregar localmente e funcionar sem serviço remoto.
 
-A decodificação legal já é parcialmente aplicada pelo reconstrutor atual: compara o tabuleiro observado com posições alcançáveis por sequências legais de até dois meios-lances e rejeita resultados ambíguos. A etapa probabilística por casa ainda não está implementada.
+A decodificação legal agora também aceita distribuições de probabilidade por casa. Ela compara posições alcançáveis por até dois meios-lances, calcula a verossimilhança média de cada hipótese e exige ganho e margem mínimos antes de alterar o histórico. Se a evidência não distinguir uma hipótese, não aplica lance. O caminho determinístico anterior permanece como fallback.
 
 ## 3.4. Dataset e validação necessários
 
@@ -166,3 +166,4 @@ Falhas recuperáveis: navegador não suportado, permissão negada, captura encer
 - [ ] Validação em navegadores desktop e temas reais diversos.
 
 **Não considerar a implementação pronta para uso geral enquanto os itens pendentes não forem aprovados.**
+\n\nO gerador e o treinador de bootstrap sintético estão em `scripts/generate-recognition-dataset.py` e `scripts/train-square-classifier.py`. O pipeline exporta ONNX, mas seus dados usam glifos vetoriais sintéticos e não são representativos dos temas reais. O CI valida a geração e o manifesto, não treina nem publica um modelo para produção. A inferência ONNX ainda não está conectada ao painel, pois fazê-lo sem modelo treinado em capturas reais produziria falsa confiança. Consulte `docs/SCREEN-RECOGNITION-MODEL-PIPELINE.md`.\n
