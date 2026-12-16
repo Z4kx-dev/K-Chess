@@ -42,7 +42,9 @@ jobs:
       - name: Install pinned Emscripten 7.0.0 locally
         shell: bash
         run: |
-          git clone --depth 1 https://github.com/emscripten-core/emsdk.git .emsdk
+          if [ ! -d .emsdk/.git ]; then
+            git clone --depth 1 https://github.com/emscripten-core/emsdk.git .emsdk
+          fi
           ./.emsdk/emsdk install 7.0.0
           ./.emsdk/emsdk activate 7.0.0
           source ./.emsdk/emsdk_env.sh
