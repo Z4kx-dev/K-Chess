@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Chess } from 'chess.js'
 import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
-import { UciEngine, type EngineLine } from '../engine/uci'
+import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
+import { loadEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
 import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
 
@@ -20,7 +21,9 @@ export default function ScreenRecognitionPanel() {
   const latestImage=useRef<ImageData|null>(null)
   const rectRef=useRef<BoardRect|null>(null)
   const flippedRef=useRef(false)
-  const depthRef=useRef(14)
+  const depthRef=useRef(loadEnginePreferences().depth)
+  const enginePreferencesRef=useRef<EnginePreferences>(loadEnginePreferences())
+  const budgetRef=useRef<SearchBudget>({mode:'depth',depth:loadEnginePreferences().depth})
   const recognizer=useRef(new BoardPieceRecognizer())
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
@@ -41,9 +44,12 @@ export default function ScreenRecognitionPanel() {
   const [uncertain,setUncertain]=useState(0)
   const [lines,setLines]=useState<Extract<EngineLine,{type:'info'}>[]>([])
   const [engineReady,setEngineReady]=useState(false)
-  const [depth,setDepth]=useState(14)
-  const [multiPv,setMultiPv]=useState(3)
+  const [depth,setDepth]=useState(()=>loadEnginePreferences().depth)
+  const [multiPv,setMultiPv]=useState(()=>loadEnginePreferences().multiPv)
+  const [budgetMode,setBudgetMode]=useState<'depth'|'time'>(()=>loadEnginePreferences().budgetMode)
+  const [moveTime,setMoveTime]=useState(()=>loadEnginePreferences().moveTime)
   rectRef.current=rect; flippedRef.current=flipped; depthRef.current=depth
+  budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
   const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
@@ -67,7 +73,7 @@ export default function ScreenRecognitionPanel() {
         if(next.status==='ambiguous'){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Mudança ambígua: mais de dois meios-lances entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
-          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
+          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
         }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,{mode:'depth',depth:depthRef.current})}}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
     }})
@@ -97,20 +103,22 @@ export default function ScreenRecognitionPanel() {
     try{
       recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
       const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
+      const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)
       setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
       const instance=new UciEngine();engineRef.current=instance
       instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
-      void instance.initialize().then(()=>instance.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))})).then(()=>{
-        engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,{mode:'depth',depth:depthRef.current})
+      void instance.initialize().then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy})).then(()=>{
+        engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,settings.budgetMode==='time'?{mode:'time',moveTimeMs:settings.moveTime}:{mode:'depth',depth:settings.depth})
       }).catch(error=>{stopEngine();setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.')})
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
-  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');if(engineReadyRef.current)engineRef.current?.analyze(next.fen(),{mode:'depth',depth:depthRef.current})}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');if(engineReadyRef.current)engineRef.current?.analyze(next.fen(),budgetRef.current)}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
-    void engineRef.current.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),{mode:'depth',depth})).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
-  },[depth,multiPv,engineReady,calibrated])
+    const settings=enginePreferencesRef.current
+    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),budgetRef.current)).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+  },[depth,multiPv,budgetMode,moveTime,engineReady,calibrated])
 
   const image=latestImage.current
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
@@ -132,7 +140,7 @@ export default function ScreenRecognitionPanel() {
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
     <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
-    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{[10,12,14,16,18,20].map(value=><option key={value} value={value}>{value}</option>)}</select></label><label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label></div>
+    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Orçamento<select value={budgetMode} onChange={event=>setBudgetMode(event.target.value as 'depth'|'time')}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>{budgetMode==='depth'?<label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{Array.from({length:16},(_,index)=>index+5).map(value=><option key={value} value={value}>{value}</option>)}</select></label>:<label>Tempo por lance<select value={moveTime} onChange={event=>setMoveTime(Number(event.target.value))}>{[100,250,500,750,1000,1500,2000,3000,5000].map(value=><option key={value} value={value}>{value} ms</option>)}</select></label>}<label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label><button className="engine-secondary" onClick={()=>{const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)}}>Usar limites do Engine Lab</button></div>
       {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
     </div>
     {message&&<div className="engine-error" role="status">{message}</div>}
