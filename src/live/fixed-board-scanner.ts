@@ -15,6 +15,83 @@ function getSession() {
   return sessionPromise
 }
 
+type InferenceWorkerMessage =
+  | { type: 'ready' }
+  | { type: 'init-error'; error: string }
+  | { type: 'result'; id: number; probabilities: ArrayBuffer }
+  | { type: 'error'; id: number; error: string }
+
+type PendingInference = { resolve: (value: Float32Array) => void; reject: (error: Error) => void; timer: number }
+
+class InferenceWorkerClient {
+  private readonly worker: Worker
+  private readonly ready: Promise<boolean>
+  private resolveReady!: (ready: boolean) => void
+  private pending = new Map<number, PendingInference>()
+  private nextId = 0
+  private failed = false
+
+  constructor() {
+    this.ready = new Promise(resolve => { this.resolveReady = resolve })
+    this.worker = new Worker(new URL('./vision-inference.worker.ts', import.meta.url), { type: 'module' })
+    this.worker.onmessage = event => this.handleMessage(event.data as InferenceWorkerMessage)
+    this.worker.onerror = () => this.fail(new Error('Worker de inferência indisponível.'))
+    this.worker.postMessage({ type: 'init', modelUrl: MODEL_URL, wasmPaths: WASM_PATHS })
+  }
+
+  private handleMessage(message: InferenceWorkerMessage) {
+    if (message.type === 'ready') {
+      this.resolveReady(true)
+      return
+    }
+    if (message.type === 'init-error') {
+      this.resolveReady(false)
+      this.failed = true
+      this.worker.terminate()
+      return
+    }
+    const pending = this.pending.get(message.id)
+    if (!pending) return
+    window.clearTimeout(pending.timer)
+    this.pending.delete(message.id)
+    if (message.type === 'result') pending.resolve(new Float32Array(message.probabilities))
+    else pending.reject(new Error(message.error))
+  }
+
+  private fail(error: Error) {
+    if (this.failed) return
+    this.failed = true
+    this.resolveReady(false)
+    this.worker.terminate()
+    for (const [id, pending] of this.pending) {
+      window.clearTimeout(pending.timer)
+      pending.reject(error)
+      this.pending.delete(id)
+    }
+  }
+
+  async infer(tiles: Float32Array): Promise<Float32Array | null> {
+    if (this.failed || !(await this.ready)) return null
+    const id = ++this.nextId
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.pending.delete(id)
+        this.fail(new Error('Tempo limite do worker de inferência excedido.'))
+        reject(new Error('Tempo limite do worker de inferência excedido.'))
+      }, 15000)
+      this.pending.set(id, { resolve, reject, timer })
+      const transferable = tiles.slice()
+      try {
+        this.worker.postMessage({ type: 'infer', id, tiles: transferable.buffer }, [transferable.buffer])
+      } catch (error) {
+        window.clearTimeout(timer)
+        this.pending.delete(id)
+        reject(error instanceof Error ? error : new Error('Falha ao enviar tiles ao worker.'))
+      }
+    })
+  }
+}
+
 class FrameGrayscale {
   private readonly canvas = document.createElement('canvas')
   private readonly context = this.canvas.getContext('2d', { willReadFrequently: true })
@@ -41,6 +118,7 @@ class FrameGrayscale {
 
 export class FixedBoardScanner {
   private readonly grayscale = new FrameGrayscale()
+  private readonly inferenceWorker = new InferenceWorkerClient()
 
   constructor(private readonly corners: BoardCorners) {
     void getSession().catch(() => { sessionPromise = null })
@@ -55,10 +133,19 @@ export class FixedBoardScanner {
   }
 
   private async scanGray(gray: GrayImage) {
-    const session = await getSession()
     const tiles = extractTiles(gray, this.corners)
-    const output = await session.run({ tiles: new ort.Tensor('float32', tiles, [64, 1024]) })
-    const recognition = probsToPlacement(output.probs.data as Float32Array)
+    let probabilities: Float32Array | null = null
+    try {
+      probabilities = await this.inferenceWorker.infer(tiles)
+    } catch {
+      // Fallback para inferência no thread principal se o worker falhar.
+    }
+    if (!probabilities) {
+      const session = await getSession()
+      const output = await session.run({ tiles: new ort.Tensor('float32', tiles, [64, 1024]) })
+      probabilities = output.probs.data as Float32Array
+    }
+    const recognition = probsToPlacement(probabilities)
     const whiteKings = [...recognition.placement].filter(piece => piece === 'K').length
     const blackKings = [...recognition.placement].filter(piece => piece === 'k').length
     return {
