@@ -21,6 +21,34 @@ describe('screen recognition position model', () => {
     expect(result.status).toBe('advanced')
     expect(result.game.fen()).toBe(after.fen())
   })
+  it('recognizes the black reply after a white move and advances the turn back to white', () => {
+    const game = new Chess()
+    game.move('e4')
+    const afterBlack = new Chess()
+    afterBlack.move('e4')
+    afterBlack.move('e5')
+    const board = afterBlack.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const result = advancePosition(game, board)
+    expect(result.status).toBe('advanced')
+    expect(result.move).toBe('e5')
+    expect(result.game.turn()).toBe('w')
+    expect(result.game.history()).toEqual(['e4', 'e5'])
+  })
+
+  it('recovers consecutive white and black moves when intermediate frames are missed', () => {
+    const game = new Chess()
+    const target = new Chess()
+    target.move('e4')
+    target.move('e5')
+    target.move('Nf3')
+    target.move('Nc6')
+    const board = target.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const result = advancePosition(game, board, 4)
+    expect(result.status).toBe('advanced')
+    expect(result.game.history()).toEqual(['e4', 'e5', 'Nf3', 'Nc6'])
+    expect(result.game.turn()).toBe('w')
+  })
+
   it('preserves the complete PGN history across successive recognized frames', () => {
     const game = new Chess()
     const afterWhite = new Chess()
