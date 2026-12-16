@@ -33,7 +33,7 @@ function assertRecognizedPlacement(placement: string) {
   }
   if (/[PK]\\d/.test(placement)) throw new Error('Peça inválida na posição reconhecida.')
   const expanded = rows.map(row => row.replace(/[1-8]/g, n => '.'.repeat(Number(n))))
-  if (expanded.some(row => row[0] === 'P' || row[0] === 'p' || row[7] === 'P' || row[7] === 'p')) {
+  if ([...expanded[0], ...expanded[7]].some(piece => piece === 'P' || piece === 'p')) {
     throw new Error('Um peão foi reconhecido na primeira ou na oitava fileira.')
   }
   let valid = false
