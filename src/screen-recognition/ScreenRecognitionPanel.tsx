@@ -227,4 +227,5 @@ function ScreenRecognitionPanel() {
     {message&&<div className="engine-error" role="status">{message}</div>}
     <small className="analysis-footnote">O histórico PGN é a fonte da partida. A posição inicial pode ser definida por FEN; os lances seguintes são reproduzidos e enviados ao Stockfish como sequência UCI completa. Se a leitura perder a sequência legal, a análise aguarda sincronização em vez de sobrescrever o histórico. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
   </section>
-}\nexport default memo(ScreenRecognitionPanel)\n
+}
+export default memo(ScreenRecognitionPanel)
