@@ -135,9 +135,9 @@ describe('ciclo de vida do Worker UCI', () => {
     const startup = engine.initialize()
     worker.emit({ type: 'engine-ready' })
     await startup
-    const baseFen = '8/8/8/8/8/8/4K3/6k1 w - - 0 1'
-    engine.analyzePgn('1. Kf3 Kf2', baseFen, { mode: 'time', moveTimeMs: 500 })
-    expect(worker.messages).toContain('position fen 8/8/8/8/8/8/4K3/6k1 w - - 0 1 moves e2f3 g1f2')
+    const baseFen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1'
+    engine.analyzePgn('1. Kd2 Kd7', baseFen, { mode: 'time', moveTimeMs: 500 })
+    expect(worker.messages).toContain('position fen 4k3/8/8/8/8/8/8/4K3 w - - 0 1 moves e1d2 e8d7')
     engine.dispose()
   })
 
