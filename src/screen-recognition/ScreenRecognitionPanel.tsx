@@ -10,6 +10,11 @@ import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
 const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
+function maxScreenEngineThreads() {
+  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2
+  const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches
+  return Math.max(1, Math.min(mobile ? 2 : 8, cores))
+}
 function arrowGeometry(from: {x:number;y:number}, to: {x:number;y:number}, boardSize: number) {
   const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1
   const cell=boardSize/8
@@ -117,7 +122,7 @@ export default function ScreenRecognitionPanel() {
       setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
       const instance=new UciEngine();engineRef.current=instance
       instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
-      void instance.initialize().then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy})).then(()=>{
+      void instance.initialize().then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.min(settings.threads,maxScreenEngineThreads()),maxAccuracy:settings.maxAccuracy})).then(()=>{
         engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,settings.budgetMode==='time'?{mode:'time',moveTimeMs:settings.moveTime}:{mode:'depth',depth:settings.depth})
       }).catch(error=>{stopEngine();setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.')})
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
