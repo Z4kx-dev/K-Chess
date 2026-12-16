@@ -79,7 +79,7 @@ export default function ScreenRecognitionPanel() {
     if(key===lastPgn.current)return
     lastPgn.current=key
     setLines([])
-    instance.analyzePgn(pgn,rootFenRef.current,budgetRef.current)
+    void instance.analyzePgn(pgn,rootFenRef.current,budgetRef.current).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao atualizar a análise da partida.'))
   }
   const prepareEngine=()=>{
     if(engineWarmupRef.current)return engineWarmupRef.current
@@ -115,10 +115,10 @@ export default function ScreenRecognitionPanel() {
         const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
         if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
-        const next=advancePosition(gameRef.current,result.board,2,result.uncertain)
+        const next=advancePosition(gameRef.current,result.board,4,result.uncertain)
         if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
-          gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
+          gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);const nextSide=next.game.turn()==='w'?'brancas':'pretas';setPositionStatus('Lance detectado: '+next.move+' · vez das '+nextSide)
           analyzeCurrentGame()
         }else{setPositionStatus('Posição reconhecida e sincronizada.');analyzeCurrentGame()}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
