@@ -1,3 +1,4 @@
+import { assertEngineIsolation } from './isolation'
 export type EngineLine =
   | { type: 'ready' }
   | { type: 'info'; depth: number; score: number | null; mate: number | null; pv: string[]; nodes: number | null; nps: number | null; timeMs: number | null; multipv: number }
@@ -49,6 +50,7 @@ export class UciEngine {
   private disposed = false
 
   constructor() {
+    assertEngineIsolation()
     this.worker = new Worker(`${import.meta.env.BASE_URL}engines/stockfish-web.worker.js`, { type: 'module' })
     this.worker.onmessage = event => {
       const data: unknown = event.data
@@ -126,6 +128,7 @@ export class UciEngine {
   private send(command: string) { if (!this.disposed) this.worker.postMessage(command) }
 
   async initialize() {
+    assertEngineIsolation()
     await this.waitFor('startup', 180000)
     const uci = this.waitFor('uci')
     this.send('uci')

@@ -57,8 +57,15 @@ describe('ciclo de vida do Worker UCI', () => {
   beforeEach(() => {
     FakeWorker.instances = []
     vi.stubGlobal('Worker', FakeWorker)
+    Object.defineProperty(window, 'crossOriginIsolated', { configurable: true, value: true })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('bloqueia a criação do Worker quando o navegador não está isolado', () => {
+    Object.defineProperty(window, 'crossOriginIsolated', { configurable: true, value: false })
+    expect(() => new UciEngine()).toThrow(/isolamento|HTTPS|COOP|Service Worker/i)
+    expect(FakeWorker.instances).toHaveLength(0)
+  })
 
   it('converte o teto de precisão em limites efetivos de Skill Level e Elo', async () => {
     const engine = new UciEngine()
