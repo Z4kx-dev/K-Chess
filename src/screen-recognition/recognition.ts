@@ -57,6 +57,44 @@ function indexToSquare(index: number, flipped: boolean): Square {
   const rank = flipped ? row+1 : 8-row
   return (FILES[file] + rank) as Square
 }
+
+export function locateBoard(image: ImageData): BoardRect | null {
+  const minSize = Math.max(144, Math.floor(Math.min(image.width, image.height) * 0.2))
+  const maxSize = Math.floor(Math.min(image.width, image.height) * 0.94)
+  let best: { rect: BoardRect; score: number; contrast: number } | null = null
+  const luminance = (x: number, y: number) => {
+    const px=Math.min(image.width-1,Math.max(0,Math.floor(x)))
+    const py=Math.min(image.height-1,Math.max(0,Math.floor(y)))
+    const offset=(py*image.width+px)*4
+    return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
+  }
+  for(let size=minSize;size<=maxSize;size+=Math.max(6,Math.floor(size/40))) {
+    const positionStep=Math.max(7,Math.floor(size/16))
+    for(let y=0;y+size<=image.height;y+=positionStep) for(let x=0;x+size<=image.width;x+=positionStep) {
+      let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
+      for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
+        const cellX=x+col*size/8,cellY=y+row*size/8,cell=size/8
+        const samples=[
+          luminance(cellX+cell*.2,cellY+cell*.2),
+          luminance(cellX+cell*.8,cellY+cell*.2),
+          luminance(cellX+cell*.2,cellY+cell*.8),
+          luminance(cellX+cell*.8,cellY+cell*.8),
+        ]
+        const value=samples.reduce((sum,item)=>sum+item,0)/4
+        if((row+col)%2===0){evenSum+=value;evenSq+=value*value;evenCount++}
+        else{oddSum+=value;oddSq+=value*value;oddCount++}
+      }
+      const evenMean=evenSum/evenCount,oddMean=oddSum/oddCount
+      const contrast=Math.abs(evenMean-oddMean)
+      const evenVariance=Math.max(0,evenSq/evenCount-evenMean*evenMean)
+      const oddVariance=Math.max(0,oddSq/oddCount-oddMean*oddMean)
+      const score=contrast-.35*(Math.sqrt(evenVariance)+Math.sqrt(oddVariance))
+      if(!best||score>best.score)best={rect:{x,y,size},score,contrast}
+    }
+  }
+  return best&&best.contrast>=.075&&best.score>=.035?best.rect:null
+}
+
 export function boardToFenPlacement(board: CellCode[]) {
   const ranks: string[] = []
   for (let row=0;row<8;row++) {
