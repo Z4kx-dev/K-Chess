@@ -15,27 +15,46 @@ function getSession() {
   return sessionPromise
 }
 
-function toGray(source: ImageBitmap): GrayImage {
-  const scale = Math.min(1, MAX_DIM / Math.max(source.width, source.height))
-  const width = Math.max(1, Math.round(source.width * scale))
-  const height = Math.max(1, Math.round(source.height * scale))
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d', { willReadFrequently: true })
-  if (!context) throw new Error('Canvas 2D indisponível.')
-  context.drawImage(source, 0, 0, width, height)
-  const pixels = context.getImageData(0, 0, width, height)
-  return rgbaToGray(pixels.data, width, height)
+class FrameGrayscale {
+  private readonly canvas = document.createElement('canvas')
+  private readonly context = this.canvas.getContext('2d', { willReadFrequently: true })
+
+  read(source: ImageBitmap | HTMLVideoElement, region?: { x: number; y: number; width: number; height: number }): GrayImage {
+    if (!this.context) throw new Error('Canvas 2D indisponível.')
+    const sourceWidth = 'videoWidth' in source ? source.videoWidth : source.width
+    const sourceHeight = 'videoHeight' in source ? source.videoHeight : source.height
+    const cropWidth = region?.width ?? sourceWidth
+    const cropHeight = region?.height ?? sourceHeight
+    const scale = Math.min(1, MAX_DIM / Math.max(cropWidth, cropHeight))
+    const width = Math.max(1, Math.round(cropWidth * scale))
+    const height = Math.max(1, Math.round(cropHeight * scale))
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width
+      this.canvas.height = height
+    }
+    if (region) this.context.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, width, height)
+    else this.context.drawImage(source, 0, 0, width, height)
+    const pixels = this.context.getImageData(0, 0, width, height)
+    return rgbaToGray(pixels.data, width, height)
+  }
 }
 
 export class FixedBoardScanner {
+  private readonly grayscale = new FrameGrayscale()
+
   constructor(private readonly corners: BoardCorners) {
     void getSession().catch(() => { sessionPromise = null })
   }
 
-  async scan(source: ImageBitmap) {
-    const gray = toGray(source)
+  scan(source: ImageBitmap) {
+    return this.scanGray(this.grayscale.read(source))
+  }
+
+  scanVideo(video: HTMLVideoElement, region: { x: number; y: number; width: number; height: number }) {
+    return this.scanGray(this.grayscale.read(video, region))
+  }
+
+  private async scanGray(gray: GrayImage) {
     const session = await getSession()
     const tiles = extractTiles(gray, this.corners)
     const output = await session.run({ tiles: new ort.Tensor('float32', tiles, [64, 1024]) })
