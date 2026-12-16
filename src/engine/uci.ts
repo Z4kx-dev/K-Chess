@@ -169,18 +169,19 @@ export class UciEngine {
       this.bestMoveTimer = setTimeout(() => {
         this.bestMoveResolve = undefined
         this.bestMoveTimer = undefined
+        this.send('stop')
         resolve(null)
         this.emit({ type: 'error', message: 'A busca excedeu o tempo limite. Reduza a profundidade ou o tempo de cálculo.' })
-      }, 60000)
+      }, budget.mode === 'depth' ? Math.max(60000, Math.min(600000, budget.depth * 12000)) : 60000)
     })
-    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
     return result
   }
   analyze(fen: string, budget: SearchBudget) {
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
-    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(24, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
   }
   stop() { this.cancelPendingMove(); this.send('stop') }
   dispose() {
