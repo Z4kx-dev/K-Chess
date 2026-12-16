@@ -114,7 +114,7 @@ export default function PublicGameMonitor({ onAnalyzePgn }: Props) {
 
   return <section className="live-engine public-game-monitor" aria-labelledby="public-game-monitor-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> API PÚBLICA · LICHESS</span><h3 id="public-game-monitor-title">Acompanhar partida por usuário</h3></div><span className="live-readonly">SEM LOGIN</span></div>
-    <p className="analysis-description">Informe um usuário público do Lichess. A conexão usa a API oficial, sem senha, token ou leitura de tela. A posição ao vivo é deliberadamente atrasada em três lances pelo próprio Lichess.</p>
+    <p className="analysis-description">Informe um usuário público do Lichess. A API retorna a partida atual ou a última concluída, sem senha ou token. Partidas em andamento chegam com atraso oficial de três lances.</p>
     <div className="live-controls">
       <label>Usuário Lichess<input value={username} onChange={event => setUsername(event.target.value)} placeholder="Ex.: thibault" maxLength={30} disabled={loading}/></label>
       <button className={loading ? 'engine-stop' : 'gold-button'} onClick={loading ? stop : start} disabled={!loading && !username.trim()}>{loading ? <><Square size={13}/> Parar</> : <><Play size={14}/> Acompanhar</>}</button>
