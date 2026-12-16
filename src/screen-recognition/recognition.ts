@@ -232,7 +232,8 @@ export class BoardPieceRecognizer {
     // Normalize the screenshot's orientation into chess.js canonical a8..h1 order.
     const canonical = flipped ? Array.from({length:64},(_,index)=>board[63-index]) : board
     const canonicalUncertain = flipped ? uncertain.map(index=>63-index) : uncertain
-    const canonicalEvidence = flipped ? evidence.slice().reverse() : evidence\n    return {board:canonical,confidence:totalConfidence/64,uncertain:canonicalUncertain,evidence:canonicalEvidence}
+    const canonicalEvidence = flipped ? evidence.slice().reverse() : evidence
+    return {board:canonical,confidence:totalConfidence/64,uncertain:canonicalUncertain,evidence:canonicalEvidence}
   }
 }
 
@@ -267,15 +268,29 @@ export class TemporalBoardConsensus {
 
     for (let square = 0; square < 64; square++) {
       const votes = new Map<string, { code: CellCode; count: number }>()
+      const evidenceTotals: SquareEvidence = {}
+      let evidenceCount = 0
       for (const sample of this.frames) {
         if (sample.uncertain.includes(square)) continue
+        if (sample.evidence?.[square]) {
+          evidenceCount++
+          for (const [key, probability] of Object.entries(sample.evidence[square])) {
+            const evidenceKey = key as keyof SquareEvidence
+            evidenceTotals[evidenceKey] = (evidenceTotals[evidenceKey] ?? 0) + (probability ?? 0)
+          }
+        }
         const code = sample.board[square]
         const key = code ?? '_'
         const vote = votes.get(key) ?? { code, count: 0 }
         vote.count++
         votes.set(key, vote)
       }
-      if (evidenceCount) {\n        const averaged: SquareEvidence = {}\n        for (const [key, value] of Object.entries(evidenceTotals)) averaged[key as keyof SquareEvidence] = value / evidenceCount\n        evidence.push(averaged)\n      } else evidence.push({})\n      const ranked = [...votes.values()].sort((a, b) => b.count - a.count)
+      if (evidenceCount) {
+        const averaged: SquareEvidence = {}
+        for (const [key, value] of Object.entries(evidenceTotals)) averaged[key as keyof SquareEvidence] = value / evidenceCount
+        evidence.push(averaged)
+      } else evidence.push({})
+      const ranked = [...votes.values()].sort((a, b) => b.count - a.count)
       const winner = ranked[0]
       const tied = Boolean(winner && ranked[1]?.count === winner.count)
       if (!winner || tied || winner.count < votesRequired) {
