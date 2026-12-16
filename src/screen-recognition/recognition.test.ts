@@ -35,7 +35,7 @@ describe('screen recognition position model', () => {
     expect(result.game.history()).toEqual(['e4', 'e5'])
   })
 
-  it('recovers consecutive white and black moves when intermediate frames are missed', () => {
+  it('refuses to invent a four-ply move order from a single final board', () => {
     const game = new Chess()
     const target = new Chess()
     target.move('e4')
@@ -44,9 +44,8 @@ describe('screen recognition position model', () => {
     target.move('Nc6')
     const board = target.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
     const result = advancePosition(game, board, 4)
-    expect(result.status).toBe('advanced')
-    expect(result.game.history()).toEqual(['e4', 'e5', 'Nf3', 'Nc6'])
-    expect(result.game.turn()).toBe('w')
+    expect(result.status).toBe('ambiguous')
+    expect(result.game.history()).toEqual([])
   })
 
   it('preserves the complete PGN history across successive recognized frames', () => {
