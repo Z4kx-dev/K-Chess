@@ -230,39 +230,55 @@ export class BoardPieceRecognizer {
  */
 export class TemporalBoardConsensus {
   private frames: RecognitionResult[] = []
+  private stableBoard: CellCode[] | null = null
+
   constructor(private readonly windowSize = 5, private readonly requiredVotes = 3) {
     if (windowSize < 1 || requiredVotes < 1 || requiredVotes > windowSize) {
       throw new Error('Parâmetros inválidos para consenso temporal.')
     }
   }
-  reset() { this.frames = [] }
+
+  reset() {
+    this.frames = []
+    this.stableBoard = null
+  }
+
   push(frame: RecognitionResult): RecognitionResult | null {
+    if (frame.board.length !== 64) throw new Error('A observação precisa conter exatamente 64 casas.')
     this.frames.push(frame)
     if (this.frames.length > this.windowSize) this.frames.shift()
-    if (this.frames.length < this.requiredVotes) return null
+    const votesRequired = Math.min(this.requiredVotes, this.frames.length)
     const board: CellCode[] = []
     const uncertain: number[] = []
     let confidence = 0
+
     for (let square = 0; square < 64; square++) {
-      const votes = new Map<string, { code: CellCode; count: number; confidence: number }>()
+      const votes = new Map<string, { code: CellCode; count: number }>()
       for (const sample of this.frames) {
         if (sample.uncertain.includes(square)) continue
         const code = sample.board[square]
         const key = code ?? '_'
-        const vote = votes.get(key) ?? { code, count: 0, confidence: 0 }
+        const vote = votes.get(key) ?? { code, count: 0 }
         vote.count++
-        vote.confidence += sample.confidence
         votes.set(key, vote)
       }
-      const winner = [...votes.values()].sort((a, b) => b.count - a.count)[0]
-      if (!winner || winner.count < this.requiredVotes) {
-        board.push(null)
+      const ranked = [...votes.values()].sort((a, b) => b.count - a.count)
+      const winner = ranked[0]
+      const tied = Boolean(winner && ranked[1]?.count === winner.count)
+      if (!winner || tied || winner.count < votesRequired) {
+        // Keep the last confirmed value instead of replacing a moving piece
+        // with an artificial empty square during drag/animation frames.
+        board.push(this.stableBoard?.[square] ?? null)
         uncertain.push(square)
       } else {
         board.push(winner.code)
         confidence += winner.count / this.frames.length
       }
     }
+
+    // Only commit a new stable board when every square has a sufficiently
+    // supported observation. Uncertain squares retain their previous value.
+    this.stableBoard = board.slice()
     return { board, confidence: confidence / 64, uncertain }
   }
 }
