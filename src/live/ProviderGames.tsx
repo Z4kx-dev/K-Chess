@@ -27,7 +27,7 @@ export default function ProviderGames() {
 
   return <section className="provider-games" aria-labelledby="provider-games-title">
     <div className="analysis-heading"><div><span className="engine-kicker">DADOS PÚBLICOS · API OFICIAL</span><h3 id="provider-games-title">Partidas de jogadores</h3></div><span className="live-readonly">SOMENTE LEITURA</span></div>
-    <p className="analysis-description">Consulte partidas públicas recentes por nome de usuário. Nenhuma senha, token ou acesso à conta é solicitado.</p>
+    <p className="analysis-description">Consulte partidas públicas concluídas por nome de usuário. Nenhuma senha, token ou acesso à conta é solicitado.</p>
     <div className="live-controls">
       <label>Plataforma<select value={provider} onChange={event => setProvider(event.target.value as 'chesscom' | 'lichess')} disabled={loading}><option value="lichess">Lichess</option><option value="chesscom">Chess.com</option></select></label>
       <label>Nome de usuário<input value={username} onChange={event => setUsername(event.target.value)} placeholder="Ex.: hikaru" maxLength={30} disabled={loading}/></label>
@@ -36,6 +36,6 @@ export default function ProviderGames() {
     {error && <div className="engine-error" role="status">{error}</div>}
     {games.length > 0 && <div className="provider-game-list">{games.map(game => <article key={game.id}><div><b>{game.white} × {game.black}</b><small>{game.date} · {game.timeControl} · {game.result}</small></div><button className="engine-secondary" onClick={() => setSelected(game)}>Ver PGN</button><a href={game.url} target="_blank" rel="noreferrer" aria-label="Abrir partida no provedor"><ExternalLink size={14}/></a></article>)}</div>}
     {selected && <div className="provider-pgn"><div><b>PGN · {selected.white} × {selected.black}</b><button className="engine-secondary" onClick={() => setSelected(null)}>Fechar</button></div><pre>{selected.pgn || 'PGN indisponível para esta partida.'}</pre></div>}
-    <small className="analysis-footnote">Integração pública e somente leitura. Chess.com atualiza seus arquivos de partidas em ciclos próprios (podem ter atraso); Lichess aplica limites de requisição. O K-Chess não é afiliado a essas plataformas.</small>
+    <small className="analysis-footnote">Integração pública e somente leitura. A API do Chess.com atualiza arquivos em ciclos de até 12 horas e não fornece a posição de uma partida em andamento. O Lichess oferece acompanhamento público com atraso de três lances. O K-Chess não é afiliado a essas plataformas.</small>
   </section>
 }
