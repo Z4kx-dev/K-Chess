@@ -2,7 +2,7 @@
 
 **Escopo:** implementação independente da Fase 5 e do roadmap principal do Korczak Chess.
 
-**Status:** fluxo funcional implementado em código na branch `feature/screen-recognition-live-analysis`. A aprovação final depende dos workflows de qualidade e validação em navegadores/temas reais.
+**Status:** implementação local em evolução na branch `main`. A captura, localização heurística, calibração visual, consenso temporal, reconstrução legal e integração UCI estão implementados. A compatibilidade universal com temas reais ainda não está comprovada. Não existe atualmente um modelo ONNX treinado e validado com capturas reais do Chess.com/Lichess; portanto, este documento não declara precisão de produção.
 
 ## Objetivo
 
@@ -74,6 +74,48 @@ Implementada em `recognition.ts` e `ScreenRecognitionPanel.tsx`.
 - Classes ausentes no FEN não têm amostras. Uma peça promovida ou classe que não aparecia durante a calibração pode exigir nova calibração.
 - A calibração é específica ao conjunto de peças, escala, antialiasing e tema presentes na captura. Compatibilidade universal não é presumida.
 
+## 3.1. Robustez temporal e sincronização
+
+O fluxo usa uma janela móvel de até cinco quadros e exige três observações concordantes para confirmar uma alteração depois da inicialização. Durante arraste, animação ou classificações conflitantes, mantém o último valor confirmado por casa e marca as casas instáveis como incertas. A posição não deve ser alterada por um único quadro transitório.
+
+A captura amostra em intervalo configurável, atualmente 120 ms no painel. O processamento permanece local. O intervalo não é uma taxa garantida de inferência: a latência real depende do navegador, da resolução compartilhada e do hardware.
+
+## 3.2. Limites do classificador atual
+
+O classificador atual usa templates visuais normalizados, separados por paridade de casa e derivados da posição/FEN de calibração. Isso é útil para uma mesma captura e conjunto de peças, mas não equivale a uma CNN treinada para reconhecer qualquer tema.
+
+Limitações conhecidas:
+- Antialiasing, sombras, transparência, coordenadas, destaques, setas e cursores podem alterar os pixels.
+- Peças ausentes no FEN de calibração podem não ter template disponível.
+- Promoções para um tipo que não foi amostrado podem exigir resincronização/recalibração.
+- O detector de tabuleiro é heurístico e pode confundir padrões quadriculados com outras regiões.
+- Não há retificação de perspectiva avançada; o alvo atual é tabuleiro digital aproximadamente quadrado e alinhado.
+- Não há modelo ONNX/WebGPU empacotado ou treinado neste repositório. Não declarar uso de GPU ou inferência neural até existir artefato versionado, licença, hash, teste de runtime e conjunto de validação.
+
+## 3.3. Estratégia de evolução para um modelo de produção
+
+A evolução correta é um pipeline híbrido, não substituir regras de xadrez por uma rede neural:
+
+1. **Localização:** detectar quadrilátero, estimar quatro cantos, corrigir perspectiva e obter a grade 8x8.
+2. **Visão por casa:** classificar ocupação, cor e tipo de peça, produzindo probabilidades por classe em vez de apenas um rótulo.
+3. **Decodificação legal:** gerar posições candidatas a partir do estado anterior usando todos os lances legais de chess.js; pontuar cada posição contra a evidência visual e escolher somente uma hipótese com margem suficiente.
+4. **Consenso temporal:** ignorar estados intermediários de animação, confirmar mudanças após observações estáveis e preservar o último estado válido.
+5. **Resincronização:** quando nenhuma hipótese legal for confiável, pausar a análise e solicitar nova calibração/FEN, sem inventar lances.
+6. **Runtime:** quando houver um modelo treinado, preferir ONNX Runtime Web com WebGPU quando disponível e fallback WASM SIMD, executado fora da thread principal. O modelo precisa carregar localmente e funcionar sem serviço remoto.
+
+A decodificação legal já é parcialmente aplicada pelo reconstrutor atual: compara o tabuleiro observado com posições alcançáveis por sequências legais de até dois meios-lances e rejeita resultados ambíguos. A etapa probabilística por casa ainda não está implementada.
+
+## 3.4. Dataset e validação necessários
+
+Um modelo real exige dataset versionado com licença e separação entre treino, validação e teste. Cada exemplo deve registrar:
+- Imagem do tabuleiro, retângulo/cantos e orientação.
+- FEN e histórico PGN/UCI verdadeiros.
+- Tema de tabuleiro e conjunto de peças.
+- Resolução, escala, zoom e DPR.
+- Destaques de último lance, casas selecionadas, setas, cursor e estados de animação.
+- Classes de peças, casas vazias e casos de baixa confiança.
+
+A matriz de teste deve cobrir Chess.com e Lichess em temas distintos, brancas/pretas embaixo, escala de navegador, capturas, roque, en passant, promoção, lances rápidos, quadros perdidos, reconexão e mudança de resolução. Métricas mínimas: precisão por casa, precisão por peça, taxa de posição FEN exata, latência p50/p95 e taxa de falsa atualização. Testes sintéticos validam lógica, mas não substituem capturas reais.
 ## 4. Reconstrução da posição
 
 - A posição inicial da sessão vem do FEN fornecido pelo usuário ou da posição padrão.
