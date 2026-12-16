@@ -45,7 +45,6 @@ export default function LiveAnalysisPanel() {
   const [selectedGame, setSelectedGame] = useState<PublicGame | null>(null)
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null)
   const [fen, setFen] = useState('')
-  const [lastMove, setLastMove] = useState('')
   const [moveList, setMoveList] = useState<string[]>([])
   const [status, setStatus] = useState('Pesquise um jogador para localizar uma partida.')
   const [searching, setSearching] = useState(false)
@@ -100,7 +99,6 @@ export default function LiveAnalysisPanel() {
     if (!nextFen || nextFen === fenRef.current) return
     fenRef.current = nextFen
     setFen(nextFen)
-    setLastMove(nextMove)
     lastMoveRef.current = nextMove
     pendingAccuracyRef.current = Boolean(nextMove && previousScoreRef.current !== null)
     setLines([])
@@ -230,7 +228,6 @@ export default function LiveAnalysisPanel() {
       if (!mountedRef.current) { engine.dispose(); return }
       setEngineReady(true)
       setLines([])
-      engine.analyze(fen, budgetMode === 'depth' ? { mode: 'depth', depth } : { mode: 'time', moveTimeMs: moveTime })
     } catch (reason) {
       engineRef.current?.dispose(); engineRef.current = null
       setError(reason instanceof Error ? reason.message : 'Não foi possível iniciar Stockfish 20dev.')
@@ -242,7 +239,6 @@ export default function LiveAnalysisPanel() {
   try { if (boardFen) board = new Chess(boardFen).board() } catch { board = null }
   const arrowLines = lines.filter(line => line.pv.length && uciMove(line.pv[0])).slice(0, 5)
   const best = lines[0]
-  const currentMover = boardFen.split(' ')[1] === 'w' ? 'pretas' : 'brancas'
 
   return <section className="live-analysis-page" aria-labelledby="live-analysis-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> STOCKFISH 20DEV · LIVE ANALYSIS</span><h2 id="live-analysis-title">Análise em tempo real</h2></div><span className={engineReady ? 'live-readonly live-engine-on' : 'live-readonly'}>{engineReady ? 'ENGINE ATIVA' : 'AGUARDANDO'}</span></div>
