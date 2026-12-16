@@ -71,26 +71,23 @@ export async function fetchLichessGames(input: string, signal?: AbortSignal): Pr
     signal,
     headers: { Accept: 'application/x-chess-pgn' },
   })
-    if (response.status === 429) {
-      registerLichessRateLimit()
-      throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
-    }
-    if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
-    if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
-    const body = await response.text()
-    const chunks = body.split(/(?=^\[Event )/m).filter(chunk => chunk.trim())
-    return chunks.slice(0, 10).map((pgn, index) => ({
-      id: tag(pgn, 'Site') || `${username}-${index}`,
-      provider: 'Lichess',
-      url: tag(pgn, 'Site') || `https://lichess.org/@/${encodeURIComponent(username)}/`,
-      date: tag(pgn, 'UTCDate') || tag(pgn, 'Date'),
-      white: tag(pgn, 'White') || 'Brancas',
-      black: tag(pgn, 'Black') || 'Pretas',
-      result: tag(pgn, 'Result') || '*',
-      timeControl: tag(pgn, 'TimeControl') || tag(pgn, 'Time') || '—',
-      pgn,
-    }))
-  } finally {
-    releaseLichessRequest()
+  if (response.status === 429) {
+    registerLichessRateLimit()
+    throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
   }
+  if (response.status === 404) throw new Error('Usuário ou partidas públicas não encontrados no Lichess.')
+  if (!response.ok) throw new Error(`Falha no Lichess (HTTP ${response.status}).`)
+  const body = await response.text()
+  const chunks = body.split(/(?=^\\[Event )/m).filter(chunk => chunk.trim())
+  return chunks.slice(0, 10).map((pgn, index) => ({
+    id: tag(pgn, 'Site') || `${username}-${index}`,
+    provider: 'Lichess',
+    url: tag(pgn, 'Site') || `https://lichess.org/@/${encodeURIComponent(username)}/`,
+    date: tag(pgn, 'UTCDate') || tag(pgn, 'Date'),
+    white: tag(pgn, 'White') || 'Brancas',
+    black: tag(pgn, 'Black') || 'Pretas',
+    result: tag(pgn, 'Result') || '*',
+    timeControl: tag(pgn, 'TimeControl') || tag(pgn, 'Time') || '—',
+    pgn,
+  }))
 }
