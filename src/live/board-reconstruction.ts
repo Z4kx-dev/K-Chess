@@ -24,6 +24,13 @@ function assertRecognizedPlacement(placement: string) {
   const whiteKings = [...placement].filter(piece => piece === 'K').length
   const blackKings = [...placement].filter(piece => piece === 'k').length
   if (whiteKings !== 1 || blackKings !== 1) throw new Error('A posição precisa conter exatamente um rei de cada cor.')
+  const whitePieces = [...placement].filter(piece => /[KQRBNP]/.test(piece)).length
+  const blackPieces = [...placement].filter(piece => /[kqrbnp]/.test(piece)).length
+  const whitePawns = [...placement].filter(piece => piece === 'P').length
+  const blackPawns = [...placement].filter(piece => piece === 'p').length
+  if (whitePieces > 16 || blackPieces > 16 || whitePawns > 8 || blackPawns > 8) {
+    throw new Error('A posição excede a quantidade possível de peças ou peões.')
+  }
   if (/[PK]\\d/.test(placement)) throw new Error('Peça inválida na posição reconhecida.')
   const expanded = rows.map(row => row.replace(/[1-8]/g, n => '.'.repeat(Number(n))))
   if (expanded.some(row => row[0] === 'P' || row[0] === 'p' || row[7] === 'P' || row[7] === 'p')) {
