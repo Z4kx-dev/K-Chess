@@ -64,6 +64,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const [strengthMode, setStrengthMode] = useState<StrengthMode>('elo')
   const [elo, setElo] = useState(2400)
   const [skill, setSkill] = useState(16)
+  const [maxAccuracy, setMaxAccuracy] = useState(() => { try { const stored = localStorage.getItem('korczak-chess.live.max-accuracy.v1'); return stored === null ? 100 : Math.max(0, Math.min(100, Math.round(Number(stored) || 0))) } catch { return 100 } })
   const [accuracy, setAccuracy] = useState<number | null>(null)
   const [accuracyLabel, setAccuracyLabel] = useState('Aguardando próximo lance')
   const engineRef = useRef<UciEngine | null>(null)
@@ -232,7 +233,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
         if (line.type === 'error') setError(line.message)
       })
       await engine.initialize()
-      await engine.configure({ skillLevel: strengthMode === 'level' ? skill : 20, limitStrength: strengthMode === 'elo', elo, hashMb: hash, multiPv, threads: 1, maxAccuracy: 100 })
+      await engine.configure({ skillLevel: strengthMode === 'level' ? skill : 20, limitStrength: strengthMode === 'elo', elo, hashMb: hash, multiPv, threads: 1, maxAccuracy })
       if (!mountedRef.current) { engine.dispose(); return }
       setEngineReady(true)
       setLines([])
@@ -298,6 +299,8 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
           <div className="live-settings-heading"><b><Cpu size={14}/> CONFIGURAÇÃO DA ENGINE</b><button className={engineReady ? 'engine-stop' : 'gold-button'} onClick={engineReady ? stopEngine : startEngine} disabled={engineLoading || !fen}>{engineLoading ? 'Iniciando…' : engineReady ? <><StopIcon size={13}/> Parar</> : 'Iniciar Stockfish'}</button></div>
           <label>Classificação da IA<select value={strengthMode} onChange={event => setStrengthMode(event.target.value as StrengthMode)} disabled={engineReady}><option value="elo">Elo interno</option><option value="level">Nível (Skill Level)</option></select></label>
           {strengthMode === 'elo' ? <label>Elo interno <b>{elo}</b><input type="range" min="1320" max="3190" step="10" value={elo} onChange={event => setElo(Number(event.target.value))} disabled={engineReady}/></label> : <label>Nível <b>{skill}/20</b><input type="range" min="0" max="20" value={skill} onChange={event => setSkill(Number(event.target.value))} disabled={engineReady}/></label>}
+          <label>Precisão máxima da IA <b>{maxAccuracy}%</b><input aria-label="Precisão máxima da IA" type="range" min="0" max="100" step="1" value={maxAccuracy} onChange={event => { const value = Number(event.target.value); setMaxAccuracy(value); try { localStorage.setItem('korczak-chess.live.max-accuracy.v1', String(value)) } catch { /* armazenamento opcional */ } }} disabled={engineReady}/></label>
+          <small className="live-strength-cap-note">O limite reduz a força efetiva do Stockfish: em 100%, usa a força configurada; abaixo disso, ativa UCI_LimitStrength e reduz Elo e Skill Level proporcionalmente. É um teto de força, não uma garantia de porcentagem exata de acertos.</small>
           <label>Hash <b>{hash} MB</b><select value={hash} onChange={event => setHash(Number(event.target.value))} disabled={engineReady}><option value="16">16 MB</option><option value="32">32 MB</option><option value="64">64 MB</option></select></label>
           <label>MultiPV <b>{multiPv}</b><select value={multiPv} onChange={event => setMultiPv(Number(event.target.value))} disabled={engineReady}>{[1,2,3,4,5].map(value => <option key={value} value={value}>{value} linha(s)</option>)}</select></label>
           <label>Modo de busca<select value={budgetMode} onChange={event => setBudgetMode(event.target.value as BudgetMode)} disabled={engineReady}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>
