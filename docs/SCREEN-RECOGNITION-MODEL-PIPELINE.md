@@ -13,13 +13,21 @@ python scripts/generate-recognition-dataset.py --positions 500
 
 The generator creates independent train/validation board-position splits, square crops, randomized board palettes, last-move-like highlights, brightness and blur variation, and a CSV manifest with FEN ground truth.
 
+## Import real, labelled screenshots
+
+Create a CSV manifest with columns `image,fen,x,y,size,flipped,split`, where `image` is relative to the manifest and `split` is `train`, `validation`, or `test`. Use exact board pixel coordinates and the FEN visible in that capture. Keep every frame from one game/session in one split.
+
+```bash
+python scripts/import-real-board-captures.py --manifest data/captures.csv --output artifacts/real-screen-dataset
+```
+
 ## Train and export
 
 ```bash
 python scripts/train-square-classifier.py --epochs 12
 ```
 
-The ONNX output is written to `public/models/square-classifier.onnx` with a JSON sidecar describing preprocessing and classes.
+The ONNX output is written to `public/models/square-classifier.onnx` with a JSON sidecar describing preprocessing, validation accuracy, optional held-out test accuracy, and per-class precision/recall.
 
 ## Critical limitation
 
