@@ -43,12 +43,12 @@ describe('interface principal', () => {
     expect(images.every(image => /\/neo\/300\/[wb][KQRBNP]\.png$/.test(image.src))).toBe(true)
   })
 
-  it('mantém o conjunto Neo fixo ao alterar o tema do tabuleiro', () => {
+  it('mantém tabuleiro e peças Neo fixos sem seletor de tema', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
-    expect(document.querySelector('.board-theme-green.piece-set-neo')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Neo' })).toBeNull()
+    expect(document.querySelector('.board-theme-neo.piece-set-neo')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Verde' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Azul' })).toBeNull()
   })
 
   it('navega entre os módulos independentes e atualiza a rota', () => {
@@ -116,9 +116,8 @@ describe('interface principal', () => {
   it('persiste as preferências de tabuleiro no dispositivo e força peças Neo', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
     const stored = JSON.parse(localStorage.getItem('korczak-chess.preferences.v1') ?? '{}')
-    expect(stored.boardTheme).toBe('blue')
+    expect(stored.boardTheme).toBe('neo')
     expect(stored.pieceSet).toBe('neo')
   })
 })
