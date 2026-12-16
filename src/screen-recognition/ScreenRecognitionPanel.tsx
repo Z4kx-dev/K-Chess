@@ -115,7 +115,7 @@ export default function ScreenRecognitionPanel() {
         const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
         if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
-        const next=advancePosition(gameRef.current,result.board,4,result.uncertain)
+        const next=advancePosition(gameRef.current,result.board,2,result.uncertain)
         if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);const nextSide=next.game.turn()==='w'?'brancas':'pretas';setPositionStatus('Lance detectado: '+next.move+' · vez das '+nextSide)
