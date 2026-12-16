@@ -205,6 +205,8 @@ describe('screen recognition position model', () => {
     const result = recognizer.recognize(image, { x: 0, y: 0, size: 256 })
     const expected = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
     expect(result.uncertain).toHaveLength(0)
+    expect(result.evidence).toHaveLength(64)
+    for (const square of result.evidence ?? []) expect(Object.values(square).reduce((sum, value) => sum + (value ?? 0), 0)).toBeCloseTo(1, 5)
     expect(boardSignature(result.board)).toBe(boardSignature(expected))
   })
 
