@@ -24,6 +24,7 @@ export default function ScreenRecognitionPanel() {
   const recognizer=useRef(new BoardPieceRecognizer())
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
+  const engineReadyRef=useRef(false)
   const lastFen=useRef('')
   const selecting=useRef<{x:number;y:number}|null>(null)
   const [status,setStatus]=useState<CaptureStatus>('idle')
@@ -43,7 +44,7 @@ export default function ScreenRecognitionPanel() {
   const [multiPv,setMultiPv]=useState(3)
   rectRef.current=rect; flippedRef.current=flipped; depthRef.current=depth
 
-  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;setEngineReady(false);setLines([])},[])
+  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
   const start=async()=>{
@@ -63,7 +64,7 @@ export default function ScreenRecognitionPanel() {
         if(next.status==='ambiguous'){setPositionStatus('Mudança ambígua: mais de um lance entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
-          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
+          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
         }else setPositionStatus('Posição reconhecida e sincronizada.')
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
     }})
@@ -94,12 +95,12 @@ export default function ScreenRecognitionPanel() {
       const instance=new UciEngine();engineRef.current=instance
       instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
       void instance.initialize().then(()=>instance.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))})).then(()=>{
-        setEngineReady(true);const initialFen=seed.fen();lastFen.current=initialFen;instance.analyze(initialFen,{mode:'depth',depth:depthRef.current})
+        engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,{mode:'depth',depth:depthRef.current})
       }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.'))
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
-  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');engineRef.current?.analyze(next.fen(),{mode:'depth',depth:depthRef.current})}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');if(engineReadyRef.current)engineRef.current?.analyze(next.fen(),{mode:'depth',depth:depthRef.current})}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
     void engineRef.current.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),{mode:'depth',depth})).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
