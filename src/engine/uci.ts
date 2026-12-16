@@ -68,7 +68,7 @@ export class UciEngine {
       }
       this.parse(String(data))
     }
-    this.worker.onerror = () => this.fail(new Error('Falha ao carregar Stockfish WASM no Worker.'))
+    this.worker.onerror = event => this.fail(new Error(event.message || 'Falha ao carregar o Worker do Stockfish. Verifique se stockfish-web.worker.js está acessível.'))
   }
 
   onLine(listener: (line: EngineLine) => void) {
