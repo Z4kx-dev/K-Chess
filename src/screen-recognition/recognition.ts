@@ -111,7 +111,7 @@ function gridScore(image: ImageData, x: number, y: number, size: number, scale =
 
 export function refineBoardRect(image: ImageData, rough: BoardRect, profile?: BoardVisualProfile): BoardRect {
   const step=3
-  const originRange=rough.size*.035,sizeRange=rough.size*.035
+  const originRange=rough.size*.05,sizeRange=rough.size*.08
   let best:{rect:BoardRect;score:number;contrast:number}|null=null
   const minSize=Math.max(80,Math.floor(rough.size-sizeRange)),maxSize=Math.ceil(rough.size+sizeRange)
   const minY=Math.max(0,Math.floor(rough.y-originRange)),maxY=Math.ceil(rough.y+originRange)
