@@ -4,6 +4,7 @@ import { Chess } from 'chess.js'
 import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
 import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
 import { loadEnginePreferences, type EnginePreferences } from '../engine/storage'
+import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
 import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
 
@@ -131,6 +132,7 @@ export default function ScreenRecognitionPanel() {
 
   const image=latestImage.current
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
+  const difficulty=calibrated?classifyMoveDifficulty(gameRef.current.fen(),lines):null
   return <section className="screen-recognition-panel" id="screen-recognition" aria-labelledby="screen-recognition-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · LOCAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div><span className={status==='capturing'?'screen-capture-state active':'screen-capture-state'}>{statusLabels[status]}</span></div>
     <p className="analysis-description">Compartilhe uma aba ou janela e detecte ou marque o tabuleiro. A calibração visual usa o FEN informado para aprender as peças visíveis no tabuleiro atual. Imagens e posições permanecem no dispositivo.</p>
@@ -150,6 +152,12 @@ export default function ScreenRecognitionPanel() {
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
     <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
+    <section className={difficulty?'move-difficulty-card '+difficulty.level:'move-difficulty-card pending'} aria-live="polite">
+      <div className="move-difficulty-heading"><div><span>STOCKFISH · LEITURA DA POSIÇÃO</span><b>Dificuldade de encontrar o melhor lance</b></div><strong>{difficulty?difficulty.level==='obvious'?'ÓBVIO':difficulty.level==='difficult'?'DIFÍCIL':'COMPLEXO':'AGUARDANDO'}</strong></div>
+      <p>{difficulty?difficulty.explanation:!calibrated?'Calibre o tabuleiro para estimar a dificuldade da posição.':'Aguardando pelo menos duas linhas MultiPV na mesma profundidade.'}</p>
+      {difficulty&&<div className="move-difficulty-meta"><span>Confiança: {difficulty.confidence==='high'?'alta':difficulty.confidence==='medium'?'média':'baixa'}</span><span>Depth {difficulty.depth}</span><span>{difficulty.legalMoves} lances legais</span><span>{difficulty.closeAlternatives} alternativas próximas</span></div>}
+      <small>Estimativa heurística baseada nas avaliações MultiPV e nos fatores táticos da variante principal. Não é uma medida oficial do Stockfish.</small>
+    </section>
     <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Orçamento<select value={budgetMode} onChange={event=>setBudgetMode(event.target.value as 'depth'|'time')}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>{budgetMode==='depth'?<label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{Array.from({length:16},(_,index)=>index+5).map(value=><option key={value} value={value}>{value}</option>)}</select></label>:<label>Tempo por lance <b>{moveTime} ms</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event=>setMoveTime(Number(event.target.value))}/></label>}<label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label><button className="engine-secondary" onClick={()=>{const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)}}>Usar limites do Engine Lab</button></div>
       {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
     </div>
