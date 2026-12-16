@@ -135,9 +135,11 @@ export class BoardPieceRecognizer {
     // Calibration is only valid if all twelve piece classes occur in the
     // standard initial arrangement; duplicated classes intentionally share samples.
     this.templates=PIECES.map(code=>{
-      const source=templates.find(item=>item.code===code)
-      if(!source) throw new Error('Não foi possível criar o modelo visual das peças.')
-      return source
+      const sources=templates.filter(item=>item.code===code)
+      if(!sources.length) throw new Error('Não foi possível criar o modelo visual das peças.')
+      const values=new Float32Array(sources[0].values.length)
+      for(const source of sources) for(let index=0;index<values.length;index++) values[index]+=source.values[index]/sources.length
+      return {code,values,norm:norm(values)}
     })
   }
 
