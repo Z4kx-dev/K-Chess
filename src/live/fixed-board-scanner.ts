@@ -79,6 +79,8 @@ class InferenceWorkerClient {
 
   async infer(tiles: Float32Array): Promise<Float32Array | null> {
     if (this.failed || !this.worker || !(await this.ready)) return null
+    const worker = this.worker
+    if (!worker || this.failed) return null
     const id = ++this.nextId
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => {
@@ -89,7 +91,7 @@ class InferenceWorkerClient {
       this.pending.set(id, { resolve, reject, timer })
       const transferable = tiles.slice()
       try {
-        this.worker.postMessage({ type: 'infer', id, tiles: transferable.buffer }, [transferable.buffer])
+        worker.postMessage({ type: 'infer', id, tiles: transferable.buffer }, [transferable.buffer])
       } catch (error) {
         window.clearTimeout(timer)
         this.pending.delete(id)
