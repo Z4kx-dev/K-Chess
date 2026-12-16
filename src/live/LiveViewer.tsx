@@ -12,7 +12,7 @@ const channels = [
   { value: 'ultraBullet', label: 'UltraBullet' },
 ]
 
-function LiveViewer({ onAnalyzePgn }: { onAnalyzePgn: (pgn: string) => void }) {
+function LiveViewer({ onAnalyzePgn = () => undefined }: { onAnalyzePgn?: (pgn: string) => void } = {}) {
   const [channel, setChannel] = useState('best')
   const [enabled, setEnabled] = useState(false)
   const [refresh, setRefresh] = useState(0)
