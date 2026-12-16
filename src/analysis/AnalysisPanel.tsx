@@ -3,6 +3,7 @@ import { Activity, Search, Square } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { classifyMove, scoreLabel, type MoveGrade } from './classify'
 import { buildAnalysisPositions, evaluatePosition, mergeMultiPvLines, previewPrincipalVariation, scoreForAnalysis } from './analysis-utils'
+import LiveAnalysisPanel from './LiveAnalysisPanel'
 
 type Props = { currentFen: string; currentPgn: string }
 type Point = { fen: string; ply: number; san: string; color: 'w' | 'b'; score: number | null; mate: number | null; grade: MoveGrade; loss: number | null }
@@ -98,7 +99,8 @@ export default function AnalysisPanel({ currentFen, currentPgn }: Props) {
   const selectedChartPoint = points.find(point => point.ply === selectedPly)
   return <section className="analysis-panel" aria-labelledby="analysis-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><Activity size={14}/> ANÁLISE · FASE 3</span><h2 id="analysis-title">Revisão de partida e posição</h2></div><span className="analysis-count">{points.length ? `${points.length - 1} lances` : 'STOCKFISH'}</span></div>
-    <p className="analysis-description">Cole um PGN para avaliar cada posição ou deixe o campo vazio para analisar a posição atual. A avaliação é exibida do ponto de vista das brancas; valores positivos favorecem as brancas.</p>
+    <p className="analysis-description">Acompanhe partidas públicas com Stockfish 20dev ou revise um PGN lance a lance. A avaliação é exibida do ponto de vista das brancas; valores positivos favorecem as brancas.</p>
+    <LiveAnalysisPanel/>
     <label className="analysis-input-label">Partida PGN <textarea value={pgn} onChange={event => setPgn(event.target.value)} placeholder="Cole aqui uma partida PGN. Vazio = analisar a posição atual." disabled={running}/></label>
     <div className="analysis-controls"><label>Profundidade <b>{depth}</b><input type="range" min="6" max="14" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={running}/></label><label>Linhas MultiPV<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))} disabled={running}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value} linha(s)</option>)}</select></label>{!running ? <button className="gold-button" onClick={runAnalysis}><Search size={15}/> Analisar com Stockfish</button> : <button className="engine-stop" onClick={stop}><Square size={13}/> Cancelar análise</button>}</div>
     {running && <div className="analysis-progress"><div><span>Calculando posições</span><b>{progress}%</b></div><div className="analysis-progress-track"><span style={{ width: `${progress}%` }}/></div>{current && <small>Última avaliação: {scoreLabel(current.score, current.mate)} · profundidade {current.depth}</small>}</div>}
