@@ -35,11 +35,12 @@ function squarePatch(image: ImageData, rect: BoardRect, row: number, col: number
 function norm(values: Float32Array) {
   let total = 0
   for (const value of values) total += value * value
-  return Math.sqrt(total) || 1
+  return Math.sqrt(total)
 }
 function similarity(a: Float32Array, aNorm: number, b: Float32Array, bNorm: number) {
   let dot = 0
   for (let i=0;i<a.length;i++) dot += a[i] * b[i]
+  if(aNorm===0||bNorm===0)return 0
   return dot / (aNorm * bNorm)
 }
 function indexToSquare(index: number, flipped: boolean): Square {
