@@ -58,6 +58,29 @@ describe('BoardReconstructor', () => {
     expect(reader.accept('4r1k1/8/8/8/8/8/3R4/4K3')).toMatchObject({ kind: 'desync' })
   })
 
+  it('applies the automatic 75-move draw rule', () => {
+    const fen = 'k7/8/8/8/8/8/8/4K2R w - - 149 75'
+    const reader = new BoardReconstructor({ fen })
+    reader.accept(fen.split(' ')[0])
+    expect(reader.accept(after(fen, 'h1h2'))).toMatchObject({ kind: 'move', move: 'h1h2', terminal: 'Empate automático pela regra dos 75 lances' })
+  })
+
+  it('tracks fivefold repetition while exposing threefold as claimable', () => {
+    const fen = '4k1n1/8/8/8/8/8/8/4K1N1 w - - 0 1'
+    const reader = new BoardReconstructor({ fen })
+    const game = new Chess(fen)
+    reader.accept(fen.split(' ')[0])
+    let last: ReturnType<typeof reader.accept> | null = null
+    for (let cycle = 0; cycle < 4; cycle++) {
+      for (const uci of ['g1f3', 'g8f6', 'f3g1', 'f6g8']) {
+        game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4) })
+        last = reader.accept(game.fen().split(' ')[0])
+      }
+      if (cycle === 1) expect(last).toMatchObject({ kind: 'move', claimable: expect.arrayContaining(['Repetição tripla']) })
+    }
+    expect(last).toMatchObject({ kind: 'move', terminal: 'Empate automático por repetição quíntupla' })
+  })
+
   it('preserves castling rights from the baseline instead of guessing from pixels', () => {
     const fen = 'k6r/8/8/8/8/8/8/R3K2R w KQ - 0 1'
     const reader = new BoardReconstructor({ fen })
