@@ -8,19 +8,19 @@ const AnalysisPanel = lazy(() => import('../analysis/AnalysisPanel'))
 const LiveViewer = lazy(() => import('../live/LiveViewer'))
 const LearningHub = lazy(() => import('../learning/LearningHub'))
 const AccountCenter = lazy(() => import('../account/AccountCenter'))
-const ScreenRecognitionPanel = lazy(() => import('../screen-recognition/ScreenRecognitionPanel'))
-type Page = 'play' | 'engine' | 'analysis' | 'live' | 'screen-recognition' | 'academy' | 'account'
-const pageTitles: Record<Page, string> = { play: 'Jogar', engine: 'Engine Lab', analysis: 'Análise', live: 'Live Chess', 'screen-recognition': 'Leitura de tela', academy: 'Academia', account: 'Conta' }
-const pageDescriptions: Record<Page, string> = { play: 'Uma partida limpa, com controles e histórico em um só lugar.', engine: 'Configure o Stockfish 20dev e explore a força da engine.', analysis: 'Analise partidas, avaliações e precisão dos lances.', live: 'Acompanhe partidas ao vivo em uma área independente.', 'screen-recognition': 'Reconhecimento visual local e análise da posição capturada.', academy: 'Treine cálculo, visão de tabuleiro e tomada de decisão.', account: 'Seu perfil, progresso e dados da conta.' }
+type Page = 'play' | 'engine' | 'analysis' | 'live' | 'academy' | 'account'
+const pageTitles: Record<Page, string> = { play: 'Jogar', engine: 'Engine Lab', analysis: 'Análise', live: 'Live Chess', academy: 'Academia', account: 'Conta' }
+const pageDescriptions: Record<Page, string> = { play: 'Uma partida limpa, com controles e histórico em um só lugar.', engine: 'Configure o Stockfish 20dev e explore a força da engine.', analysis: 'Analise partidas, avaliações e precisão dos lances.', live: 'Consulte partidas públicas por APIs oficiais, sem login.', academy: 'Treine cálculo, visão de tabuleiro e tomada de decisão.', account: 'Seu perfil, progresso e dados da conta.' }
 
 const glyph: Record<string,string> = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' }
 const files = 'abcdefgh'
 
 export default function App() {
-  const [activePage, setActivePage] = useState<Page>(() => (['engine','analysis','live','screen-recognition','academy','account'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'play') as Page)
+  const [activePage, setActivePage] = useState<Page>(() => (['engine','analysis','live','academy','account'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'play') as Page)
   const navigate = (page: Page) => { setActivePage(page); window.history.pushState(null, '', page === 'play' ? '#play' : '#'+page); window.scrollTo({ top: 0, behavior: 'auto' }) }
   useEffect(() => { const sync = () => { const hash = window.location.hash.slice(1); setActivePage((['engine','analysis','live','screen-recognition','academy','account'].includes(hash) ? hash : 'play') as Page) }; window.addEventListener('popstate', sync); window.addEventListener('hashchange', sync); return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync) } }, [])
   const [game,setGame] = useState(() => new Chess())
+  const [apiImportedPgn, setApiImportedPgn] = useState('')
   const [selected,setSelected] = useState<Square|null>(null)
   const [orientation,setOrientation] = useState<'w'|'b'>('w')
   const [humanColor,setHumanColor] = useState<'w'|'b'>('w')
@@ -82,7 +82,7 @@ export default function App() {
   const lastSquares=last? [last.from,last.to]:[]
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#play" onClick={e=>{e.preventDefault();navigate('play')}} aria-label="Korczak Chess, início"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 24 10 8l6 8 6-8 3 16H7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9 21h14M12 25h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg></span><span>KORCZAK CHESS<small>PLAY · STUDY · IMPROVE</small></span></a><div className="top-actions"><span className="online-dot"/> <span>AMBIENTE LOCAL</span><button className="icon-button" aria-label="Configurações do tabuleiro" onClick={()=>{navigate('play');setTab('settings')}}><Settings2 size={18}/></button></div></header>
-    <nav className="primary-nav" aria-label="Navegação principal">{(['play','engine','analysis','live','screen-recognition','academy','account'] as Page[]).map(page=><button key={page} className={activePage===page?'active':''} aria-current={activePage===page?'page':undefined} onClick={()=>navigate(page)}>{pageTitles[page]}</button>)}</nav>
+    <nav className="primary-nav" aria-label="Navegação principal">{(['play','engine','analysis','live','academy','account'] as Page[]).map(page=><button key={page} className={activePage===page?'active':''} aria-current={activePage===page?'page':undefined} onClick={()=>navigate(page)}>{pageTitles[page]}</button>)}</nav>
     <main className="workspace" id="home">
       {activePage !== 'play' && <section className="page-heading"><div><div className="eyebrow"><Sparkles size={14}/> KORCZAK CHESS</div><h1>{pageTitles[activePage]}</h1><p>{pageDescriptions[activePage]}</p></div><div className="phase-pill"><span/> MÓDULO INDEPENDENTE</div></section>}
       {activePage === 'play' && <>
@@ -116,9 +116,8 @@ export default function App() {
       </section>
       </>}
       {activePage === 'engine' && <Suspense fallback={<div className="page-loading">Carregando Engine Lab…</div>}><EnginePanel fen={game.fen()} pgn={exportPgn(game)} result={game.isCheckmate()?(game.turn()==='w'?'0-1':'1-0'):game.isDraw()?'1/2-1/2':'*'} turn={game.turn()} finished={game.isGameOver()} onMove={applyEngineMove} onHumanTurn={setHumanCanMove} onHumanColor={setHumanColor}/></Suspense>}
-      {activePage === 'analysis' && <Suspense fallback={<div className="page-loading">Carregando análise…</div>}><AnalysisPanel currentFen={game.fen()} currentPgn={exportPgn(game)}/></Suspense>}
-      {activePage === 'live' && <Suspense fallback={<div className="page-loading">Carregando Live Chess…</div>}><LiveViewer/></Suspense>}
-      {activePage === 'screen-recognition' && <Suspense fallback={<div className="page-loading">Carregando leitura de tela…</div>}><ScreenRecognitionPanel/></Suspense>}
+      {activePage === 'analysis' && <Suspense fallback={<div className="page-loading">Carregando análise…</div>}><AnalysisPanel currentFen={game.fen()} currentPgn={apiImportedPgn || exportPgn(game)}/></Suspense>}
+      {activePage === 'live' && <Suspense fallback={<div className="page-loading">Carregando Live Chess…</div>}><LiveViewer onAnalyzePgn={pgn => { setApiImportedPgn(pgn); navigate('analysis') }}/></Suspense>}
       {activePage === 'academy' && <Suspense fallback={<div className="page-loading">Carregando Academia…</div>}><LearningHub/></Suspense>}
       {activePage === 'account' && <Suspense fallback={<div className="page-loading">Carregando Conta…</div>}><AccountCenter pgn={exportPgn(game)} result={game.isCheckmate()?(game.turn()==='w'?'0-1':'1-0'):game.isDraw()?'1/2-1/2':'*'} finished={game.isGameOver()}/></Suspense>}
       {promotion&&<div className="modal-backdrop"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title"><h2 id="promotion-title">Promover peão</h2><p>Escolha a peça para a promoção.</p><div className="promotion-options">{(['q','r','b','n'] as const).map(type=><button key={type} aria-label={{q:'Dama',r:'Torre',b:'Bispo',n:'Cavalo'}[type]} onClick={()=>{move(promotion.from,promotion.to,type);setPromotion(null)}}>{glyph[game.turn()+type]}</button>)}</div><button className="modal-cancel" onClick={()=>setPromotion(null)}>Cancelar</button></div></div>}
