@@ -9,6 +9,7 @@ export type ScreenCaptureOptions = {
   onFrame: (frame: CapturedFrame) => void
   onStatus?: (status: CaptureStatus, message?: string) => void
   intervalMs?: number
+  previewVideo?: HTMLVideoElement
 }
 
 /**
@@ -44,7 +45,7 @@ export class ScreenCaptureController {
     this.options.onStatus?.('requesting')
     try {
       this.stream = await mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 8, max: 15 } },
+        video: { frameRate: { ideal: 30, max: 30 } },
         audio: false,
       })
       if (this.stopped) {
@@ -56,9 +57,10 @@ export class ScreenCaptureController {
       if (!track) throw new Error('O navegador não forneceu uma faixa de vídeo.')
       track.addEventListener('ended', this.handleEnded, { once: true })
 
-      this.video = document.createElement('video')
+      this.video = this.options.previewVideo ?? document.createElement('video')
       this.video.muted = true
       this.video.playsInline = true
+      this.video.autoplay = true
       this.video.srcObject = this.stream
       await this.video.play()
 
@@ -123,7 +125,7 @@ export class ScreenCaptureController {
     if (this.video) {
       this.video.pause()
       this.video.srcObject = null
-      this.video.remove()
+      if (!this.options.previewVideo) this.video.remove()
       this.video = null
     }
     this.canvas = null
