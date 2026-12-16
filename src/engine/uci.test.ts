@@ -123,9 +123,44 @@ describe('ciclo de vida do Worker UCI', () => {
     worker.emit({ type: 'engine-ready' })
     await startup
     const pgn = `[Event "Test"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6`
-    engine.analyzePgn(pgn, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 16 })
+    await engine.analyzePgn(pgn, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 16 })
     expect(worker.messages).toContain('position startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6')
     expect(worker.messages.some(message => message.startsWith('position fen'))).toBe(false)
+    engine.dispose()
+  })
+
+  it('analisa a resposta das pretas depois do lance das brancas', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    await engine.analyzePgn('1. e4', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 12 })
+    expect(worker.messages).toContain('position startpos moves e2e4')
+    expect(worker.messages.at(-1)).toBe('go depth 12')
+    const listener = vi.fn()
+    engine.onLine(listener)
+    worker.emit('info depth 10 score cp 25 pv e7e5')
+    const blackLine = listener.mock.calls.at(-1)?.[0]
+    expect(blackLine?.type).toBe('info')
+    if (blackLine?.type === 'info') expect(blackLine.score).toBeCloseTo(-0.25)
+    engine.dispose()
+  })
+
+  it('descarta linhas antigas e mantém apenas a análise da posição mais recente', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    const listener = vi.fn()
+    engine.onLine(listener)
+    const first = engine.analyzePgn('1. e4', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 10 })
+    const latest = engine.analyzePgn('1. e4 e5', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 11 })
+    worker.emit('info depth 9 score cp 40 pv e2e4')
+    await Promise.all([first, latest])
+    expect(worker.messages).toContain('position startpos moves e2e4 e7e5')
+    expect(worker.messages).toContain('go depth 11')
     engine.dispose()
   })
 
@@ -136,7 +171,7 @@ describe('ciclo de vida do Worker UCI', () => {
     worker.emit({ type: 'engine-ready' })
     await startup
     const baseFen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1'
-    engine.analyzePgn(`[SetUp "1"]\n[FEN "${baseFen}"]\n\n1. Kd2 Kd7`, baseFen, { mode: 'time', moveTimeMs: 500 })
+    await engine.analyzePgn(`[SetUp "1"]\n[FEN "${baseFen}"]\n\n1. Kd2 Kd7`, baseFen, { mode: 'time', moveTimeMs: 500 })
     expect(worker.messages).toContain('position fen 4k3/8/8/8/8/8/8/4K3 w - - 0 1 moves e1d2 e8d7')
     engine.dispose()
   })
