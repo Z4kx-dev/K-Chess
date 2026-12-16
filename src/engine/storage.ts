@@ -40,7 +40,7 @@ export function loadEnginePreferences(): EnginePreferences {
       hash: [8, 16, 32, 64].includes(value.hash ?? 16) ? value.hash! : 16,
       threads: Math.max(1, Math.min(8, Math.round(value.threads ?? 1))),
       budgetMode: value.budgetMode === 'time' ? 'time' : 'depth',
-      depth: Math.max(5, Math.min(20, Math.round(value.depth ?? 8))),
+      depth: Math.max(5, Math.min(50, Math.round(value.depth ?? 8))),
       moveTime: Math.max(100, Math.min(5000, Math.round(value.moveTime ?? 1000))),
       multiPv: Math.max(1, Math.min(5, Math.round(value.multiPv ?? 1))),
       ratingPlatform: platform,
