@@ -4,15 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "npm run prepare:engine && npm run prepare:vision && tsc -b && vite build",
+    "dev": "npm run prepare:pieces && vite",
+    "build": "npm run prepare:pieces && npm run prepare:engine && npm run prepare:vision && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepare:engine": "node scripts/copy-engine.mjs",
-    "prepare:vision": "node scripts/copy-vision-assets.mjs"
+    "prepare:vision": "node scripts/copy-vision-assets.mjs",
+    "prepare:pieces": "node scripts/copy-neo-pieces.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
