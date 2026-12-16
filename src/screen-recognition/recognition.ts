@@ -122,16 +122,27 @@ export class BoardPieceRecognizer {
   }
 }
 
-export function advancePosition(game: Chess, observed: CellCode[]) {
-  const signature=boardSignature(observed)
+export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2) {
+  const target=boardSignature(observed)
   const current=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
-  if(boardSignature(current)===signature) return {status:'unchanged' as const,game}
-  const candidates=game.moves({verbose:true})
-  for(const move of candidates) {
-    const copy=new Chess(game.fen())
-    copy.move({from:move.from,to:move.to,promotion:move.promotion})
-    const next=copy.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
-    if(boardSignature(next)===signature) return {status:'advanced' as const,game:copy,move:move.san}
+  if(boardSignature(current)===target) return {status:'unchanged' as const,game}
+  let frontier=[{position:new Chess(game.fen()),moves:string[]}]
+  for(let ply=1;ply<=Math.max(1,Math.min(2,maxPlies));ply++) {
+    const matches:{position:Chess;moves:string[]}[]=[]
+    const next:{position:Chess;moves:string[]}[]=[]
+    for(const node of frontier) {
+      for(const move of node.position.moves({verbose:true})) {
+        const position=new Chess(node.position.fen())
+        position.move({from:move.from,to:move.to,promotion:move.promotion})
+        const sequence=[...node.moves,move.san]
+        const board=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+        if(boardSignature(board)===target) matches.push({position,moves:sequence})
+        else if(ply<Math.max(1,Math.min(2,maxPlies))) next.push({position,moves:sequence})
+      }
+    }
+    if(matches.length===1) return {status:'advanced' as const,game:matches[0].position,move:matches[0].moves.join(' ')}
+    if(matches.length>1) return {status:'ambiguous' as const,game}
+    frontier=next
   }
   return {status:'ambiguous' as const,game}
 }
