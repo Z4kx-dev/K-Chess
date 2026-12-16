@@ -1,73 +1,132 @@
-import { useEffect, useRef, useState } from 'react'
-import { MonitorUp, Square, ScanEye } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Chess } from 'chess.js'
+import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
+import { UciEngine, type EngineLine } from '../engine/uci'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
+import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, type BoardRect } from './recognition'
 
-const statusLabels: Record<CaptureStatus, string> = {
-  idle: 'Aguardando autorização',
-  requesting: 'Aguardando seleção no navegador',
-  capturing: 'Capturando tela',
-  ended: 'Captura encerrada',
-  error: 'Captura indisponível',
+const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
+const arrowColors = ['#35d39a','#f0c45c','#72a7ff','#d88cff','#ff8d78']
+function squareCenter(square: string, rect: BoardRect, flipped: boolean) {
+  const file=square.charCodeAt(0)-97, rank=Number(square[1])
+  const col=flipped?7-file:file, row=flipped?rank-1:8-rank
+  return {x:rect.x+(col+.5)*rect.size/8,y:rect.y+(row+.5)*rect.size/8}
 }
 
 export default function ScreenRecognitionPanel() {
-  const preview = useRef<HTMLCanvasElement>(null)
-  const controller = useRef<ScreenCaptureController | null>(null)
-  const [status, setStatus] = useState<CaptureStatus>('idle')
-  const [message, setMessage] = useState('')
-  const [frames, setFrames] = useState(0)
+  const canvasRef=useRef<HTMLCanvasElement>(null)
+  const controllerRef=useRef<ScreenCaptureController|null>(null)
+  const latestImage=useRef<ImageData|null>(null)
+  const rectRef=useRef<BoardRect|null>(null)
+  const flippedRef=useRef(false)
+  const depthRef=useRef(14)
+  const recognizer=useRef(new BoardPieceRecognizer())
+  const gameRef=useRef<Chess>(createSeedGame())
+  const engineRef=useRef<UciEngine|null>(null)
+  const lastFen=useRef('')
+  const selecting=useRef<{x:number;y:number}|null>(null)
+  const [status,setStatus]=useState<CaptureStatus>('idle')
+  const [message,setMessage]=useState('')
+  const [frames,setFrames]=useState(0)
+  const [rect,setRect]=useState<BoardRect|null>(null)
+  const [selectingBoard,setSelectingBoard]=useState(false)
+  const [flipped,setFlipped]=useState(false)
+  const [calibrated,setCalibrated]=useState(false)
+  const [fen,setFen]=useState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+  const [positionStatus,setPositionStatus]=useState('Aguardando calibração')
+  const [confidence,setConfidence]=useState(0)
+  const [uncertain,setUncertain]=useState(0)
+  const [lines,setLines]=useState<Extract<EngineLine,{type:'info'}>[]>([])
+  const [engineReady,setEngineReady]=useState(false)
+  const [depth,setDepth]=useState(14)
+  const [multiPv,setMultiPv]=useState(3)
+  rectRef.current=rect; flippedRef.current=flipped; depthRef.current=depth
 
-  useEffect(() => () => controller.current?.stop(), [])
+  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;setEngineReady(false);setLines([])},[])
+  useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
-  const start = async () => {
-    controller.current?.stop()
-    setMessage('')
-    setFrames(0)
-    const session = new ScreenCaptureController({
-      intervalMs: 250,
-      onStatus: (next, detail) => {
-        setStatus(next)
-        if (detail) setMessage(detail)
-      },
-      onFrame: ({ image }) => {
-        const canvas = preview.current
-        if (!canvas) return
-        canvas.width = image.width
-        canvas.height = image.height
-        canvas.getContext('2d')?.putImageData(image, 0, 0)
-        setFrames(count => count + 1)
-      },
-    })
-    controller.current = session
-    try {
-      await session.start()
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Não foi possível iniciar a captura.')
-    }
+  const start=async()=>{
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);recognizer.current=new BoardPieceRecognizer()
+    const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail)},onFrame:({image})=>{
+      latestImage.current=image
+      const canvas=canvasRef.current
+      if(canvas){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d')?.putImageData(image,0,0)}
+      setFrames(count=>count+1)
+      const activeRect=rectRef.current
+      if(!activeRect||!recognizer.current.calibrated||!isValidBoardRect(activeRect,image))return
+      try{
+        const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
+        setConfidence(result.confidence);setUncertain(result.uncertain.length)
+        if(result.uncertain.length){setPositionStatus('Peças não reconhecidas. Ajuste a captura ou refaça a calibração.');return}
+        const next=advancePosition(gameRef.current,result.board)
+        if(next.status==='ambiguous'){setPositionStatus('Mudança ambígua: mais de um lance entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
+        if(next.status==='advanced'){
+          gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
+          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
+        }else setPositionStatus('Posição reconhecida e sincronizada.')
+      }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
+    }})
+    controllerRef.current=session
+    try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
   }
 
-  const stop = () => {
-    controller.current?.stop()
-    controller.current = null
+  const pointerPoint=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
+    const canvas=canvasRef.current;if(!canvas)return {x:0,y:0};const bounds=canvas.getBoundingClientRect()
+    return {x:(event.clientX-bounds.left)*canvas.width/bounds.width,y:(event.clientY-bounds.top)*canvas.height/bounds.height}
+  }
+  const pointerDown=(event:ReactPointerEvent<HTMLCanvasElement>)=>{if(!selectingBoard)return;selecting.current=pointerPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
+  const pointerUp=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
+    if(!selectingBoard||!selecting.current)return;const end=pointerPoint(event),origin=selecting.current
+    const size=Math.min(Math.abs(end.x-origin.x),Math.abs(end.y-origin.y))
+    const next={x:Math.min(end.x,origin.x),y:Math.min(end.y,origin.y),size};selecting.current=null
+    if(size<80){setMessage('Selecione uma área quadrada maior para o tabuleiro.');return}
+    setRect(next);setSelectingBoard(false);setCalibrated(false);setPositionStatus('Área marcada. Calibre usando a posição inicial padrão.')
   }
 
+  const calibrate=()=>{
+    const image=latestImage.current,activeRect=rectRef.current
+    if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
+    try{
+      recognizer.current.calibrateInitialPosition(image,activeRect,flippedRef.current)
+      const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
+      setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
+      const instance=new UciEngine();engineRef.current=instance
+      instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
+      void instance.initialize().then(()=>instance.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))})).then(()=>{
+        setEngineReady(true);const initialFen=seed.fen();lastFen.current=initialFen;instance.analyze(initialFen,{mode:'depth',depth:depthRef.current})
+      }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.'))
+    }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
+  }
+
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');engineRef.current?.analyze(next.fen(),{mode:'depth',depth:depthRef.current})}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  useEffect(()=>{
+    if(!engineReady||!engineRef.current||!calibrated)return
+    void engineRef.current.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),{mode:'depth',depth})).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+  },[depth,multiPv,engineReady,calibrated])
+
+  const image=latestImage.current
+  const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
   return <section className="screen-recognition-panel" id="screen-recognition" aria-labelledby="screen-recognition-title">
-    <div className="analysis-heading">
-      <div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · EXPERIMENTAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div>
-      <span className={status === 'capturing' ? 'screen-capture-state active' : 'screen-capture-state'}>{statusLabels[status]}</span>
-    </div>
-    <p className="analysis-description">Compartilhe uma aba ou janela do navegador. A captura acontece localmente e não envia imagens a servidores. O reconhecimento das peças, a reconstrução FEN e as setas da engine serão conectados nas próximas etapas desta implementação independente.</p>
-    <div className="screen-capture-actions">
-      {status === 'capturing' || status === 'requesting'
-        ? <button className="engine-stop" onClick={stop}><Square size={14}/> Encerrar captura</button>
-        : <button className="gold-button engine-start" onClick={start}><MonitorUp size={16}/> Selecionar tela ou aba</button>}
-      <span>{frames.toLocaleString('pt-BR')} quadros recebidos</span>
-    </div>
+    <div className="analysis-heading"><div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · LOCAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div><span className={status==='capturing'?'screen-capture-state active':'screen-capture-state'}>{statusLabels[status]}</span></div>
+    <p className="analysis-description">Compartilhe uma aba ou janela e marque o tabuleiro. A calibração visual usa a posição inicial padrão para aprender o conjunto de peças exibido. Imagens e posições permanecem no dispositivo.</p>
+    <div className="screen-capture-actions">{status==='capturing'||status==='requesting'?<button className="engine-stop" onClick={()=>{controllerRef.current?.stop();controllerRef.current=null;stopEngine()}}><Square size={14}/> Encerrar captura</button>:<button className="gold-button engine-start" onClick={()=>void start()}><MonitorUp size={16}/> Selecionar tela ou aba</button>}<span>{frames.toLocaleString('pt-BR')} quadros recebidos</span></div>
     <div className="screen-preview">
-      <canvas ref={preview} aria-label="Pré-visualização local da tela compartilhada"/>
-      {status !== 'capturing' && <div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
+      <canvas ref={canvasRef} aria-label="Pré-visualização local da tela compartilhada" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
+      {image&&rect&&<svg className="screen-overlay" viewBox={'0 0 '+image.width+' '+image.height} preserveAspectRatio="none" aria-hidden="true">
+        <rect x={rect.x} y={rect.y} width={rect.size} height={rect.size} fill="none" stroke="#f0c45c" strokeWidth={Math.max(2,rect.size/180)}/>
+        {arrows.map((line,index)=>{const from=squareCenter(line.pv[0].slice(0,2),rect,flipped),to=squareCenter(line.pv[0].slice(2,4),rect,flipped);return <g key={line.multipv} opacity={1-index*.16}><defs><marker id={'screen-arrow-'+index} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill={arrowColors[index%arrowColors.length]}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={arrowColors[index%arrowColors.length]} strokeWidth={Math.max(5,rect.size/45)} strokeLinecap="round" markerEnd={'url(#screen-arrow-'+index+')'}/></g>})}
+      </svg>}
+      {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
     </div>
-    {message && <div className="engine-error" role="status">{message}</div>}
-    <small className="analysis-footnote">Use em estudo, análise pós-jogo ou ambientes em que assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
+    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{setFlipped(event.target.value==='black');setCalibrated(false)}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
+    {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
+    <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
+    <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
+    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{[10,12,14,16,18,20].map(value=><option key={value} value={value}>{value}</option>)}</select></label><label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label></div>
+      {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
+    </div>
+    {message&&<div className="engine-error" role="status">{message}</div>}
+    <small className="analysis-footnote">A calibração inicial exige a posição padrão. Mudanças de múltiplos lances entre quadros, peças não reconhecidas e estados ambíguos são recusados em vez de enviados à engine. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
   </section>
 }
