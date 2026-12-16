@@ -27,7 +27,6 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - Integração pública Chess.com/Lichess sem login; acompanhamento de partida Lichess por usuário com atraso oficial de três lances; importação de PGN concluído para análise Stockfish; visualizador oficial Lichess TV.
 - Enciclopédia com 22 aberturas e ECO, árvore interativa com detecção de transposições, 13 linhas de estudo, repertório local, oito categorias táticas filtráveis, puzzles e Puzzle Rush.
 - Academia com oito aulas, questionários, explicações e progresso por competência.
-- Leitura de tela local com captura do navegador, calibração por FEN, reconhecimento de posição e análise Stockfish MultiPV.
 - Centro de Conta local com perfil, histórico de partidas, estatísticas básicas, backup e restauração validados.
 - Smoke test automatizado da engine UCI/NNUE.
 
