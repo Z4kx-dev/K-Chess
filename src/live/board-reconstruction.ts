@@ -38,20 +38,18 @@ function assertRecognizedPlacement(placement: string) {
 
 export class BoardReconstructor {
   private readonly game: Chess
-  private readonly seedFen: string
   private initialized = false
 
   constructor(seed: { fen?: string; pgn?: string }) {
     this.game = new Chess()
     if (seed.pgn?.trim()) {
       this.game.loadPgn(seed.pgn)
-      this.seedFen = this.game.fen()
     } else {
-      this.seedFen = seed.fen?.trim() || STANDARD_START_FEN
-      this.game.load(this.seedFen)
-      if (this.seedFen !== STANDARD_START_FEN) {
+      const seedFen = seed.fen?.trim() || STANDARD_START_FEN
+      this.game.load(seedFen)
+      if (seedFen !== STANDARD_START_FEN) {
         this.game.setHeader('SetUp', '1')
-        this.game.setHeader('FEN', this.seedFen)
+        this.game.setHeader('FEN', seedFen)
       }
     }
   }
