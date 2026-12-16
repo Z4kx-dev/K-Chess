@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { advancePosition, BoardPieceRecognizer, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, type CellCode } from './recognition'
+import { advancePosition, BoardPieceRecognizer, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, refineBoardRect, type CellCode } from './recognition'
 
 describe('screen recognition position model', () => {
   it('starts from a legal standard chess position', () => {
@@ -88,9 +88,29 @@ describe('screen recognition position model', () => {
     }
     const found = locateBoard(image)
     expect(found).not.toBeNull()
-    expect(Math.abs((found?.x ?? 0) - originX)).toBeLessThan(20)
-    expect(Math.abs((found?.y ?? 0) - originY)).toBeLessThan(20)
-    expect(Math.abs((found?.size ?? 0) - boardSize)).toBeLessThan(20)
+    expect(Math.abs((found?.x ?? 0) - originX)).toBeLessThan(4)
+    expect(Math.abs((found?.y ?? 0) - originY)).toBeLessThan(4)
+    expect(Math.abs((found?.size ?? 0) - boardSize)).toBeLessThan(4)
+  })
+
+  it('refines a rough manual rectangle to the exact 8x8 grid', () => {
+    const image = { width: 320, height: 320, data: new Uint8ClampedArray(320 * 320 * 4) } as ImageData
+    for (let y = 0; y < 320; y++) for (let x = 0; x < 320; x++) {
+      const offset = (y * 320 + x) * 4
+      image.data[offset] = 25; image.data[offset + 1] = 25; image.data[offset + 2] = 25; image.data[offset + 3] = 255
+    }
+    const originX = 64, originY = 64, boardSize = 192, cell = boardSize / 8
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+      const value = (row + col) % 2 === 0 ? 225 : 65
+      for (let y = Math.floor(originY + row * cell); y < originY + (row + 1) * cell; y++) for (let x = Math.floor(originX + col * cell); x < originX + (col + 1) * cell; x++) {
+        const offset = (y * 320 + x) * 4
+        image.data[offset] = value; image.data[offset + 1] = value; image.data[offset + 2] = value; image.data[offset + 3] = 255
+      }
+    }
+    const aligned = refineBoardRect(image, { x: 72, y: 70, size: 180 })
+    expect(Math.abs(aligned.x - originX)).toBeLessThan(4)
+    expect(Math.abs(aligned.y - originY)).toBeLessThan(4)
+    expect(Math.abs(aligned.size - boardSize)).toBeLessThan(4)
   })
 
   it('calibrates and recognizes all pieces from a FEN-matched synthetic board', () => {
