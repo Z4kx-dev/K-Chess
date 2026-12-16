@@ -223,6 +223,50 @@ export class BoardPieceRecognizer {
   }
 }
 
+/**
+ * Temporal consensus suppresses transient piece-drag frames and animation
+ * artifacts. A square is accepted only when the same observation appears in
+ * a majority of recent frames; uncertain classifications never vote.
+ */
+export class TemporalBoardConsensus {
+  private frames: RecognitionResult[] = []
+  constructor(private readonly windowSize = 5, private readonly requiredVotes = 3) {
+    if (windowSize < 1 || requiredVotes < 1 || requiredVotes > windowSize) {
+      throw new Error('Parâmetros inválidos para consenso temporal.')
+    }
+  }
+  reset() { this.frames = [] }
+  push(frame: RecognitionResult): RecognitionResult | null {
+    this.frames.push(frame)
+    if (this.frames.length > this.windowSize) this.frames.shift()
+    if (this.frames.length < this.requiredVotes) return null
+    const board: CellCode[] = []
+    const uncertain: number[] = []
+    let confidence = 0
+    for (let square = 0; square < 64; square++) {
+      const votes = new Map<string, { code: CellCode; count: number; confidence: number }>()
+      for (const sample of this.frames) {
+        if (sample.uncertain.includes(square)) continue
+        const code = sample.board[square]
+        const key = code ?? '_'
+        const vote = votes.get(key) ?? { code, count: 0, confidence: 0 }
+        vote.count++
+        vote.confidence += sample.confidence
+        votes.set(key, vote)
+      }
+      const winner = [...votes.values()].sort((a, b) => b.count - a.count)[0]
+      if (!winner || winner.count < this.requiredVotes) {
+        board.push(null)
+        uncertain.push(square)
+      } else {
+        board.push(winner.code)
+        confidence += winner.count / this.frames.length
+      }
+    }
+    return { board, confidence: confidence / 64, uncertain }
+  }
+}
+
 export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2, uncertainSquares: number[] = []) {
   // Both colors are handled by chess.js from the current FEN turn. The visual
   // recognizer supplies a board, while the legal game state decides whose move
