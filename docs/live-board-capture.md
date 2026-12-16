@@ -17,7 +17,7 @@ O K-Chess usa o pacote open-source [Fenshot](https://github.com/scoriiu/fenshot)
 
 ## Regras do xadrez
 
-A validação é feita pela biblioteca `chess.js`, não por regras de movimento implementadas à mão. Isso inclui movimentos legais, xeque, xeque-mate, afogamento, roque, en passant, promoção e restrições do rei. A biblioteca mantém direitos de roque, casa de en passant, contadores e histórico de repetição enquanto a partida é reconstruída.
+A validação é feita pela biblioteca `chess.js`, não por regras de movimento implementadas à mão. Isso inclui movimentos legais, xeque, xeque-mate, afogamento, roque, en passant, promoção e restrições do rei. A biblioteca mantém direitos de roque, casa de en passant, contadores e histórico de repetição enquanto a partida é reconstruída. O reconstrutor também aplica a regra automática dos 75 lances e da repetição quíntupla; sinaliza a possibilidade de reivindicar empate pela regra dos 50 lances ou repetição tripla. Xeque-mate tem prioridade sobre a regra dos 75 lances. Para preservar repetições anteriores à captura, forneça o PGN completo; uma FEN isolada não contém esse histórico.
 
 O leitor visual fornece somente a distribuição das peças. Ele não consegue inferir, por uma imagem isolada, a vez de jogar, os direitos de roque, a casa de en passant ou os contadores. Por isso, a posição-base precisa ser uma FEN completa ou um PGN confiável. Nunca inferimos esses campos a partir da presença de rei e torre nas casas iniciais.
 
