@@ -110,8 +110,8 @@ function gridScore(image: ImageData, x: number, y: number, size: number, scale =
 }
 
 export function refineBoardRect(image: ImageData, rough: BoardRect, profile?: BoardVisualProfile): BoardRect {
-  const step=1
-  const originRange=rough.size*.12,sizeRange=rough.size*.1
+  const step=3
+  const originRange=rough.size*.035,sizeRange=rough.size*.035
   let best:{rect:BoardRect;score:number;contrast:number}|null=null
   const minSize=Math.max(80,Math.floor(rough.size-sizeRange)),maxSize=Math.ceil(rough.size+sizeRange)
   const minY=Math.max(0,Math.floor(rough.y-originRange)),maxY=Math.ceil(rough.y+originRange)
@@ -146,7 +146,7 @@ export function locateBoard(image: ImageData, profile?: BoardVisualProfile): Boa
   }
   if(!best||best.contrast<.075||best.score<.035)return null
   const coarse=best
-  const fineStep=1
+  const fineStep=3
   let refined={...coarse,score:Number.NEGATIVE_INFINITY}
   const fineMinSize=Math.max(minSize,Math.floor(coarse.rect.size-coarse.sizeStep)),fineMaxSize=Math.min(maxSize,Math.ceil(coarse.rect.size+coarse.sizeStep))
   const fineMinX=Math.max(0,Math.floor(coarse.rect.x-coarse.positionStep)),fineMaxX=Math.min(width,Math.ceil(coarse.rect.x+coarse.positionStep))
