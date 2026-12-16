@@ -309,7 +309,7 @@ export class TemporalBoardConsensus {
     // supported observation. Uncertain squares retain their previous value.
     this.stableBoard = board.slice()
     if (this.frames.length < this.requiredVotes) return null
-    return { board, confidence: confidence / 64, uncertain }
+    return { board, confidence: confidence / 64, uncertain, evidence }
   }
 }
 
