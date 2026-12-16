@@ -44,6 +44,8 @@ function ScreenRecognitionPanel() {
   const onnxRecognizer=useRef<OnnxScreenRecognizer|null>(null)
   const inferenceInFlight=useRef(false)
   const temporalConsensus=useRef(new TemporalBoardConsensus(5,3))
+  const baselineConfirmedRef=useRef(false)
+  const appliedEngineSettingsRef=useRef('')
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
   const engineReadyRef=useRef(false)
@@ -75,7 +77,7 @@ function ScreenRecognitionPanel() {
   rectRef.current=rect; flippedRef.current=flipped
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
-  const stopEngine=useCallback(()=>{onnxRecognizer.current?.dispose();onnxRecognizer.current=null;inferenceInFlight.current=false;engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  const stopEngine=useCallback(()=>{onnxRecognizer.current?.dispose();onnxRecognizer.current=null;inferenceInFlight.current=false;baselineConfirmedRef.current=false;appliedEngineSettingsRef.current='';engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
   const analyzeCurrentGame=()=>{
     const instance=engineRef.current
     if(!instance||!engineReadyRef.current)return
@@ -100,7 +102,7 @@ function ScreenRecognitionPanel() {
     })
     const pending=instance.initialize()
       .then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.min(settings.threads,maxScreenEngineThreads()),maxAccuracy:settings.maxAccuracy}))
-      .then(()=>{if(engineRef.current===instance){engineReadyRef.current=true;setEngineReady(true)}})
+      .then(()=>{if(engineRef.current===instance){appliedEngineSettingsRef.current=JSON.stringify([settings.skill,settings.limitStrength,settings.elo,settings.hash,settings.multiPv,Math.min(settings.threads,maxScreenEngineThreads()),settings.maxAccuracy]);engineReadyRef.current=true;setEngineReady(true)}})
       .catch(error=>{if(engineRef.current===instance)stopEngine();throw error})
     engineWarmupRef.current=pending
     return pending
@@ -125,7 +127,23 @@ function ScreenRecognitionPanel() {
         if(!result){setPositionStatus('Estabilizando a leitura visual…');return}
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
         if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
-        const next=result.evidence ? advancePositionFromEvidence(gameRef.current,result.evidence,2) : advancePosition(gameRef.current,result.board,2,result.uncertain)
+        // Calibration is a read-only snapshot. Never infer a move until several
+        // stable frames confirm that the captured board matches the supplied FEN.
+        if(!baselineConfirmedRef.current){
+          const baseline=advancePosition(gameRef.current,result.board,1,result.uncertain)
+          if(baseline.status==='unchanged'){
+            baselineConfirmedRef.current=true
+            setPositionStatus('Posição inicial confirmada. Aguardando lances das brancas ou das pretas.')
+            analyzeCurrentGame()
+          }else setPositionStatus('Confirmando a posição calibrada. Nenhum lance será aplicado nesta etapa.')
+          return
+        }
+        // Prefer exact legal-board reconstruction. Probabilistic evidence is a
+        // conservative fallback for a few uncertain squares, never the primary path.
+        let next=advancePosition(gameRef.current,result.board,4,result.uncertain)
+        if(next.status==='ambiguous'&&result.evidence&&result.uncertain.length<=6&&result.confidence>=0.35){
+          next=advancePositionFromEvidence(gameRef.current,result.evidence,2,0.08,0.04)
+        }
         if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);const nextSide=next.game.turn()==='w'?'brancas':'pretas';setPositionStatus('Lance detectado: '+next.move+' · vez das '+nextSide)
@@ -141,7 +159,12 @@ function ScreenRecognitionPanel() {
       }else processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))
     }})
     controllerRef.current=session
-    try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
+    try{
+      await session.start()
+      // Start downloading/initializing Stockfish while the user selects and
+      // aligns the board, instead of making calibration wait for the engine.
+      void prepareEngine().catch(error=>setMessage(error instanceof Error?error.message:'Falha ao preparar Stockfish 20dev.'))
+    }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
   }
 
   const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest,visualProfile);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
@@ -173,7 +196,7 @@ function ScreenRecognitionPanel() {
         onnxRecognizer.current=optionalNeural
         void optionalNeural.ready().then(backend=>{if(onnxRecognizer.current===optionalNeural)setPositionStatus('Modelo ONNX local ativo ('+backend.toUpperCase()+').')}).catch(()=>{if(onnxRecognizer.current===optionalNeural){optionalNeural.dispose();onnxRecognizer.current=null}})
       } catch { onnxRecognizer.current=null }
-      const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';setCalibrated(true);setUncertain(0)
+      const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';temporalConsensus.current.reset();baselineConfirmedRef.current=false;setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
       void prepareEngine().then(()=>{
@@ -190,8 +213,19 @@ function ScreenRecognitionPanel() {
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
     const settings=enginePreferencesRef.current
-    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy}).then(()=>{lastPgn.current='';analyzeCurrentGame()}).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
-  },[depth,multiPv,budgetMode,moveTime,maxAccuracy,engineReady,calibrated])
+    const threads=Math.max(1,Math.min(settings.threads,maxScreenEngineThreads()))
+    const key=JSON.stringify([settings.skill,settings.limitStrength,settings.elo,settings.hash,multiPv,threads,maxAccuracy])
+    if(key===appliedEngineSettingsRef.current)return
+    const instance=engineRef.current
+    void instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads,maxAccuracy}).then(()=>{
+      if(engineRef.current!==instance)return
+      appliedEngineSettingsRef.current=key;lastPgn.current='';analyzeCurrentGame()
+    }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+  },[multiPv,maxAccuracy,engineReady,calibrated])
+  useEffect(()=>{
+    if(!engineReady||!calibrated)return
+    lastPgn.current='';analyzeCurrentGame()
+  },[depth,budgetMode,moveTime])
 
   const image=latestImage.current
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
