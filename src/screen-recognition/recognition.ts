@@ -3,7 +3,8 @@ import { Chess, type Square } from 'chess.js'
 export type BoardRect = { x: number; y: number; size: number }
 export type PieceCode = 'P'|'N'|'B'|'R'|'Q'|'K'|'p'|'n'|'b'|'r'|'q'|'k'
 export type CellCode = PieceCode | null
-export type RecognitionResult = { board: CellCode[]; confidence: number; uncertain: number[] }
+export type SquareEvidence = Partial<Record<PieceCode | 'empty', number>>
+export type RecognitionResult = { board: CellCode[]; confidence: number; uncertain: number[]; evidence?: SquareEvidence[] }
 type Template = { code: PieceCode; parity: number; values: Float32Array; norm: number }
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -194,6 +195,7 @@ export class BoardPieceRecognizer {
     const board: CellCode[]=[]
     const uncertain:number[]=[]
     let totalConfidence=0
+    const evidence: SquareEvidence[]=[]
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const patch=squarePatch(image,rect,row,col)
       const energy=norm(patch)
@@ -203,6 +205,17 @@ export class BoardPieceRecognizer {
       const best=ranked[0]
       const margin=best.score-(ranked[1]?.score??-1)
       const emptyThreshold=this.emptyEnergy[(row+col)%2]
+      // Preserve a probability distribution for legal-state decoding. A hard
+      // class label throws away useful visual evidence when two piece sprites
+      // look similar or a square is partly covered by an animation.
+      const rawScores: Record<string, number> = { empty: energy < emptyThreshold ? 1.8 : energy < emptyThreshold * 1.25 ? 0.2 : -1.2 }
+      for (const candidate of ranked) rawScores[candidate.code] = (rawScores[candidate.code] ?? -4) < candidate.score * 10 ? candidate.score * 10 : rawScores[candidate.code]
+      const maxScore = Math.max(...Object.values(rawScores))
+      const weighted = Object.entries(rawScores).map(([code, score]) => [code, Math.exp((score - maxScore) / 1.4)] as const)
+      const totalWeight = weighted.reduce((sum, entry) => sum + entry[1], 0)
+      const probabilities: SquareEvidence = {}
+      for (const [code, weight] of weighted) probabilities[code as keyof SquareEvidence] = weight / totalWeight
+      evidence.push(probabilities)
       // Only call a square empty when it is below the calibrated background
       // envelope and does not resemble any known piece. Borderline cases stay
       // uncertain instead of silently deleting a piece from the board.
@@ -219,7 +232,7 @@ export class BoardPieceRecognizer {
     // Normalize the screenshot's orientation into chess.js canonical a8..h1 order.
     const canonical = flipped ? Array.from({length:64},(_,index)=>board[63-index]) : board
     const canonicalUncertain = flipped ? uncertain.map(index=>63-index) : uncertain
-    return {board:canonical,confidence:totalConfidence/64,uncertain:canonicalUncertain}
+    const canonicalEvidence = flipped ? evidence.slice().reverse() : evidence\n    return {board:canonical,confidence:totalConfidence/64,uncertain:canonicalUncertain,evidence:canonicalEvidence}
   }
 }
 
@@ -262,7 +275,7 @@ export class TemporalBoardConsensus {
         vote.count++
         votes.set(key, vote)
       }
-      const ranked = [...votes.values()].sort((a, b) => b.count - a.count)
+      if (evidenceCount) {\n        const averaged: SquareEvidence = {}\n        for (const [key, value] of Object.entries(evidenceTotals)) averaged[key as keyof SquareEvidence] = value / evidenceCount\n        evidence.push(averaged)\n      } else evidence.push({})\n      const ranked = [...votes.values()].sort((a, b) => b.count - a.count)
       const winner = ranked[0]
       const tied = Boolean(winner && ranked[1]?.count === winner.count)
       if (!winner || tied || winner.count < votesRequired) {
