@@ -37,5 +37,7 @@ describe('persistência de configurações Engine Lab', () => {
     expect(loadEnginePreferences().maxAccuracy).toBe(0)
     localStorage.setItem(ENGINE_PREFERENCES_KEY, JSON.stringify({ maxAccuracy: 160 }))
     expect(loadEnginePreferences().maxAccuracy).toBe(100)
+    localStorage.setItem(ENGINE_PREFERENCES_KEY, JSON.stringify({ depth: 80 }))
+    expect(loadEnginePreferences().depth).toBe(50)
   })
 })
