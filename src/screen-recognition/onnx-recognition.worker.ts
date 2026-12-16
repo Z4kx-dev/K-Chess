@@ -37,11 +37,11 @@ function makeBatch(message: InferMessage) {
   return batch
 }
 
-self.onmessage = async (event: MessageEvent<Incoming>) => {
+const workerScope = self as unknown as { onmessage: ((event: MessageEvent<Incoming>) => void) | null; postMessage: (message: unknown) => void; crossOriginIsolated: boolean }\n\nworkerScope.onmessage = async (event: MessageEvent<Incoming>) => {
   const message = event.data
   if (message.type === 'init') {
     try {
-      ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2)) : 1
+      ort.env.wasm.numThreads = workerScope.crossOriginIsolated ? Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2)) : 1
       try {
         session = await ort.InferenceSession.create(message.modelUrl, { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' })
         backend = 'webgpu'
@@ -49,7 +49,7 @@ self.onmessage = async (event: MessageEvent<Incoming>) => {
         session = await ort.InferenceSession.create(message.modelUrl, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })
         backend = 'wasm'
       }
-      self.postMessage({ type: 'ready', backend })
+      workerScope.postMessage({ type: 'ready', backend })
     } catch (error) {
       self.postMessage({ type: 'unavailable', message: error instanceof Error ? error.message : 'Modelo ONNX indisponível.' })
     }
