@@ -49,7 +49,7 @@ export default function ScreenRecognitionPanel() {
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
   const start=async()=>{
-    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;canvasRef.current?.getContext('2d')?.clearRect(0,0,canvasRef.current.width,canvasRef.current.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
     const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
@@ -86,10 +86,11 @@ export default function ScreenRecognitionPanel() {
     const size=Math.min(Math.abs(end.x-origin.x),Math.abs(end.y-origin.y))
     const next={x:Math.min(end.x,origin.x),y:Math.min(end.y,origin.y),size};selecting.current=null
     if(size<80){setMessage('Selecione uma área quadrada maior para o tabuleiro.');return}
-    setRect(next);rectRef.current=next;setSelectingBoard(false);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Área marcada. Calibre usando a posição inicial padrão.')
+    setRect(next);rectRef.current=next;setSelectingBoard(false);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Área marcada. Informe o FEN correspondente e calibre.')
   }
 
   const calibrate=()=>{
+    setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()
     const image=latestImage.current,activeRect=rectRef.current
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
@@ -100,7 +101,7 @@ export default function ScreenRecognitionPanel() {
       instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
       void instance.initialize().then(()=>instance.configure({skillLevel:20,limitStrength:false,elo:3000,hashMb:48,multiPv,threads:Math.max(1,Math.min(2,navigator.hardwareConcurrency||2))})).then(()=>{
         engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,{mode:'depth',depth:depthRef.current})
-      }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.'))
+      }).catch(error=>{stopEngine();setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.')})
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
