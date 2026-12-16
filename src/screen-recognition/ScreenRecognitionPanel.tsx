@@ -68,7 +68,7 @@ export default function ScreenRecognitionPanel() {
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
           if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
-        }else setPositionStatus('Posição reconhecida e sincronizada.')
+        }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,{mode:'depth',depth:depthRef.current})}}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
     }})
     controllerRef.current=session
