@@ -47,7 +47,7 @@ async function initialize() {
   initializationStage = 'baixar a rede neural NNUE (' + networkUrl.href + ')'
   let networkResponse
   try {
-    networkResponse = await fetch(networkUrl.href)
+    networkResponse = await fetch(networkUrl.href, { cache: 'force-cache' })
   } catch (error) {
     throw new Error('Falha de rede ao buscar a NNUE em ' + networkUrl.href + ': ' + errorMessage(error))
   }
