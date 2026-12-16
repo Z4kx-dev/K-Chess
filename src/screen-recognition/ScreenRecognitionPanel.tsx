@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Chess } from 'chess.js'
 import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
 import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
-import { loadEnginePreferences, type EnginePreferences } from '../engine/storage'
+import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
 import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
@@ -63,6 +63,7 @@ export default function ScreenRecognitionPanel() {
   const [multiPv,setMultiPv]=useState(()=>loadEnginePreferences().multiPv)
   const [budgetMode,setBudgetMode]=useState<'depth'|'time'>(()=>loadEnginePreferences().budgetMode)
   const [moveTime,setMoveTime]=useState(()=>loadEnginePreferences().moveTime)
+  const [maxAccuracy,setMaxAccuracy]=useState(()=>loadEnginePreferences().maxAccuracy)
   rectRef.current=rect; flippedRef.current=flipped
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
@@ -118,7 +119,7 @@ export default function ScreenRecognitionPanel() {
     try{
       recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
       const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
-      const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)
+      const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
       const instance=new UciEngine();engineRef.current=instance
       instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
@@ -132,8 +133,8 @@ export default function ScreenRecognitionPanel() {
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
     const settings=enginePreferencesRef.current
-    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),budgetRef.current)).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
-  },[depth,multiPv,budgetMode,moveTime,engineReady,calibrated])
+    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),budgetRef.current)).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+  },[depth,multiPv,budgetMode,moveTime,maxAccuracy,engineReady,calibrated])
 
   const image=latestImage.current
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
@@ -163,7 +164,7 @@ export default function ScreenRecognitionPanel() {
       {difficulty&&<div className="move-difficulty-meta"><span>Confiança: {difficulty.confidence==='high'?'alta':difficulty.confidence==='medium'?'média':'baixa'}</span><span>Depth {difficulty.depth}</span><span>{difficulty.legalMoves} lances legais</span><span>{difficulty.closeAlternatives} alternativas próximas</span></div>}
       <small>Estimativa heurística baseada nas avaliações MultiPV e nos fatores táticos da variante principal. Não é uma medida oficial do Stockfish.</small>
     </section>
-    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Orçamento<select value={budgetMode} onChange={event=>setBudgetMode(event.target.value as 'depth'|'time')}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>{budgetMode==='depth'?<label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{Array.from({length:46},(_,index)=>index+5).map(value=><option key={value} value={value}>{value}</option>)}</select></label>:<label>Tempo por lance <b>{moveTime} ms</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event=>setMoveTime(Number(event.target.value))}/></label>}<label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label><button className="engine-secondary" onClick={()=>{const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)}}>Usar limites do Engine Lab</button></div>
+    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Orçamento<select value={budgetMode} onChange={event=>setBudgetMode(event.target.value as 'depth'|'time')}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>{budgetMode==='depth'?<label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{Array.from({length:46},(_,index)=>index+5).map(value=><option key={value} value={value}>{value}</option>)}</select></label>:<label>Tempo por lance <b>{moveTime} ms</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event=>setMoveTime(Number(event.target.value))}/></label>}<label>Precisão máxima <b>{maxAccuracy}%</b><input type="range" min="0" max="100" step="1" value={maxAccuracy} onChange={event=>{const value=Number(event.target.value);setMaxAccuracy(value);const current=loadEnginePreferences();const next={...current,maxAccuracy:value};enginePreferencesRef.current=next;saveEnginePreferences(next)}}/></label><label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label><button className="engine-secondary" onClick={()=>{const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)}}>Usar limites do Engine Lab</button></div>
       {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
     </div>
     {message&&<div className="engine-error" role="status">{message}</div>}
