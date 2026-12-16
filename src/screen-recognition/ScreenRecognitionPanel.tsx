@@ -167,9 +167,11 @@ export default function ScreenRecognitionPanel() {
       rectRef.current=alignedRect;setRect(alignedRect)
       recognizer.current.calibrateFromFen(image,alignedRect,fen,flippedRef.current)
       onnxRecognizer.current?.dispose();onnxRecognizer.current=null
-      const optionalNeural=new OnnxScreenRecognizer(import.meta.env.BASE_URL+'models/square-classifier.production.onnx')
-      onnxRecognizer.current=optionalNeural
-      void optionalNeural.ready().then(backend=>{if(onnxRecognizer.current===optionalNeural)setPositionStatus('Modelo ONNX local ativo ('+backend.toUpperCase()+').')}).catch(()=>{if(onnxRecognizer.current===optionalNeural){optionalNeural.dispose();onnxRecognizer.current=null}})
+      try {
+        const optionalNeural=new OnnxScreenRecognizer(import.meta.env.BASE_URL+'models/square-classifier.production.onnx')
+        onnxRecognizer.current=optionalNeural
+        void optionalNeural.ready().then(backend=>{if(onnxRecognizer.current===optionalNeural)setPositionStatus('Modelo ONNX local ativo ('+backend.toUpperCase()+').')}).catch(()=>{if(onnxRecognizer.current===optionalNeural){optionalNeural.dispose();onnxRecognizer.current=null}})
+      } catch { onnxRecognizer.current=null }
       const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
