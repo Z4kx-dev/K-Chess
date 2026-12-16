@@ -31,4 +31,5 @@ function LiveViewer() {
     <small className="analysis-footnote">Fonte: Lichess TV oficial. A disponibilidade, seleção de partidas e atualização dependem do serviço externo. Se o provedor estiver indisponível, abra o canal diretamente no Lichess. Korczak Chess não controla nem transmite as partidas.</small>
   </section>
 }
-\nexport default memo(LiveViewer)\n
+
+export default memo(LiveViewer)
