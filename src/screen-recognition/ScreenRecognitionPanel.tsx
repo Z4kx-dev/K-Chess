@@ -8,7 +8,16 @@ import { ScreenCaptureController, type CaptureStatus } from './capture'
 import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
-const arrowColors = ['#35d39a','#f0c45c','#72a7ff','#d88cff','#ff8d78']
+const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
+function arrowGeometry(from: {x:number;y:number}, to: {x:number;y:number}, boardSize: number) {
+  const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1
+  const cell=boardSize/8
+  const startOffset=cell*.19,endOffset=cell*.31
+  return {
+    x1:from.x+dx/length*startOffset,y1:from.y+dy/length*startOffset,
+    x2:to.x-dx/length*endOffset,y2:to.y-dy/length*endOffset,
+  }
+}
 function squareCenter(square: string, rect: BoardRect, flipped: boolean) {
   const file=square.charCodeAt(0)-97, rank=Number(square[1])
   const col=flipped?7-file:file, row=flipped?rank-1:8-rank
@@ -132,7 +141,7 @@ export default function ScreenRecognitionPanel() {
       <canvas ref={canvasRef} aria-label="Camada de seleção e setas da captura" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
       {image&&rect&&<svg className="screen-overlay" viewBox={'0 0 '+image.width+' '+image.height} preserveAspectRatio="none" aria-hidden="true">
         <rect x={rect.x} y={rect.y} width={rect.size} height={rect.size} fill="none" stroke="#f0c45c" strokeWidth={Math.max(2,rect.size/180)}/>
-        {arrows.map((line,index)=>{const from=squareCenter(line.pv[0].slice(0,2),rect,flipped),to=squareCenter(line.pv[0].slice(2,4),rect,flipped);return <g key={line.multipv} opacity={1-index*.16}><defs><marker id={'screen-arrow-'+index} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill={arrowColors[index%arrowColors.length]}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={arrowColors[index%arrowColors.length]} strokeWidth={Math.max(5,rect.size/45)} strokeLinecap="round" markerEnd={'url(#screen-arrow-'+index+')'}/></g>})}
+        {arrows.map(line=>{const from=squareCenter(line.pv[0].slice(0,2),rect,flipped),to=squareCenter(line.pv[0].slice(2,4),rect,flipped),points=arrowGeometry(from,to,rect.size),color=arrowColors[line.multipv-1]??arrowColors[4],width=Math.max(3,rect.size/105),marker='screen-arrow-head-'+line.multipv;return <g key={line.multipv} opacity=".97"><defs><marker id={marker} markerWidth="11" markerHeight="11" viewBox="0 0 11 11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L10 5.5 L1 10 Q3.2 5.5 1 1Z" fill={color}/></marker></defs><line x1={points.x1} y1={points.y1} x2={points.x2} y2={points.y2} stroke="#080B12" strokeOpacity=".78" strokeWidth={width*2.15} strokeLinecap="round"/><line x1={points.x1} y1={points.y1} x2={points.x2} y2={points.y2} stroke={color} strokeWidth={width} strokeLinecap="round" markerEnd={'url(#'+marker+')'}/></g>})}
       </svg>}
       </div>
       {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
