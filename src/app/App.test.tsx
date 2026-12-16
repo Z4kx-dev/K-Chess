@@ -1,8 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
 
-afterEach(() => { cleanup(); localStorage.clear() })
+beforeEach(() => {
+  window.history.replaceState(null, '', '#play')
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  window.history.replaceState(null, '', '#play')
+  vi.restoreAllMocks()
+})
 
 describe('interface principal', () => {
   it('executa lances legais pelo tabuleiro e atualiza o histórico', () => {
