@@ -209,7 +209,7 @@ export class BoardPieceRecognizer {
       // class label throws away useful visual evidence when two piece sprites
       // look similar or a square is partly covered by an animation.
       const rawScores: Record<string, number> = { empty: energy < emptyThreshold ? 1.8 : energy < emptyThreshold * 1.25 ? 0.2 : -1.2 }
-      for (const candidate of ranked) rawScores[candidate.code] = (rawScores[candidate.code] ?? -4) < candidate.score * 10 ? candidate.score * 10 : rawScores[candidate.code]
+      for (const candidate of ranked) rawScores[candidate.code] = candidate.score * 10
       const maxScore = Math.max(...Object.values(rawScores))
       const weighted = Object.entries(rawScores).map(([code, score]) => [code, Math.exp((score - maxScore) / 1.4)] as const)
       const totalWeight = weighted.reduce((sum, entry) => sum + entry[1], 0)
