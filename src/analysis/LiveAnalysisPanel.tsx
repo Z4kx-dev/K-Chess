@@ -285,7 +285,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
       <div className="live-analysis-board-column">
         <div className="live-player-line"><b>{snapshot.black}</b><span>PRETAS</span></div>
         <div className="live-analysis-board-wrap">
-          {board && <div className="live-analysis-board">{board.flat().map((piece, index) => <div key={index} className={((Math.floor(index / 8) + index % 8) % 2 ? 'dark' : 'light')}>{piece ? <span className={piece.color === 'w' ? 'white-piece' : 'black-piece'}>{glyph[piece.type]}</span> : null}</div>)}
+          {board && <div className="live-analysis-board">{board.flat().map((piece, index) => <div key={index} className={((Math.floor(index / 8) + index % 8) % 2 ? 'dark' : 'light')}>{piece ? <img className={`live-piece-image ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`} src={`/pieces/neo/${piece.color}${piece.type}.png`} alt="" draggable={false}/> : null}</div>)}
           <svg className="live-analysis-arrows" viewBox="0 0 100 100" preserveAspectRatio="none">{arrowLines.map(line => { const move = uciMove(line.pv[0]); const from = squareCenter(move.slice(0, 2)); const to = squareCenter(move.slice(2, 4)); const color = arrowColors[Math.min(4, line.multipv - 1)]; return <g key={line.multipv} opacity={1 - (line.multipv - 1) * .12}><defs><marker id={`live-arrow-${line.multipv}`} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill={color}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={color} strokeWidth="1.45" strokeLinecap="round" markerEnd={`url(#live-arrow-${line.multipv})`}/></g> })}</svg></div>}
         </div>
         <div className="live-player-line"><b>{snapshot.white}</b><span>BRANCAS</span></div>
