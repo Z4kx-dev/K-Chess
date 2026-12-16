@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { Chess } from 'chess.js'
 import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
 
 const after = (fen: string, uci: string) => {
-  const { Chess } = requireChess()
   const game = new Chess(fen)
   game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
   return game.fen().split(' ')[0]
-}
-function requireChess() {
-  // Kept local so the tests exercise the same public chess.js rules API.
-  return { Chess: require('chess.js').Chess }
 }
 
 describe('BoardReconstructor', () => {
