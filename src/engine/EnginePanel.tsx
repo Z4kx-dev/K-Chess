@@ -88,6 +88,21 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
 
   const start = async (nextMode: 'play' | 'analysis') => {
     if (loading) return
+    if (!window.crossOriginIsolated) {
+      const secure = window.isSecureContext
+      const serviceWorkerSupported = 'serviceWorker' in navigator
+      const serviceWorkerControlsPage = serviceWorkerSupported && !!navigator.serviceWorker.controller
+      setError(
+        !secure
+          ? 'A engine multithread exige HTTPS ou localhost. Abra a versão segura do Korczak Chess.'
+          : !serviceWorkerSupported
+            ? 'Este navegador não oferece Service Workers, necessários para ativar o isolamento no GitHub Pages.'
+            : !serviceWorkerControlsPage
+              ? 'O Service Worker ainda não controla esta página. Aguarde a preparação inicial e recarregue o Korczak Chess.'
+              : 'O Service Worker está ativo, mas o navegador não confirmou o isolamento de origem cruzada. Verifique o suporte a SharedArrayBuffer e recarregue a página.',
+      )
+      return
+    }
     stop()
     setMatchCompleted(false)
     setLoading(true)
