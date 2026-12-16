@@ -37,7 +37,7 @@ Before enabling this model in the live recognizer:
 1. Add licensed and consented captures from every supported board/piece theme.
 2. Keep all images from a given game/session in only one split to prevent leakage.
 3. Retrain and report per-class precision/recall, exact-FEN accuracy, false-position updates, and p50/p95 latency.
-4. Add ONNX Runtime Web inference in a worker with WebGPU where available and WASM fallback.
+4. Keep the production worker on the pinned ONNX Runtime Web build with WebGPU where available and WASM fallback.
 5. Verify model hash, license, offline loading, and deterministic fallback to the existing calibrated template recognizer.
 
 No screenshots are collected or uploaded by this pipeline.
