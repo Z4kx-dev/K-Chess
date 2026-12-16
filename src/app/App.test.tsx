@@ -34,11 +34,28 @@ describe('interface principal', () => {
     expect(document.querySelector('.board-theme-green.piece-set-neo')).toBeTruthy()
   })
 
-  it('expõe navegação para os módulos principais', () => {
+  it('navega entre os módulos independentes e atualiza a rota', () => {
     render(<App />)
-    for (const [label, target] of [['Jogar', '#play'], ['Engine Lab', '#engine'], ['Análise', '#analysis'], ['Live Chess', '#live'], ['Academia', '#academy']]) {
-      expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe(target)
-      expect(document.getElementById(target.slice(1))).toBeTruthy()
+    const destinations = [
+      ['Jogar', '#play'],
+      ['Engine Lab', '#engine'],
+      ['Análise', '#analysis'],
+      ['Live Chess', '#live'],
+      ['Leitura de tela', '#screen-recognition'],
+      ['Academia', '#academy'],
+      ['Conta', '#account'],
+    ] as const
+
+    for (const [label, target] of destinations) {
+      const navigationButton = screen.getByRole('button', { name: label })
+      fireEvent.click(navigationButton)
+      expect(window.location.hash).toBe(target)
+      expect(screen.getByRole('button', { name: label }).getAttribute('aria-current')).toBe('page')
+      if (target === '#play') {
+        expect(document.getElementById('play')).toBeTruthy()
+      } else {
+        expect(screen.getByRole('heading', { name: label })).toBeTruthy()
+      }
     }
   })
 
