@@ -1,15 +1,14 @@
 import { useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Activity, Play, Square } from 'lucide-react'
-import { fetchLichessCurrentGame, fetchLichessGamePgn, streamLichessGame, type LichessCurrentGame, type LichessPositionUpdate } from './lichess-api'
+import { fetchLichessCurrentGame, fetchLichessGamePgn, streamLichessGame, type LichessCurrentGame, type LichessPlayer, type LichessPositionUpdate } from './lichess-api'
 
 type Props = { onAnalyzePgn: (pgn: string) => void }
 const glyph: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 
-function playerName(player: LichessCurrentGame['players'] extends infer P ? P extends { white?: infer W } ? W : never : never) {
+function playerName(player?: LichessPlayer) {
   if (!player || typeof player !== 'object') return 'Jogador'
-  const value = player as { user?: { name?: string }; name?: string }
-  return value.user?.name ?? value.name ?? 'Jogador'
+  return player.user?.name ?? player.name ?? 'Jogador'
 }
 
 function clockLabel(value?: number) {
