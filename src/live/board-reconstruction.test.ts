@@ -44,6 +44,20 @@ describe('BoardReconstructor', () => {
     expect(reader.accept(queen)).toMatchObject({ kind: 'move', move: 'a7a8q', san: 'a8=Q+' })
   })
 
+  it('recognizes en passant only when the FEN history permits it', () => {
+    const fen = 'rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3'
+    const reader = new BoardReconstructor({ fen })
+    reader.accept(fen.split(' ')[0])
+    expect(reader.accept(after(fen, 'e5d6'))).toMatchObject({ kind: 'move', move: 'e5d6', san: 'exd6' })
+  })
+
+  it('rejects a move that exposes its own king to check', () => {
+    const fen = '4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1'
+    const reader = new BoardReconstructor({ fen })
+    reader.accept(fen.split(' ')[0])
+    expect(reader.accept('4r1k1/8/8/8/8/8/3R4/4K3')).toMatchObject({ kind: 'desync' })
+  })
+
   it('preserves castling rights from the baseline instead of guessing from pixels', () => {
     const fen = 'k6r/8/8/8/8/8/8/R3K2R w KQ - 0 1'
     const reader = new BoardReconstructor({ fen })
