@@ -116,6 +116,31 @@ describe('ciclo de vida do Worker UCI', () => {
     engine.dispose()
   })
 
+  it('reproduz uma partida PGN inteira como sequência UCI desde a posição inicial', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    const pgn = '[Event "Test"]\\n\\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6'
+    engine.analyzePgn(pgn, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 16 })
+    expect(worker.messages).toContain('position startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6')
+    expect(worker.messages.some(message => message.startsWith('position fen'))).toBe(false)
+    engine.dispose()
+  })
+
+  it('reproduz PGN a partir de uma posição inicial personalizada', async () => {
+    const engine = new UciEngine()
+    const worker = FakeWorker.instances[0]
+    const startup = engine.initialize()
+    worker.emit({ type: 'engine-ready' })
+    await startup
+    const baseFen = '8/8/8/8/8/8/4K3/6k1 w - - 0 1'
+    engine.analyzePgn('1. Kf3 Kf2', baseFen, { mode: 'time', moveTimeMs: 500 })
+    expect(worker.messages).toContain('position fen 8/8/8/8/8/8/4K3/6k1 w - - 0 1 moves e2f3 g1f2')
+    engine.dispose()
+  })
+
   it('envia orçamento de tempo e permite interromper a busca', async () => {
     const engine = new UciEngine()
     const worker = FakeWorker.instances[0]
