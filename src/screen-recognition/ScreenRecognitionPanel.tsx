@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Chess } from 'chess.js'
+import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
+import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
+import { loadEnginePreferences, type EnginePreferences } from '../engine/storage'
+import { ScreenCaptureController, type CaptureStatus } from './capture'
+import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect } from './recognition'
+
+const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
+const arrowColors = ['#35d39a','#f0c45c','#72a7ff','#d88cff','#ff8d78']
+function squareCenter(square: string, rect: BoardRect, flipped: boolean) {
+  const file=square.charCodeAt(0)-97, rank=Number(square[1])
+  const col=flipped?7-file:file, row=flipped?rank-1:8-rank
+  return {x:rect.x+(col+.5)*rect.size/8,y:rect.y+(row+.5)*rect.size/8}
+}
+
+export default function ScreenRecognitionPanel() {
+  const canvasRef=useRef<HTMLCanvasElement>(null)
+  const controllerRef=useRef<ScreenCaptureController|null>(null)
+  const latestImage=useRef<ImageData|null>(null)
+  const rectRef=useRef<BoardRect|null>(null)
+  const flippedRef=useRef(false)
+  const enginePreferencesRef=useRef<EnginePreferences>(loadEnginePreferences())
+  const budgetRef=useRef<SearchBudget>({mode:'depth',depth:loadEnginePreferences().depth})
+  const recognizer=useRef(new BoardPieceRecognizer())
+  const gameRef=useRef<Chess>(createSeedGame())
+  const engineRef=useRef<UciEngine|null>(null)
+  const engineReadyRef=useRef(false)
+  const lastFen=useRef('')
+  const selecting=useRef<{x:number;y:number}|null>(null)
+  const autoLocateAttempted=useRef(false)
+  const [status,setStatus]=useState<CaptureStatus>('idle')
+  const [message,setMessage]=useState('')
+  const [frames,setFrames]=useState(0)
+  const [rect,setRect]=useState<BoardRect|null>(null)
+  const [selectingBoard,setSelectingBoard]=useState(false)
+  const [flipped,setFlipped]=useState(false)
+  const [calibrated,setCalibrated]=useState(false)
+  const [fen,setFen]=useState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+  const [positionStatus,setPositionStatus]=useState('Aguardando calibração')
+  const [confidence,setConfidence]=useState(0)
+  const [uncertain,setUncertain]=useState(0)
+  const [lines,setLines]=useState<Extract<EngineLine,{type:'info'}>[]>([])
+  const [engineReady,setEngineReady]=useState(false)
+  const [depth,setDepth]=useState(()=>loadEnginePreferences().depth)
+  const [multiPv,setMultiPv]=useState(()=>loadEnginePreferences().multiPv)
+  const [budgetMode,setBudgetMode]=useState<'depth'|'time'>(()=>loadEnginePreferences().budgetMode)
+  const [moveTime,setMoveTime]=useState(()=>loadEnginePreferences().moveTime)
+  rectRef.current=rect; flippedRef.current=flipped
+  budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
+
+  const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
+
+  const start=async()=>{
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
+    const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
+      latestImage.current=image
+      const canvas=canvasRef.current
+      if(canvas){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d')?.putImageData(image,0,0)}
+      setFrames(count=>count+1)
+      const activeRect=rectRef.current
+      if(!activeRect&&!autoLocateAttempted.current){autoLocateAttempted.current=true;const found=locateBoard(image);if(found){setRect(found);setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Não foi possível localizar automaticamente. Marque a área do tabuleiro manualmente.');return}
+      if(!activeRect||!recognizer.current.calibrated)return
+      if(!isValidBoardRect(activeRect,image)){setLines([]);engineRef.current?.stop();setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
+      try{
+        const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
+        setConfidence(result.confidence);setUncertain(result.uncertain.length)
+        if(result.uncertain.length||result.confidence<0.12){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Peças não reconhecidas com confiança suficiente. Ajuste a captura ou refaça a calibração.');return}
+        const next=advancePosition(gameRef.current,result.board)
+        if(next.status==='ambiguous'){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Mudança ambígua: mais de dois meios-lances entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
+        if(next.status==='advanced'){
+          gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
+          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
+        }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,budgetRef.current)}}
+      }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
+    }})
+    controllerRef.current=session
+    try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
+  }
+
+  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Compartilhe uma tela antes de detectar o tabuleiro.');return}const found=locateBoard(current);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Use a seleção manual.')}
+
+  const pointerPoint=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
+    const canvas=canvasRef.current;if(!canvas)return {x:0,y:0};const bounds=canvas.getBoundingClientRect()
+    return {x:(event.clientX-bounds.left)*canvas.width/bounds.width,y:(event.clientY-bounds.top)*canvas.height/bounds.height}
+  }
+  const pointerDown=(event:ReactPointerEvent<HTMLCanvasElement>)=>{if(!selectingBoard)return;selecting.current=pointerPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
+  const pointerUp=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
+    if(!selectingBoard||!selecting.current)return;const end=pointerPoint(event),origin=selecting.current
+    const size=Math.min(Math.abs(end.x-origin.x),Math.abs(end.y-origin.y))
+    const next={x:Math.min(end.x,origin.x),y:Math.min(end.y,origin.y),size};selecting.current=null
+    if(size<80){setMessage('Selecione uma área quadrada maior para o tabuleiro.');return}
+    setRect(next);rectRef.current=next;setSelectingBoard(false);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Área marcada. Informe o FEN correspondente e calibre.')
+  }
+
+  const calibrate=()=>{
+    setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()
+    const image=latestImage.current,activeRect=rectRef.current
+    if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
+    try{
+      recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
+      const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
+      const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)
+      setPositionStatus('Modelos visuais calibrados. Aguardando reconhecimento da posição.');stopEngine()
+      const instance=new UciEngine();engineRef.current=instance
+      instance.onLine(line=>{if(line.type==='info')setLines(previous=>[...previous.filter(item=>item.multipv!==line.multipv),line].sort((a,b)=>a.multipv-b.multipv));if(line.type==='error')setMessage(line.message)})
+      void instance.initialize().then(()=>instance.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv:settings.multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy})).then(()=>{
+        engineReadyRef.current=true;setEngineReady(true);const initialFen=gameRef.current.fen();lastFen.current=initialFen;instance.analyze(initialFen,settings.budgetMode==='time'?{mode:'time',moveTimeMs:settings.moveTime}:{mode:'depth',depth:settings.depth})
+      }).catch(error=>{stopEngine();setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.')})
+    }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
+  }
+
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');if(engineReadyRef.current)engineRef.current?.analyze(next.fen(),budgetRef.current)}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  useEffect(()=>{
+    if(!engineReady||!engineRef.current||!calibrated)return
+    const settings=enginePreferencesRef.current
+    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy:settings.maxAccuracy}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),budgetRef.current)).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+  },[depth,multiPv,budgetMode,moveTime,engineReady,calibrated])
+
+  const image=latestImage.current
+  const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
+  return <section className="screen-recognition-panel" id="screen-recognition" aria-labelledby="screen-recognition-title">
+    <div className="analysis-heading"><div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · LOCAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div><span className={status==='capturing'?'screen-capture-state active':'screen-capture-state'}>{statusLabels[status]}</span></div>
+    <p className="analysis-description">Compartilhe uma aba ou janela e detecte ou marque o tabuleiro. A calibração visual usa o FEN informado para aprender as peças visíveis no tabuleiro atual. Imagens e posições permanecem no dispositivo.</p>
+    <div className="screen-capture-actions">{status==='capturing'||status==='requesting'?<button className="engine-stop" onClick={()=>{controllerRef.current?.stop();controllerRef.current=null;stopEngine()}}><Square size={14}/> Encerrar captura</button>:<button className="gold-button engine-start" onClick={()=>void start()}><MonitorUp size={16}/> Selecionar tela ou aba</button>}<span>{frames.toLocaleString('pt-BR')} quadros recebidos</span></div>
+    <div className="screen-preview">
+      <div className="screen-preview-content">
+      <canvas ref={canvasRef} aria-label="Pré-visualização local da tela compartilhada" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
+      {image&&rect&&<svg className="screen-overlay" viewBox={'0 0 '+image.width+' '+image.height} preserveAspectRatio="none" aria-hidden="true">
+        <rect x={rect.x} y={rect.y} width={rect.size} height={rect.size} fill="none" stroke="#f0c45c" strokeWidth={Math.max(2,rect.size/180)}/>
+        {arrows.map((line,index)=>{const from=squareCenter(line.pv[0].slice(0,2),rect,flipped),to=squareCenter(line.pv[0].slice(2,4),rect,flipped);return <g key={line.multipv} opacity={1-index*.16}><defs><marker id={'screen-arrow-'+index} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill={arrowColors[index%arrowColors.length]}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={arrowColors[index%arrowColors.length]} strokeWidth={Math.max(5,rect.size/45)} strokeLinecap="round" markerEnd={'url(#screen-arrow-'+index+')'}/></g>})}
+      </svg>}
+      </div>
+      {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
+    </div>
+    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar usando FEN</button></div>
+    {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
+    <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
+    <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
+    <div className="screen-engine-lines"><div className="screen-engine-title"><b><Activity size={14}/> Linhas e setas MultiPV</b><label>Orçamento<select value={budgetMode} onChange={event=>setBudgetMode(event.target.value as 'depth'|'time')}><option value="depth">Profundidade</option><option value="time">Tempo</option></select></label>{budgetMode==='depth'?<label>Profundidade<select value={depth} onChange={event=>setDepth(Number(event.target.value))}>{Array.from({length:16},(_,index)=>index+5).map(value=><option key={value} value={value}>{value}</option>)}</select></label>:<label>Tempo por lance <b>{moveTime} ms</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event=>setMoveTime(Number(event.target.value))}/></label>}<label>Linhas<select value={multiPv} onChange={event=>setMultiPv(Number(event.target.value))}>{[1,2,3,4,5].map(value=><option key={value} value={value}>{value}</option>)}</select></label><button className="engine-secondary" onClick={()=>{const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime)}}>Usar limites do Engine Lab</button></div>
+      {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
+    </div>
+    {message&&<div className="engine-error" role="status">{message}</div>}
+    <small className="analysis-footnote">A calibração exige que o FEN-base corresponda exatamente à posição exibida. Mudanças de múltiplos lances entre quadros, peças não reconhecidas e estados ambíguos são recusados em vez de enviados à engine. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
+  </section>
+}

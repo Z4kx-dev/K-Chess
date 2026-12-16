@@ -25,6 +25,9 @@ Detectar regressões funcionais e de integração antes do deploy, priorizando v
 7. Navegar em aberturas, repertório, puzzles e Academia.
 8. Persistir preferências/progresso após recarregar.
 9. Verificar layout em viewport móvel e desktop.
+10. Criar/editar perfil local, persistir histórico de partidas concluídas, exportar e restaurar backup JSON e rejeitar backups inválidos.
+11. Capturar tela, calibrar FEN, reconhecer posição legal e renderizar variantes MultiPV sem interagir com o site capturado.
+10. Criar/editar perfil local, persistir histórico de partidas concluídas, exportar e restaurar backup JSON e rejeitar backups inválidos.
 
 ## Regras de qualidade
 

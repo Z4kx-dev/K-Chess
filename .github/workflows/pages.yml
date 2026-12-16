@@ -33,11 +33,22 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
+            .emsdk
             .engine-builder/fishes/sf_dev
             .engine-builder/sf_dev.js
             .engine-builder/sf_dev.wasm
             public/engines
           key: stockfish-dev-84eda064-tool-fd63ef4-emsdk7-${{ hashFiles('licenses/stockfish-web-sf_dev.patch') }}
+      - name: Install pinned Emscripten 7.0.0 locally
+        shell: bash
+        run: |
+          if [ ! -d .emsdk/.git ]; then
+            git clone --depth 1 https://github.com/emscripten-core/emsdk.git .emsdk
+          fi
+          ./.emsdk/emsdk install 7.0.0
+          ./.emsdk/emsdk activate 7.0.0
+          source ./.emsdk/emsdk_env.sh
+          em++ --version
       - name: Build pinned Stockfish development WASM
         shell: bash
         run: |
@@ -54,7 +65,8 @@ jobs:
           git config --global user.name 'Korczak Chess CI'
           git config --global user.email 'korczak-chess-ci@users.noreply.github.com'
           cp licenses/stockfish-web-sf_dev.patch .engine-builder/patches/sf_dev.patch
-          python .engine-builder/build.py sf_dev
+          source ./.emsdk/emsdk_env.sh
+          python .engine-builder/build.py --local-emsdk sf_dev
           mkdir -p public/engines
           cp .engine-builder/sf_dev.js .engine-builder/sf_dev.wasm public/engines/
           cp .engine-builder/fishes/sf_dev/Copying.txt public/engines/Stockfish-GPL-3.0.txt
@@ -88,7 +100,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- --ignore-pattern '.emsdk/**'
       - name: Unit tests
         run: npm test
       - name: Production build
