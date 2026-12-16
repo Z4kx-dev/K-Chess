@@ -14,6 +14,7 @@ const pageDescriptions: Record<Page, string> = { play: 'Uma partida limpa, com c
 
 const glyph: Record<string,string> = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' }
 const files = 'abcdefgh'
+const neoPieceBase = `${import.meta.env.BASE_URL}pieces/neo/`
 
 export default function App() {
   const [activePage, setActivePage] = useState<Page>(() => (['engine','analysis','live','academy','account'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'play') as Page)
@@ -96,7 +97,7 @@ export default function App() {
               const light=(r+c)%2===0, isSelected=selected===square, isLast=lastSquares.includes(square)
               const legal=selected?game.moves({square:selected,verbose:true}).some(m=>m.to===square):false
               return <button key={square} role="gridcell" aria-label={`${square} ${piece?piece.color==='w'?'peça branca':'peça preta':'vazia'}`} className={`square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last-move':''} ${legal?'legal-target':''}`} onClick={()=>chooseSquare(square)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain') as Square;if(from)dropPiece(from,square)}} aria-pressed={isSelected}>
-                {piece&&<span className={`piece ${piece.color==='w'?'white-piece':'black-piece'} ${last?.to===square?'piece-arrival':''}`} draggable={humanCanMove} onDragStart={e=>{e.dataTransfer.setData('text/plain',square);setSelected(square)}}><img className="piece-image" src={`/pieces/neo/${piece.color}${piece.type}.png`} alt="" draggable={false}/></span>}
+                {piece&&<span className={`piece ${piece.color==='w'?'white-piece':'black-piece'} ${last?.to===square?'piece-arrival':''}`} draggable={humanCanMove} onDragStart={e=>{e.dataTransfer.setData('text/plain',square);setSelected(square)}}><img className="piece-image" src={`${neoPieceBase}${piece.color}${piece.type}.png`} alt="" draggable={false}/></span>}
                 {preferences.coordinates&&c===0&&<span className="rank-coordinate">{rank}</span>}
                 {preferences.coordinates&&r===7&&<span className="file-coordinate">{file}</span>}
                 {legal&&!piece&&<span className="legal-dot"/>}
