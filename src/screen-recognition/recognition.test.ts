@@ -281,7 +281,8 @@ describe('screen recognition position model', () => {
     expect(result.status).toBe('unchanged')
     expect(result.game.history()).toEqual([])
   })
-\n  it('does not treat a repeated board as a new move', () => {
+
+  it('does not treat a repeated board as a new move', () => {
     const game=new Chess()
     const board=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
     expect(advancePosition(game,board).status).toBe('unchanged')
