@@ -68,8 +68,8 @@ export function locateBoard(image: ImageData): BoardRect | null {
     const offset=(py*image.width+px)*4
     return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
   }
-  for(let size=minSize;size<=maxSize;size+=Math.max(6,Math.floor(size/40))) {
-    const positionStep=Math.max(7,Math.floor(size/16))
+  for(let size=minSize;size<=maxSize;size+=Math.max(8,Math.floor(size/16))) {
+    const positionStep=Math.max(8,Math.floor(size/8))
     for(let y=0;y+size<=image.height;y+=positionStep) for(let x=0;x+size<=image.width;x+=positionStep) {
       let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
       for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
