@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { advancePosition, BoardPieceRecognizer, TemporalBoardConsensus, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, refineBoardRect, type CellCode } from './recognition'
+import { advancePosition, advancePositionFromEvidence, BoardPieceRecognizer, TemporalBoardConsensus, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, refineBoardRect, type CellCode } from './recognition'
 
 describe('screen recognition position model', () => {
   it('starts from a legal standard chess position', () => {
@@ -241,7 +241,45 @@ describe('screen recognition position model', () => {
     expect(boardSignature(transient!.board)).toBe(boardSignature(initial))
   })
 
-  it('does not treat a repeated board as a new move', () => {
+
+  it('decodes a move from probabilistic square evidence rather than brittle exact labels', () => {
+    const game = new Chess()
+    const expected = new Chess()
+    expected.move('e4')
+    const target = expected.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const evidence = target.map(code => code
+      ? { [code]: 0.985, empty: 0.005 }
+      : { empty: 0.985, P: 0.005, p: 0.005 }) as import('./recognition').SquareEvidence[]
+    const result = advancePositionFromEvidence(game, evidence)
+    expect(result.status).toBe('advanced')
+    expect(result.move).toBe('e4')
+    expect(result.game.fen()).toBe(expected.fen())
+    expect(result.game.history()).toEqual(['e4'])
+  })
+
+  it('uses the actual side to move when probabilistically decoding black replies', () => {
+    const game = new Chess()
+    game.move('e4')
+    const expected = new Chess(game.fen())
+    expected.move('e5')
+    const target = expected.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const evidence = target.map(code => code ? { [code]: 0.99, empty: 0.002 } : { empty: 0.99, P: 0.002, p: 0.002 }) as import('./recognition').SquareEvidence[]
+    const result = advancePositionFromEvidence(game, evidence)
+    expect(result.status).toBe('advanced')
+    expect(result.move).toBe('e5')
+    expect(result.game.turn()).toBe('w')
+    expect(result.game.history()).toEqual(['e4', 'e5'])
+  })
+
+  it('does not mutate game history when probabilistic evidence is ambiguous', () => {
+    const game = new Chess()
+    const target = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const evidence = target.map(code => code ? { [code]: 0.5, empty: 0.5 } : { empty: 0.5, P: 0.5 }) as import('./recognition').SquareEvidence[]
+    const result = advancePositionFromEvidence(game, evidence)
+    expect(result.status).toBe('unchanged')
+    expect(result.game.history()).toEqual([])
+  })
+\n  it('does not treat a repeated board as a new move', () => {
     const game=new Chess()
     const board=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
     expect(advancePosition(game,board).status).toBe('unchanged')
