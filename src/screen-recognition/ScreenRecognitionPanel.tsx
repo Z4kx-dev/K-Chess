@@ -43,7 +43,8 @@ export default function ScreenRecognitionPanel() {
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
   const engineReadyRef=useRef(false)
-  const lastFen=useRef('')
+  const rootFenRef=useRef('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
+  const lastPgn=useRef('')
   const selecting=useRef<{x:number;y:number}|null>(null)
   const autoLocateLastAttempt=useRef(0)
   const engineWarmupRef=useRef<Promise<void>|null>(null)
@@ -70,6 +71,16 @@ export default function ScreenRecognitionPanel() {
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
   const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineWarmupRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
+  const analyzeCurrentGame=()=>{
+    const instance=engineRef.current
+    if(!instance||!engineReadyRef.current)return
+    const pgn=gameRef.current.pgn()
+    const key=rootFenRef.current+'\\n'+pgn
+    if(key===lastPgn.current)return
+    lastPgn.current=key
+    setLines([])
+    instance.analyzePgn(pgn,rootFenRef.current,budgetRef.current)
+  }
   const prepareEngine=()=>{
     if(engineWarmupRef.current)return engineWarmupRef.current
     const settings=loadEnginePreferences()
@@ -108,8 +119,8 @@ export default function ScreenRecognitionPanel() {
         if(next.status==='ambiguous'){setPositionStatus('Não foi possível identificar uma sequência legal única. Aguardando o próximo quadro.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
-          if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
-        }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,budgetRef.current)}}
+          analyzeCurrentGame()
+        }else{setPositionStatus('Posição reconhecida e sincronizada.');analyzeCurrentGame()}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
     }})
     controllerRef.current=session
@@ -137,24 +148,24 @@ export default function ScreenRecognitionPanel() {
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
       recognizer.current.calibrateFromFen(image,activeRect,fen,flippedRef.current)
-      const seed=createSeedGame(fen);gameRef.current=seed;setCalibrated(true);setUncertain(0)
+      const seed=createSeedGame(fen);gameRef.current=seed;rootFenRef.current=seed.fen();lastPgn.current='';setCalibrated(true);setUncertain(0)
       const settings=loadEnginePreferences();enginePreferencesRef.current=settings;setDepth(settings.depth);setMultiPv(settings.multiPv);setBudgetMode(settings.budgetMode);setMoveTime(settings.moveTime);setMaxAccuracy(settings.maxAccuracy)
       setPositionStatus('Modelos visuais calibrados. Preparando análise da posição…')
       void prepareEngine().then(()=>{
         const instance=engineRef.current
         if(!instance||!engineReadyRef.current)return
-        const initialFen=gameRef.current.fen();lastFen.current=initialFen
-        instance.analyze(initialFen,budgetRef.current)
+        lastPgn.current=''
+        analyzeCurrentGame()
         setPositionStatus('Tabuleiro calibrado. Reconhecimento de lances ativo.')
       }).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao iniciar Stockfish 20dev.'))
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
-  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;lastFen.current='';setPositionStatus('FEN-base validada. Aguardando o tabuleiro visual corresponder.');if(engineReadyRef.current)engineRef.current?.analyze(next.fen(),budgetRef.current)}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;rootFenRef.current=next.fen();lastPgn.current='';recognizer.current=new BoardPieceRecognizer();setCalibrated(false);setPositionStatus('FEN-base validada. Calibre novamente para iniciar um novo histórico PGN.')}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
     const settings=enginePreferencesRef.current
-    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy}).then(()=>engineRef.current?.analyze(gameRef.current.fen(),budgetRef.current)).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
+    void engineRef.current.configure({skillLevel:settings.skill,limitStrength:settings.limitStrength,elo:settings.elo,hashMb:settings.hash,multiPv,threads:Math.max(1,Math.min(settings.threads,navigator.hardwareConcurrency||2,8)),maxAccuracy}).then(()=>{lastPgn.current='';analyzeCurrentGame()}).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao reconfigurar Stockfish.'))
   },[depth,multiPv,budgetMode,moveTime,maxAccuracy,engineReady,calibrated])
 
   const image=latestImage.current
@@ -175,9 +186,9 @@ export default function ScreenRecognitionPanel() {
       </div>
       {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
     </div>
-    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar usando FEN</button></div>
+    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
-    <div className="screen-recognition-controls screen-fen-controls"><label>FEN-base para a posição atual<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Aplicar FEN</button></div>
+    <div className="screen-recognition-controls screen-fen-controls"><label>FEN da posição inicial (calibração)<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Definir posição inicial</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
     <section className={difficulty?'move-difficulty-card '+difficulty.level:'move-difficulty-card pending'} aria-live="polite">
       <div className="move-difficulty-heading"><div><span>STOCKFISH · LEITURA DA POSIÇÃO</span><b>Dificuldade de encontrar o melhor lance</b></div><strong>{difficulty?difficulty.level==='obvious'?'ÓBVIO':difficulty.level==='difficult'?'DIFÍCIL':'COMPLEXO':'AGUARDANDO'}</strong></div>
@@ -189,6 +200,6 @@ export default function ScreenRecognitionPanel() {
       {lines.length?lines.map((line,index)=><div className="screen-engine-line" key={line.multipv}><i style={{background:arrowColors[index%arrowColors.length]}}/><b>#{line.multipv}</b><strong>{line.mate!==null?'M'+line.mate:((line.score??0)>0?'+':'')+(line.score??0).toFixed(2)}</strong><span>{line.pv.slice(0,8).join(' ')}</span><small>Depth {line.depth}</small></div>):<div className="screen-lines-empty"><Swords size={18}/> As linhas aparecem após calibrar e reconhecer uma posição válida.</div>}
     </div>
     {message&&<div className="engine-error" role="status">{message}</div>}
-    <small className="analysis-footnote">A calibração exige que o FEN-base corresponda exatamente à posição exibida. Mudanças de múltiplos lances entre quadros, peças não reconhecidas e estados ambíguos são recusados em vez de enviados à engine. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
+    <small className="analysis-footnote">O histórico PGN é a fonte da partida. A posição inicial pode ser definida por FEN; os lances seguintes são reproduzidos e enviados ao Stockfish como sequência UCI completa. Se a leitura perder a sequência legal, a análise aguarda sincronização em vez de sobrescrever o histórico. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
   </section>
 }
