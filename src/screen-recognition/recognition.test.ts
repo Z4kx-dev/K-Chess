@@ -48,7 +48,7 @@ describe('screen recognition position model', () => {
     const result = advancePosition(game, board, 2)
     expect(result.status).toBe('advanced')
     expect(result.game.fen()).toBe(expected.fen())
-    expect(result.game.history()).toEqual([san])
+    expect(result.game.history()).toEqual(expected.history())
   })
 
   it('recognizes a black-to-move position without assuming white starts', () => {
@@ -59,7 +59,7 @@ describe('screen recognition position model', () => {
     const result = advancePosition(game, board, 1)
     expect(result.status).toBe('advanced')
     expect(result.game.turn()).toBe('w')
-    expect(result.game.history()).toEqual(['e1=Q'])
+    expect(result.game.history()).toEqual(expected.history())
   })
 
   it('refuses to invent a four-ply move order from a single final board', () => {
