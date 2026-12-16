@@ -16,7 +16,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const [mode, setMode] = useState<'fen' | 'pgn'>('fen')
   const [seedFen, setSeedFen] = useState(STANDARD_START_FEN)
   const [seedPgn, setSeedPgn] = useState('')
-  const [intervalMs, setIntervalMs] = useState(250)
+  const [intervalMs, setIntervalMs] = useState(100)
   const [capturing, setCapturing] = useState(false)
   const [status, setStatus] = useState('Configure a posição-base e inicie a captura.')
   const [error, setError] = useState('')
@@ -32,7 +32,6 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const activeRef = useRef(false)
   const busyRef = useRef(false)
   const candidateRef = useRef('')
-  const stableCountRef = useRef(0)
   const processedRef = useRef('')
   const onPositionRef = useRef(onPosition)
 
@@ -122,7 +121,6 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       reconstructorRef.current = reconstructor
       setCurrentPgn(reconstructor.currentPgn)
       candidateRef.current = ''
-      stableCountRef.current = 0
       processedRef.current = ''
       const recognizer = await getRecognizer()
       recognizer.warmUp()
@@ -150,19 +148,21 @@ export default function BoardCapturePanel({ onPosition }: Props) {
           let result: Awaited<ReturnType<typeof scanSource>>
           try { result = await scanSource(bitmap) } finally { bitmap.close() }
           const placement = result.placement
-          if (placement === candidateRef.current) stableCountRef.current += 1
-          else { candidateRef.current = placement; stableCountRef.current = 1 }
-          if (stableCountRef.current >= 2 && processedRef.current !== placement) {
-            processedRef.current = placement
-            setError('')
+          if (processedRef.current !== placement && candidateRef.current !== placement) {
+            candidateRef.current = placement
             const reconstructed = reconstructorRef.current?.accept(placement)
-            if (reconstructed) publishResult(reconstructed)
+            if (reconstructed) {
+              if (reconstructed.kind === 'baseline' || reconstructed.kind === 'move' || reconstructed.kind === 'unchanged') {
+                processedRef.current = placement
+                setError('')
+              }
+              publishResult(reconstructed)
+            }
           }
         } catch (reason) {
           if (reason instanceof Error && !reason.message.includes('Nenhum tabuleiro')) setError(reason.message)
           setStatus('Não foi possível validar esta captura. O histórico foi preservado.')
           candidateRef.current = ''
-          stableCountRef.current = 0
         } finally {
           busyRef.current = false
           if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, Math.max(0, intervalMs - (performance.now() - scanStartedAt)))
@@ -204,10 +204,10 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       {mode === 'fen'
         ? <label>FEN completa da posição inicial<textarea value={seedFen} onChange={event => setSeedFen(event.target.value)} rows={2} disabled={capturing}/></label>
         : <label>PGN da partida até a posição atual<textarea value={seedPgn} onChange={event => setSeedPgn(event.target.value)} rows={3} placeholder={'[Event "Training"]\n\n1. e4 e5 2. Nf3 Nc6'} disabled={capturing}/></label>}
-      <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores.</small>
+      <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores. A leitura é aceita assim que o reconhecimento confiável corresponde a um único lance legal.</small>
     </div>
     <div className="capture-actions">
-      <label>Intervalo de leitura<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="200">200 ms · 5 leituras/s</option><option value="250">250 ms · 4 leituras/s</option><option value="400">400 ms · 2,5 leituras/s</option><option value="600">600 ms · 1,7 leituras/s</option></select></label>
+      <label>Intervalo-alvo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="100">100 ms · alvo de 10 leituras/s</option><option value="150">150 ms · alvo de 6,7 leituras/s</option><option value="200">200 ms · alvo de 5 leituras/s</option><option value="300">300 ms · alvo de 3,3 leituras/s</option></select></label>
       {!capturing
         ? <button type="button" className="gold-button" onClick={startCapture}><Camera size={14}/> Iniciar captura contínua</button>
         : <button type="button" className="engine-stop" onClick={stopCapture}><CameraOff size={14}/> Parar captura</button>}
