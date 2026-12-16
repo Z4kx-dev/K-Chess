@@ -69,7 +69,7 @@ export async function fetchPuzzle(kind: 'daily' | 'next' = 'next'): Promise<Puzz
     const seconds = getLichessCooldownSeconds()
     throw new Error(`Aguarde ${seconds} segundos antes de consultar puzzles novamente.`)
   }
-  if (!acquireLichessRequest()) throw new Error('Já existe uma consulta Lichess em andamento ou a Engine Live está ativa.')
+  if (!acquireLichessRequest()) throw new Error('Já existe uma consulta ou transmissão Lichess em andamento.')
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 12_000)
   try {
