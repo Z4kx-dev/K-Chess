@@ -36,7 +36,7 @@ describe('interface principal', () => {
     expect(screen.getByText('2 lances realizados')).toBeTruthy()
   })
 
-  it('usa os arquivos oficiais de peças Neo do Chess.com sem códigos em minúsculas', () => {
+  it('usa os carrega peças Neo locais com códigos oficiais em minúsculas', () => {
     render(<App />)
     const images = Array.from(document.querySelectorAll<HTMLImageElement>('.piece-set-neo .piece-image'))
     expect(images).toHaveLength(32)
