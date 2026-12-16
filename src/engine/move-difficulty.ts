@@ -43,7 +43,7 @@ function inspectBestLine(fen: string, pv: string[]) {
   return { legalMoves: new Chess(fen).moves().length, tacticalEvents }
 }
 
-/** Estimates how hard it is to discover the engine's best move, not how hard a played move was. */
+/** Estimates human difficulty from the separation of viable choices and concrete calculation, not raw branching. */
 export function classifyMoveDifficulty(
   fen: string,
   input: Extract<EngineLine, { type: 'info' }>[],
@@ -70,12 +70,17 @@ export function classifyMoveDifficulty(
   const hasForcedMate = best.mate !== null && best.mate > 0 && (second.mate === null || second.mate < 0)
   let level: MoveDifficulty['level']
 
-  if (scoreGap >= 1.25 || legalMoves <= 2 || hasForcedMate) {
+  // Several near-equal moves mean there is no uniquely hidden "best move" to discover.
+  if (hasForcedMate || scoreGap >= 1.25 || legalMoves <= 2 || closeAlternatives >= 3) {
     level = 'obvious'
   } else if (
-    closeAlternatives >= 3 && legalMoves >= 18 ||
-    tacticalEvents >= 2 && scoreGap < 0.9 && legalMoves >= 12 ||
-    legalMoves >= 30 && scoreGap < 0.5
+    depth >= 16 &&
+    closeAlternatives <= 2 &&
+    scoreGap >= 0.15 &&
+    scoreGap < 0.9 &&
+    tacticalEvents >= 2 &&
+    legalMoves >= 8 &&
+    legalMoves <= 30
   ) {
     level = 'complex'
   } else {
@@ -87,10 +92,12 @@ export function classifyMoveDifficulty(
     ranked.length >= 3 && depth >= 8 ? 'medium' : 'low'
   const gapText = scoreGap >= 9.9 ? 'decisiva' : scoreGap.toFixed(2).replace('.', ',')
   const explanation = level === 'obvious'
-    ? `O primeiro lance se destaca das alternativas (diferença de avaliação: ${gapText}).`
+    ? closeAlternatives >= 3
+      ? `${closeAlternatives} opções apresentam avaliações muito próximas; não há um único lance difícil de descobrir.`
+      : `O primeiro lance se destaca das alternativas (diferença de avaliação: ${gapText}).`
     : level === 'complex'
-      ? `${closeAlternatives} alternativas próximas, ${legalMoves} lances legais e ${tacticalEvents} eventos táticos na principal variante.`
-      : `A vantagem do primeiro lance sobre o segundo é de ${gapText}; encontrar a melhor continuação exige comparação.`
+      ? `A melhor linha exige cálculo concreto: ${tacticalEvents} eventos táticos, diferença de ${gapText} e ${legalMoves} lances legais.`
+      : `A diferença entre as duas melhores opções é ${gapText}; a posição exige comparação, mas não apresenta evidência suficiente de cálculo tático complexo.`
 
   return { level, confidence, depth, scoreGap, closeAlternatives, legalMoves, tacticalEvents, explanation }
 }
