@@ -3,7 +3,7 @@ import { Chess, type Square } from 'chess.js'
 import { Activity, Search, Square as StopIcon, Cpu, Radio, ExternalLink } from 'lucide-react'
 import { UciEngine, type EngineLine } from '../engine/uci'
 import { fetchChessComGames, fetchLichessGames, type PublicGame } from '../live/public-games'
-import { fetchLichessCurrentGame, streamLichessGame, fetchLichessGamePgn, type LichessCurrentGame } from '../live/lichess-api'
+import { fetchLichessCurrentGame, streamLichessGame, fetchLichessGamePgn } from '../live/lichess-api'
 import { classifyMove } from './classify'
 
 type Platform = 'chesscom' | 'lichess'
@@ -68,6 +68,8 @@ export default function LiveAnalysisPanel() {
   const streamRef = useRef<AbortController | null>(null)
   const previousScoreRef = useRef<number | null>(null)
   const fenRef = useRef('')
+  const lastMoveRef = useRef('')
+  const pendingAccuracyRef = useRef(false)
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -99,20 +101,11 @@ export default function LiveAnalysisPanel() {
     fenRef.current = nextFen
     setFen(nextFen)
     setLastMove(nextMove)
+    lastMoveRef.current = nextMove
+    pendingAccuracyRef.current = Boolean(nextMove && previousScoreRef.current !== null)
     setLines([])
     setAccuracy(null)
     setAccuracyLabel(nextMove ? 'Calculando precisão do lance recebido' : 'Aguardando próximo lance')
-    if (engineRef.current) {
-      const current = engineRef.current
-      const mover = nextFen.split(' ')[1] === 'w' ? 'b' : 'w'
-      current.analyze(nextFen, budgetMode === 'depth' ? { mode: 'depth', depth } : { mode: 'time', moveTimeMs: moveTime })
-      // The previous completed evaluation and the new position estimate the
-      // quality of the move just played. It is a live estimate, not a platform rating.
-      const before = previousScoreRef.current
-      if (before !== null && nextMove) {
-        setAccuracyLabel(mover === 'w' ? 'Precisão estimada das brancas' : 'Precisão estimada das pretas')
-      }
-    }
   }, [budgetMode, depth, moveTime])
 
   useEffect(() => {
@@ -126,7 +119,7 @@ export default function LiveAnalysisPanel() {
     stopStream()
     stopEngine()
     setSearching(true); setError(''); setGames([]); setSelectedGame(null); setSnapshot(null); setMoveList([])
-    setFen(''); fenRef.current = ''; previousScoreRef.current = null
+    setFen(''); fenRef.current = ''; previousScoreRef.current = null; lastMoveRef.current = ''; pendingAccuracyRef.current = false
     setStatus('Consultando partidas públicas…')
     const controller = new AbortController()
     try {
@@ -220,11 +213,12 @@ export default function LiveAnalysisPanel() {
           setLines(previous => [...previous.filter(item => item.multipv !== line.multipv), line].sort((a, b) => a.multipv - b.multipv))
           if (line.multipv === 1 && line.score !== null) {
             const previous = previousScoreRef.current
-            if (previous !== null && lastMove) {
+            if (previous !== null && lastMoveRef.current && pendingAccuracyRef.current) {
               const mover = fenRef.current.split(' ')[1] === 'w' ? 'b' : 'w'
               const estimate = classifyMove(previous, line.score, mover)
               setAccuracy(precisionFromLoss(estimate.loss))
               setAccuracyLabel(`Precisão estimada do último lance · ${mover === 'w' ? 'brancas' : 'pretas'}`)
+              pendingAccuracyRef.current = false
             }
             previousScoreRef.current = line.score
           }
@@ -284,7 +278,7 @@ export default function LiveAnalysisPanel() {
           {budgetMode === 'depth' ? <label>Profundidade <b>{depth}</b><input type="range" min="5" max="50" value={depth} onChange={event => setDepth(Number(event.target.value))} disabled={engineReady}/></label> : <label>Tempo por posição <b>{(moveTime / 1000).toFixed(1)}s</b><input type="range" min="100" max="5000" step="100" value={moveTime} onChange={event => setMoveTime(Number(event.target.value))} disabled={engineReady}/></label>}
           <small>Hash máximo disponibilizado nesta build: 64 MB. As opções de força são mutuamente exclusivas: Elo interno ou nível, nunca ambos.</small>
         </div>
-        {platform === 'lichess' && snapshot.status === 'started' && <div className="live-stream-controls"><span><Radio size={13}/> Feed Lichess · atraso oficial de 3 lances</span><button className="engine-secondary" onClick={streaming ? stopStream : startLichessStream} disabled={!engineReady && streaming}>{streaming ? 'Parar feed' : streaming ? 'Conectando…' : 'Acompanhar posições'}</button></div>}
+        {platform === 'lichess' && snapshot.status === 'started' && <div className="live-stream-controls"><span><Radio size={13}/> Feed Lichess · atraso oficial de 3 lances</span><button className="engine-secondary" onClick={streaming ? stopStream : startLichessStream} disabled={false}>{streaming ? 'Parar feed' : 'Acompanhar posições'}</button></div>}
       </div>
     </div>}
     <div className="live-analysis-legend">{['Melhor lance','2ª melhor','3ª melhor','4ª melhor','5ª melhor'].map((label,index)=><span key={label}><i style={{ background: arrowColors[index] }}/>{label}</span>)}</div>
