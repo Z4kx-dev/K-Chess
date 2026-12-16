@@ -127,7 +127,7 @@ export default function ScreenRecognitionPanel() {
     try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
   }
 
-  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
+  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
 
   const pointerPoint=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
     const canvas=canvasRef.current;if(!canvas)return {x:0,y:0};const bounds=canvas.getBoundingClientRect()
@@ -139,11 +139,11 @@ export default function ScreenRecognitionPanel() {
     const size=Math.min(Math.abs(end.x-origin.x),Math.abs(end.y-origin.y))
     const next={x:Math.min(end.x,origin.x),y:Math.min(end.y,origin.y),size};selecting.current=null
     if(size<80){setMessage('Selecione uma área quadrada maior para o tabuleiro.');return}
-    setRect(next);rectRef.current=next;setSelectingBoard(false);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Área marcada. Informe o FEN correspondente e calibre.')
+    setRect(next);rectRef.current=next;setSelectingBoard(false);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();setPositionStatus('Área marcada. Informe o FEN correspondente e calibre.')
   }
 
   const calibrate=()=>{
-    setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()
+    setCalibrated(false);recognizer.current=new BoardPieceRecognizer()
     const image=latestImage.current,activeRect=rectRef.current
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
