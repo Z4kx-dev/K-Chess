@@ -14,6 +14,9 @@ const ISOLATION_RELOAD_KEY = 'korczak-chess-coi-reload-attempted'
 async function prepareEngineIsolation(): Promise<boolean> {
   if (!import.meta.env.PROD) return false
   if (window.crossOriginIsolated) {
+    // Keep the worker in credentialless mode so third-party chess piece
+    // images and other no-cors resources remain embeddable under COEP.
+    navigator.serviceWorker?.controller?.postMessage({ type: 'coepCredentialless', value: true })
     sessionStorage.removeItem(ISOLATION_RELOAD_KEY)
     return false
   }
