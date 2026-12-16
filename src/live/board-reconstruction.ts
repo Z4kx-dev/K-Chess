@@ -93,7 +93,8 @@ export class BoardReconstructor {
     if (seed.pgn?.trim()) {
       this.game.loadPgn(seed.pgn)
       const moves = this.game.history({ verbose: true })
-      const initialFen = seed.pgn.match(/^\\[FEN\\s+"([^"]+)"\\]/mi)?.[1] ?? STANDARD_START_FEN
+      const fenLine = seed.pgn.split(String.fromCharCode(10)).find(line => line.startsWith('[FEN "'))
+      const initialFen = fenLine ? fenLine.slice(6, -2) : STANDARD_START_FEN
       const replay = new Chess(initialFen)
       this.recordPosition(replay)
       for (const move of moves) {
