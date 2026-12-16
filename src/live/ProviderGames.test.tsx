@@ -27,7 +27,7 @@ describe('consulta de partidas públicas', () => {
   })
 
   it('envia PGN concluído ao painel de análise', async () => {
-    const pgn = '[Result "1-0"]\\n\\n1. e4 e5 1-0'
+    const pgn = '[Result "1-0"]\n\n1. e4 e5 1-0'
     vi.mocked(fetchLichessGames).mockResolvedValue([{
       id: 'https://lichess.org/abc', provider: 'Lichess', url: 'https://lichess.org/abc',
       date: '2026.12.15', white: 'alpha', black: 'beta', result: '1-0', timeControl: 'rapid', pgn,
