@@ -16,12 +16,13 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const [mode, setMode] = useState<'fen' | 'pgn'>('fen')
   const [seedFen, setSeedFen] = useState(STANDARD_START_FEN)
   const [seedPgn, setSeedPgn] = useState('')
-  const [intervalMs, setIntervalMs] = useState(100)
+  const [intervalMs, setIntervalMs] = useState(50)
   const [capturing, setCapturing] = useState(false)
   const [status, setStatus] = useState('Configure a posição-base e inicie a captura.')
   const [error, setError] = useState('')
   const [lastConfidence, setLastConfidence] = useState<number | null>(null)
   const [lastMove, setLastMove] = useState('')
+  const [lastScanMs, setLastScanMs] = useState<number | null>(null)
   const [currentPgn, setCurrentPgn] = useState('')
   const [supported, setSupported] = useState(true)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -128,7 +129,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       recognizer.warmUp()
       setStatus('Solicitando permissão para compartilhar a tela…')
       const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 5, max: 10 } },
+        video: { frameRate: { ideal: 30, max: 60 } },
         audio: false,
       })
       streamRef.current = stream
@@ -165,6 +166,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
               if (right > x && bottom > y) boardRegionRef.current = { x, y, width: right - x, height: bottom - y }
             }
           } finally { bitmap.close() }
+          setLastScanMs(Math.round(performance.now() - scanStartedAt))
           const placement = result.placement
           if (processedRef.current !== placement && candidateRef.current !== placement) {
             candidateRef.current = placement
@@ -225,7 +227,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores. A leitura é aceita assim que o reconhecimento confiável corresponde a um único lance legal.</small>
     </div>
     <div className="capture-actions">
-      <label>Intervalo-alvo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="100">100 ms · alvo de 10 leituras/s</option><option value="150">150 ms · alvo de 6,7 leituras/s</option><option value="200">200 ms · alvo de 5 leituras/s</option><option value="300">300 ms · alvo de 3,3 leituras/s</option></select></label>
+      <label>Intervalo mínimo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="50">50 ms · até 20 leituras/s</option><option value="75">75 ms · até 13,3 leituras/s</option><option value="100">100 ms · até 10 leituras/s</option><option value="150">150 ms · até 6,7 leituras/s</option><option value="200">200 ms · até 5 leituras/s</option></select></label>
       {!capturing
         ? <button type="button" className="gold-button" onClick={startCapture}><Camera size={14}/> Iniciar captura contínua</button>
         : <button type="button" className="engine-stop" onClick={stopCapture}><CameraOff size={14}/> Parar captura</button>}
@@ -242,6 +244,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
     <div className="capture-metrics">
       <span><ShieldCheck size={13}/> Regras completas via chess.js</span>
       <span>Confiança mínima: {lastConfidence === null ? '—' : `${lastConfidence}%`}</span>
+      <span>Tempo de leitura: {lastScanMs === null ? '—' : `${lastScanMs} ms`}</span>
       <span>Último lance: {lastMove || '—'}</span>
     </div>
     {error && <div className="engine-error" role="alert">{error}</div>}
