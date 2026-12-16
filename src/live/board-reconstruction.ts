@@ -11,6 +11,7 @@ export type ReconstructionResult =
   | { kind: 'desync'; reason: string }
 
 const placementOf = (fen: string) => fen.split(/\s+/)[0]
+const rotatePlacement = (placement: string) => placement.split('/').reverse().map(rank => rank.split('').reverse().join('')).join('/')
 const uciOf = (move: { from: string; to: string; promotion?: string }) => move.from + move.to + (move.promotion ?? '')
 
 function assertRecognizedPlacement(placement: string) {
@@ -31,7 +32,6 @@ function assertRecognizedPlacement(placement: string) {
   if (whitePieces > 16 || blackPieces > 16 || whitePawns > 8 || blackPawns > 8) {
     throw new Error('A posição excede a quantidade possível de peças ou peões.')
   }
-  if (/[PK]\\d/.test(placement)) throw new Error('Peça inválida na posição reconhecida.')
   const expanded = rows.map(row => row.replace(/[1-8]/g, n => '.'.repeat(Number(n))))
   if ([...expanded[0], ...expanded[7]].some(piece => piece === 'P' || piece === 'p')) {
     throw new Error('Um peão foi reconhecido na primeira ou na oitava fileira.')
