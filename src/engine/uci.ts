@@ -53,6 +53,7 @@ export class UciEngine {
   private analysisQueue: Promise<void> = Promise.resolve()
   private readyQueue: Promise<void> = Promise.resolve()
   private acceptingInfo = true
+  private strengthCeiling = 100
 
   constructor() {
     assertEngineIsolation()
@@ -154,6 +155,7 @@ export class UciEngine {
   }
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
+    this.strengthCeiling = safe.maxAccuracy ?? 100
     const strengthCeiling = safe.maxAccuracy ?? 100
     // Abaixo de 100%, ativa a limitação nativa do Stockfish e reduz os
     // controles efetivos de força. Não representa uma taxa exata de acertos.
@@ -168,6 +170,13 @@ export class UciEngine {
     this.send(`setoption name MultiPV value ${safe.multiPv}`)
     await this.ready()
   }
+  private limitSearchBudget(budget: SearchBudget): SearchBudget {
+    if (this.strengthCeiling >= 100) return budget
+    if (budget.mode === 'depth') {
+      return { mode: 'depth', depth: Math.max(1, Math.min(50, Math.round(budget.depth * this.strengthCeiling / 100))) }
+    }
+    return { mode: 'time', moveTimeMs: Math.max(100, Math.min(10000, Math.round(budget.moveTimeMs * this.strengthCeiling / 100))) }
+  }
   private cancelPendingMove() {
     if (this.bestMoveTimer) clearTimeout(this.bestMoveTimer)
     this.bestMoveTimer = undefined
@@ -179,6 +188,7 @@ export class UciEngine {
     this.acceptingInfo = true
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
+    const limitedBudget = this.limitSearchBudget(budget)
     const result = new Promise<string | null>(resolve => {
       this.bestMoveResolve = resolve
       this.bestMoveTimer = setTimeout(() => {
@@ -187,9 +197,9 @@ export class UciEngine {
         this.send('stop')
         resolve(null)
         this.emit({ type: 'error', message: 'A busca excedeu o tempo limite. Reduza a profundidade ou o tempo de cálculo.' })
-      }, budget.mode === 'depth' ? Math.max(60000, Math.min(600000, budget.depth * 12000)) : 60000)
+      }, limitedBudget.mode === 'depth' ? Math.max(60000, Math.min(600000, limitedBudget.depth * 12000)) : 60000)
     })
-    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    this.send(limitedBudget.mode === 'depth' ? `go depth ${limitedBudget.depth}` : `go movetime ${limitedBudget.moveTimeMs}`)
     return result
   }
   analyzePgn(pgn: string, baseFen: string, budget: SearchBudget): Promise<void> {
@@ -217,8 +227,9 @@ export class UciEngine {
       if (this.disposed || revision !== this.analysisRevision) return
       this.sideToMove = game.turn()
       this.acceptingInfo = true
+      const limitedBudget = this.limitSearchBudget(budget)
       this.send(position)
-      this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+      this.send(limitedBudget.mode === 'depth' ? `go depth ${limitedBudget.depth}` : `go movetime ${limitedBudget.moveTimeMs}`)
     })
     return this.analysisQueue
   }
@@ -228,7 +239,8 @@ export class UciEngine {
     this.acceptingInfo = true
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
-    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+    const limitedBudget = this.limitSearchBudget(budget)
+    this.send(limitedBudget.mode === 'depth' ? `go depth ${limitedBudget.depth}` : `go movetime ${limitedBudget.moveTimeMs}`)
   }
   stop() { this.analysisRevision++; this.acceptingInfo = false; this.cancelPendingMove(); this.send('stop') }
   dispose() {
