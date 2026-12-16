@@ -30,7 +30,7 @@ export default function ScreenRecognitionPanel() {
   const engineReadyRef=useRef(false)
   const lastFen=useRef('')
   const selecting=useRef<{x:number;y:number}|null>(null)
-  const autoLocateAttempted=useRef(false)
+  const autoLocateLastAttempt=useRef(0)
   const [status,setStatus]=useState<CaptureStatus>('idle')
   const [message,setMessage]=useState('')
   const [frames,setFrames]=useState(0)
@@ -55,22 +55,22 @@ export default function ScreenRecognitionPanel() {
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
   const start=async()=>{
-    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
     const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
       if(canvas){if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height}
       setFrames(count=>count+1)
       const activeRect=rectRef.current
-      if(!activeRect&&!autoLocateAttempted.current){autoLocateAttempted.current=true;const found=locateBoard(image);if(found){setRect(found);setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Não foi possível localizar automaticamente. Marque a área do tabuleiro manualmente.');return}
+      if(!activeRect&&performance.now()-autoLocateLastAttempt.current>=1200){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
       if(!activeRect||!recognizer.current.calibrated)return
-      if(!isValidBoardRect(activeRect,image)){setLines([]);engineRef.current?.stop();setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
+      if(!isValidBoardRect(activeRect,image)){setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
       try{
         const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
-        if(result.uncertain.length||result.confidence<0.12){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Peças não reconhecidas com confiança suficiente. Ajuste a captura ou refaça a calibração.');return}
+        if(result.uncertain.length||result.confidence<0.12){setPositionStatus('Leitura visual temporariamente incerta. Mantendo a última posição válida e a análise da engine.');return}
         const next=advancePosition(gameRef.current,result.board)
-        if(next.status==='ambiguous'){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Mudança ambígua: mais de dois meios-lances entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
+        if(next.status==='ambiguous'){setPositionStatus('Mudança visual ambígua. Mantendo a última posição válida e a análise até a próxima leitura confiável.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
           if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
@@ -81,7 +81,7 @@ export default function ScreenRecognitionPanel() {
     try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
   }
 
-  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Compartilhe uma tela antes de detectar o tabuleiro.');return}const found=locateBoard(current);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Use a seleção manual.')}
+  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
 
   const pointerPoint=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
     const canvas=canvasRef.current;if(!canvas)return {x:0,y:0};const bounds=canvas.getBoundingClientRect()
