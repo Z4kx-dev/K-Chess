@@ -81,9 +81,7 @@ Implementada em `src/live/public-games.ts` e `src/live/ProviderGames.tsx`.
 - Mantém o visualizador oficial Lichess TV com seleção de canal e tema.
 - O iframe só é criado após ação explícita do visitante.
 - Botão de atualização recria o player; mudança de canal/tema reinicia o estado.
-- Além do iframe, a Engine Live consome o feed público NDJSON do Lichess.
-- Reconexão automática em interrupções transitórias; em HTTP 429 respeita pausa de 60 segundos.
-- Limite de tentativas e mensagens de erro evitam loop infinito silencioso.
+- O monitor de partida pessoal usa a API pública Lichess por nome de usuário, sem autenticação.
 - O status do iframe indica somente o carregamento do player, não garante que exista partida disponível.
 
 ## 9. Espectador somente leitura | F3.09 · 1,5 PE
@@ -93,18 +91,18 @@ Implementada em `src/live/public-games.ts` e `src/live/ProviderGames.tsx`.
 - Links para abrir a partida/canal diretamente no provedor.
 - A interface identifica explicitamente o modo somente leitura e a ausência de afiliação.
 
-## 10. Engine Live e histórico sincronizado | F3.10 · 3 PE
+## 10. Monitor de partida via API pública | F3.10 · 3 PE
 
-Implementado em `src/live/LiveEngine.tsx`.
+Implementado em `src/live/PublicGameMonitor.tsx` e `src/live/lichess-api.ts`.
 
-- Inicializa Stockfish 20dev no Worker e conecta ao feed público Lichess TV.
-- Valida cada FEN recebido antes de atualizar a interface.
-- Analisa a posição mais recente automaticamente com orçamento curto de 900 ms por atualização.
-- Exibe avaliação, profundidade, FEN e mini-tabuleiro da posição acompanhada.
-- Mantém até 200 posições recebidas, com navegação anterior/próxima.
-- Ao selecionar uma posição histórica, solicita nova análise Stockfish para aquela FEN.
-- Encerramento aborta o stream e descarta o Worker.
-- Reconexão limitada e tratamento específico do rate limit do provedor.
+- Consulta a partida atual ou a última partida pública de um usuário Lichess sem token.
+- Abre o stream oficial NDJSON de posições para acompanhar a partida.
+- Valida FENs recebidas antes de atualizar o mini-tabuleiro.
+- Exibe jogadores, ritmo, estado, relógios e último lance.
+- A API aplica atraso oficial de três lances para reduzir o uso por bots de trapaça.
+- Ao detectar o encerramento, busca o PGN final e oferece envio direto ao painel de Análise.
+- Não executa Stockfish nem fornece sugestões durante uma partida em andamento.
+- O monitor pode ser interrompido pelo usuário e cancela a requisição ativa.
 
 ## Testes e aceite
 
@@ -114,7 +112,7 @@ Testes automatizados adicionados/expandidos para:
 - classificação e limites das categorias;
 - MultiPV, reprodução SAN/FEN de variantes e navegação;
 - renderização e fluxo do painel de análise;
-- importação de partidas públicas Chess.com/Lichess, validação de usuário e HTTP 429;
+- importação de partidas públicas Chess.com/Lichess, validação de usuário e HTTP 429;\n- consulta da partida atual Lichess, parsing NDJSON, detecção de fim e exportação PGN;
 - iframe Live somente após clique, canais, temas e atualização manual.
 
 **Aceite final:** 20/20 PE aceitos. Workflow [49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205) concluiu Stockfish UCI smoke test, TypeScript strict, ESLint, 96 testes do repositório, build de produção, upload do artefato e deploy GitHub Pages. As integrações externas continuam sujeitas à disponibilidade, CORS, cache e manutenção dos provedores.
@@ -122,7 +120,7 @@ Testes automatizados adicionados/expandidos para:
 ## Limitações explícitas
 
 - Chess.com PubAPI é leitura de dados publicados e não oferece atualização em tempo real das partidas.
-- O feed Engine Live desta fase utiliza Lichess TV. Não há feed público equivalente do Chess.com implementado.
+- Chess.com PubAPI não fornece feed público da partida atual; seus arquivos publicados podem levar até 12 horas para atualizar.\n- O monitor Lichess usa atraso de três lances e não oferece análise Stockfish durante a partida.
 - Ratings e avaliações exibidos são dados do provedor ou cálculos locais, não certificações oficiais do K-Chess.
 - A qualidade e latência da Engine Live dependem do dispositivo, do navegador e do feed externo.
 
