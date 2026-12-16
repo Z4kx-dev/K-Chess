@@ -136,7 +136,7 @@ export default function ScreenRecognitionPanel() {
       if(neural){
         if(inferenceInFlight.current)return
         inferenceInFlight.current=true
-        void neural.recognize(image,activeRect,flippedRef.current).then(processRecognition).catch(()=>processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))).finally(()=>{inferenceInFlight.current=false})
+        void neural.recognize(image,activeRect,flippedRef.current).then(processRecognition).catch(()=>{if(onnxRecognizer.current===neural){neural.dispose();onnxRecognizer.current=null}processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))}).finally(()=>{inferenceInFlight.current=false})
       }else processRecognition(recognizer.current.recognize(image,activeRect,flippedRef.current))
     }})
     controllerRef.current=session
