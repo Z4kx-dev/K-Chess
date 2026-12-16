@@ -10,15 +10,6 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const FILES = 'abcdefgh'
 const PIECES: PieceCode[] = ['r','n','b','q','k','p','R','N','B','Q','K','P']
 
-function expectedStart(row: number, col: number): PieceCode | null {
-  const back: PieceCode[] = ['r','n','b','q','k','b','n','r']
-  if (row === 0) return back[col]
-  if (row === 1) return 'p'
-  if (row === 6) return 'P'
-  if (row === 7) return back[col].toUpperCase() as PieceCode
-  return null
-}
-
 function squarePatch(image: ImageData, rect: BoardRect, row: number, col: number): Float32Array {
   const size = 24, result = new Float32Array(size * size)
   const x0 = rect.x + col * rect.size / 8
