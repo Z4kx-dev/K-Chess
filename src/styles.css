@@ -255,6 +255,7 @@
 .live-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.live-settings-heading>b{display:flex;align-items:center;gap:6px;font-size:9px;color:#d7b875;letter-spacing:.08em}.live-settings-heading button{display:flex;align-items:center;gap:5px;padding:8px 10px;font-size:9px}
 .live-engine-settings>label{grid-template-columns:1fr auto;align-items:center}.live-engine-settings>label input[type=range]{grid-column:1/-1;width:100%;accent-color:#d7b875}.live-engine-settings>label b{font-size:10px;color:#e5d09c}
 .live-engine-settings>small{font-size:8px;line-height:1.5;color:#7f8a99}
+.live-engine-settings>.live-strength-cap-note{padding:8px 9px;background:#171e28;border-left:2px solid #d7b875;border-radius:3px;color:#aab3c1;font-size:9px;line-height:1.55}
 .live-stream-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:10px;background:#202732;border:1px solid #343e4c;border-radius:8px}
 .live-stream-controls>span{display:flex;align-items:center;gap:6px;font-size:9px;color:#aeb6c3}.live-stream-controls>span svg{color:#73c69a}
 .live-stream-controls button{font-size:9px;padding:8px 10px}
