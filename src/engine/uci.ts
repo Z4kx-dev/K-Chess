@@ -182,10 +182,10 @@ export class UciEngine {
     // PGN is the source of truth for the game. Rebuild the legal move list,
     // then send the complete UCI move sequence to Stockfish in one position command.
     const standardStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
-    const hasFenHeader = /\\[FEN\\s+"/i.test(pgn)
-    const moveText = pgn.replace(/^\\s*\\[[^\\]]+\\]\\s*$/gm, '').trim()
+    const hasFenHeader = /\[FEN\s+"/i.test(pgn)
+    const moveText = pgn.replace(/^\s*\[[^\]]+\]\s*$/gm, '').trim()
     const replayPgn = baseFen !== standardStart && !hasFenHeader
-      ? `[SetUp "1"]\\n[FEN "${baseFen}"]\\n\\n${moveText}`
+      ? `[SetUp "1"]\n[FEN "${baseFen}"]\n\n${moveText}`
       : pgn
     const game = new Chess()
     if (replayPgn.trim()) game.loadPgn(replayPgn)
