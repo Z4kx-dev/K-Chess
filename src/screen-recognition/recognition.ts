@@ -4,7 +4,7 @@ export type BoardRect = { x: number; y: number; size: number }
 export type PieceCode = 'P'|'N'|'B'|'R'|'Q'|'K'|'p'|'n'|'b'|'r'|'q'|'k'
 export type CellCode = PieceCode | null
 export type RecognitionResult = { board: CellCode[]; confidence: number; uncertain: number[] }
-type Template = { code: PieceCode; values: Float32Array; norm: number }
+type Template = { code: PieceCode; parity: number; values: Float32Array; norm: number }
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const FILES = 'abcdefgh'
@@ -57,27 +57,31 @@ function gridScore(image: ImageData, x: number, y: number, size: number, scale =
     const offset=(py*image.width+px)*4
     return (image.data[offset]*.299+image.data[offset+1]*.587+image.data[offset+2]*.114)/255
   }
-  let evenSum=0,oddSum=0,evenSq=0,oddSq=0,evenCount=0,oddCount=0
+  const cell=size/8
+  let even=0,odd=0,evenSq=0,oddSq=0,edge=0,edgeCount=0
   for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
-    const cellX=x+col*size/8,cellY=y+row*size/8,cell=size/8
-    const value=[
-      luminance(cellX+cell*.2,cellY+cell*.2),
-      luminance(cellX+cell*.8,cellY+cell*.2),
-      luminance(cellX+cell*.2,cellY+cell*.8),
-      luminance(cellX+cell*.8,cellY+cell*.8),
-    ].reduce((sum,item)=>sum+item,0)/4
-    if((row+col)%2===0){evenSum+=value;evenSq+=value*value;evenCount++}
-    else{oddSum+=value;oddSq+=value*value;oddCount++}
+    const cx=x+(col+.5)*cell,cy=y+(row+.5)*cell
+    const value=[luminance(cx-cell*.24,cy-cell*.24),luminance(cx+cell*.24,cy-cell*.24),luminance(cx-cell*.24,cy+cell*.24),luminance(cx+cell*.24,cy+cell*.24)].reduce((a,b)=>a+b,0)/4
+    if((row+col)%2===0){even+=value;evenSq+=value*value}else{odd+=value;oddSq+=value*value}
   }
-  const evenMean=evenSum/evenCount,oddMean=oddSum/oddCount
+  for(let boundary=1;boundary<8;boundary++) {
+    const bx=x+boundary*cell,by=y+boundary*cell
+    for(let sample=0;sample<8;sample++) {
+      const offset=(sample+.5)*cell
+      edge+=Math.abs(luminance(bx-1, y+offset)-luminance(bx+1,y+offset))
+      edge+=Math.abs(luminance(x+offset,by-1)-luminance(x+offset,by+1))
+      edgeCount+=2
+    }
+  }
+  const evenMean=even/32,oddMean=odd/32
   const contrast=Math.abs(evenMean-oddMean)
-  const evenVariance=Math.max(0,evenSq/evenCount-evenMean*evenMean)
-  const oddVariance=Math.max(0,oddSq/oddCount-oddMean*oddMean)
-  return {score:contrast-.35*(Math.sqrt(evenVariance)+Math.sqrt(oddVariance)),contrast}
+  const variance=Math.sqrt(Math.max(0,evenSq/32-evenMean*evenMean))+Math.sqrt(Math.max(0,oddSq/32-oddMean*oddMean))
+  const edgeAlignment=edge/Math.max(1,edgeCount)
+  return {score:contrast-.2*variance+edgeAlignment*.9,contrast:Math.max(contrast,edgeAlignment)}
 }
 
 export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
-  const step=Math.max(1,Math.floor(rough.size/96))
+  const step=1
   const originRange=rough.size*.12,sizeRange=rough.size*.1
   let best:{rect:BoardRect;score:number;contrast:number}|null=null
   const minSize=Math.max(80,Math.floor(rough.size-sizeRange)),maxSize=Math.ceil(rough.size+sizeRange)
@@ -113,7 +117,7 @@ export function locateBoard(image: ImageData): BoardRect | null {
   }
   if(!best||best.contrast<.075||best.score<.035)return null
   const coarse=best
-  const fineStep=Math.max(1,Math.floor(coarse.rect.size/96))
+  const fineStep=1
   let refined={...coarse,score:Number.NEGATIVE_INFINITY}
   const fineMinSize=Math.max(minSize,Math.floor(coarse.rect.size-coarse.sizeStep)),fineMaxSize=Math.min(maxSize,Math.ceil(coarse.rect.size+coarse.sizeStep))
   const fineMinX=Math.max(0,Math.floor(coarse.rect.x-coarse.positionStep)),fineMaxX=Math.min(width,Math.ceil(coarse.rect.x+coarse.positionStep))
@@ -165,17 +169,17 @@ export class BoardPieceRecognizer {
       if(!code){emptySamples[(row+col)%2].push(norm(patch));continue}
       const patchNorm=norm(patch)
       if(patchNorm<0.055) throw new Error('A FEN-base não corresponde à imagem ou há peças encobertas. Confira a posição e a região selecionada.')
-      samples.push({code,values:patch,norm:patchNorm})
+      samples.push({code,parity:(row+col)%2,values:patch,norm:patchNorm})
     }
     if(!samples.length) throw new Error('A FEN-base não contém peças reconhecíveis.')
     this.emptyEnergy=[0,1].map(parity=>{const values=emptySamples[parity].sort((a,b)=>a-b);const q90=values[Math.min(values.length-1,Math.floor(values.length*.9))]??0;return Math.max(.035,q90*1.2)}) as [number,number]
-    this.templates=PIECES.flatMap(code=>{
-      const sources=samples.filter(item=>item.code===code)
+    this.templates=PIECES.flatMap(code=>[0,1].flatMap(parity=>{
+      const sources=samples.filter(item=>item.code===code&&item.parity===parity)
       if(!sources.length)return []
       const values=new Float32Array(sources[0].values.length)
       for(const source of sources) for(let index=0;index<values.length;index++) values[index]+=source.values[index]/sources.length
-      return [{code,values,norm:norm(values)}]
-    })
+      return [{code,parity,values,norm:norm(values)}]
+    }))
     const verification=this.recognize(image,rect,flipped)
     const expected=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
     const mismatches=verification.board.reduce((count,piece,index)=>count+(verification.uncertain.includes(index)||piece!==expected[index]?1:0),0)
@@ -193,7 +197,9 @@ export class BoardPieceRecognizer {
     for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
       const patch=squarePatch(image,rect,row,col)
       const energy=norm(patch)
-      const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
+      const parity=(row+col)%2
+      const candidates=this.templates.filter(template=>template.parity===parity)
+      const ranked=(candidates.length?candidates:this.templates).map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
       const best=ranked[0]
       const margin=best.score-(ranked[1]?.score??-1)
       const emptyThreshold=this.emptyEnergy[(row+col)%2]
@@ -217,7 +223,7 @@ export class BoardPieceRecognizer {
   }
 }
 
-export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 4, uncertainSquares: number[] = []) {
+export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2, uncertainSquares: number[] = []) {
   // Both colors are handled by chess.js from the current FEN turn. The visual
   // recognizer supplies a board, while the legal game state decides whose move
   // can have produced it. This also recovers short bursts of missed frames.
