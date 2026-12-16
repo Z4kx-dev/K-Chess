@@ -33,6 +33,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const busyRef = useRef(false)
   const candidateRef = useRef('')
   const processedRef = useRef('')
+  const boardRegionRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
   const onPositionRef = useRef(onPosition)
 
   useEffect(() => { onPositionRef.current = onPosition }, [onPosition])
@@ -122,6 +123,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       setCurrentPgn(reconstructor.currentPgn)
       candidateRef.current = ''
       processedRef.current = ''
+      boardRegionRef.current = null
       const recognizer = await getRecognizer()
       recognizer.warmUp()
       setStatus('Solicitando permissão para compartilhar a tela…')
@@ -144,9 +146,25 @@ export default function BoardCapturePanel({ onPosition }: Props) {
         busyRef.current = true
         const scanStartedAt = performance.now()
         try {
-          const bitmap = await createImageBitmap(video)
+          const region = boardRegionRef.current
+          const bitmap = region
+            ? await createImageBitmap(video, region.x, region.y, region.width, region.height)
+            : await createImageBitmap(video)
           let result: Awaited<ReturnType<typeof scanSource>>
-          try { result = await scanSource(bitmap) } finally { bitmap.close() }
+          try {
+            result = await scanSource(bitmap)
+            if (!region && result.frame) {
+              const scaleX = video.videoWidth / result.frame.width
+              const scaleY = video.videoHeight / result.frame.height
+              const marginX = Math.round((result.corners.x1 - result.corners.x0) * scaleX * 0.035)
+              const marginY = Math.round((result.corners.y1 - result.corners.y0) * scaleY * 0.035)
+              const x = Math.max(0, Math.floor(result.corners.x0 * scaleX) - marginX)
+              const y = Math.max(0, Math.floor(result.corners.y0 * scaleY) - marginY)
+              const right = Math.min(video.videoWidth, Math.ceil(result.corners.x1 * scaleX) + marginX)
+              const bottom = Math.min(video.videoHeight, Math.ceil(result.corners.y1 * scaleY) + marginY)
+              if (right > x && bottom > y) boardRegionRef.current = { x, y, width: right - x, height: bottom - y }
+            }
+          } finally { bitmap.close() }
           const placement = result.placement
           if (processedRef.current !== placement && candidateRef.current !== placement) {
             candidateRef.current = placement
