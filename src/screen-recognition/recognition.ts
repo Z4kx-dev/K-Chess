@@ -126,7 +126,7 @@ export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2)
   const target=boardSignature(observed)
   const current=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
   if(boardSignature(current)===target) return {status:'unchanged' as const,game}
-  let frontier=[{position:new Chess(game.fen()),moves:string[]}]
+  let frontier: {position:Chess;moves:string[]}[]=[{position:new Chess(game.fen()),moves:[]}]
   for(let ply=1;ply<=Math.max(1,Math.min(2,maxPlies));ply++) {
     const matches:{position:Chess;moves:string[]}[]=[]
     const next:{position:Chess;moves:string[]}[]=[]
