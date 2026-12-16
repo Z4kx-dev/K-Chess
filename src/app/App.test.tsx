@@ -36,12 +36,12 @@ describe('interface principal', () => {
     expect(screen.getByText('2 lances realizados')).toBeTruthy()
   })
 
-  it('altera o tema e o conjunto visual de peças', () => {
+  it('mantém o conjunto Neo fixo ao alterar o tema do tabuleiro', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Neo' }))
     expect(document.querySelector('.board-theme-green.piece-set-neo')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Neo' })).toBeNull()
   })
 
   it('navega entre os módulos independentes e atualiza a rota', () => {
@@ -70,7 +70,7 @@ describe('interface principal', () => {
 
   it('promove um peão com escolha explícita da peça', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     fireEvent.click(screen.getByRole('gridcell', { name: 'a7 peça branca' }))
@@ -83,7 +83,7 @@ describe('interface principal', () => {
 
   it('promove corretamente também ao soltar uma peça arrastada', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: '7k/P7/8/8/8/8/8/7K w - - 0 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     const pawn = screen.getByRole('gridcell', { name: 'a7 peça branca' }).querySelector('.piece')!
@@ -98,7 +98,7 @@ describe('interface principal', () => {
 
   it('rejeita uma importação FEN inválida sem substituir a posição', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\/PGN/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Importar FEN\\/PGN/ }))
     fireEvent.change(screen.getByLabelText('FEN'), { target: { value: 'isso não é FEN' } })
     fireEvent.click(screen.getByRole('button', { name: 'Carregar FEN' }))
     expect(screen.getByRole('dialog', { name: 'Importar posição ou partida' })).toBeTruthy()
@@ -106,11 +106,10 @@ describe('interface principal', () => {
     expect(screen.getByRole('status').textContent).toMatch(/FEN|posição/i)
   })
 
-  it('persiste as preferências de tabuleiro no dispositivo', () => {
+  it('persiste as preferências de tabuleiro no dispositivo e força peças Neo', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Neo' }))
     const stored = JSON.parse(localStorage.getItem('korczak-chess.preferences.v1') ?? '{}')
     expect(stored.boardTheme).toBe('blue')
     expect(stored.pieceSet).toBe('neo')
