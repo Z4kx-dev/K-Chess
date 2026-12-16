@@ -114,7 +114,6 @@ export function locateBoard(image: ImageData): BoardRect | null {
   if(!best||best.contrast<.075||best.score<.035)return null
   const coarse=best
   const fineStep=Math.max(1,Math.floor(coarse.rect.size/96))
-  const minX=Math.max(0,coarse.rect.x-coarse.positionStep),maxX=Math.min(width-coarse.rect.size,coarse.rect.x+coarse.positionStep)
   let refined={...coarse,score:Number.NEGATIVE_INFINITY}
   const fineMinSize=Math.max(minSize,Math.floor(coarse.rect.size-coarse.sizeStep)),fineMaxSize=Math.min(maxSize,Math.ceil(coarse.rect.size+coarse.sizeStep))
   const fineMinX=Math.max(0,Math.floor(coarse.rect.x-coarse.positionStep)),fineMaxX=Math.min(width,Math.ceil(coarse.rect.x+coarse.positionStep))
