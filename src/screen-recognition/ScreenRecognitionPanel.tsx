@@ -50,7 +50,7 @@ export default function ScreenRecognitionPanel() {
 
   const start=async()=>{
     controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
-    const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail)},onFrame:({image})=>{
+    const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
       if(canvas){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d')?.putImageData(image,0,0)}
