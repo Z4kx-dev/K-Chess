@@ -14,7 +14,7 @@ const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
 function maxScreenEngineThreads() {
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2
   const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches
-  return Math.max(1, Math.min(mobile ? 2 : 8, cores))
+  return Math.max(1, Math.min(mobile ? 1 : 4, cores))
 }
 function arrowGeometry(from: {x:number;y:number}, to: {x:number;y:number}, boardSize: number) {
   const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy)||1
@@ -109,7 +109,7 @@ export default function ScreenRecognitionPanel() {
 
   const start=async()=>{
     controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);receivedFrameCount.current=0;setCalibrated(false);temporalConsensus.current.reset();setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
-    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='capturing')void prepareEngine().catch(()=>{});if(next==='ended')stopEngine()},onFrame:({image})=>{
+    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
       if(canvas){if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height}
