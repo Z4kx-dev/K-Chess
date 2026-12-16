@@ -265,6 +265,7 @@ export class TemporalBoardConsensus {
     const board: CellCode[] = []
     const uncertain: number[] = []
     let confidence = 0
+    const evidence: SquareEvidence[] = []
 
     for (let square = 0; square < 64; square++) {
       const votes = new Map<string, { code: CellCode; count: number }>()
