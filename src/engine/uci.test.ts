@@ -107,6 +107,8 @@ describe('ciclo de vida do Worker UCI', () => {
     const pending = engine.bestMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 12 })
     expect(worker.messages).toContain('position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
     expect(worker.messages).toContain('go depth 12')
+    engine.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { mode: 'depth', depth: 50 })
+    expect(worker.messages).toContain('go depth 50')
     worker.emit('bestmove e2e4 ponder e7e5')
     await expect(pending).resolves.toBe('e2e4')
     engine.dispose()
