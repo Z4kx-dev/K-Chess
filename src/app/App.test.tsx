@@ -84,7 +84,7 @@ describe('interface principal', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Moderno' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Neo' }))
     const stored = JSON.parse(localStorage.getItem('korczak-chess.preferences.v1') ?? '{}')
     expect(stored.boardTheme).toBe('blue')
     expect(stored.pieceSet).toBe('neo')
