@@ -6,7 +6,7 @@ import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
 import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
-import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, advancePositionFromEvidence, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
+import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, advancePositionFromEvidence, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect, type BoardVisualProfile } from './recognition'
 import { OnnxScreenRecognizer } from './onnx-runtime'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
@@ -59,6 +59,7 @@ export default function ScreenRecognitionPanel() {
   const [rect,setRect]=useState<BoardRect|null>(null)
   const [selectingBoard,setSelectingBoard]=useState(false)
   const [flipped,setFlipped]=useState(false)
+  const [visualProfile,setVisualProfile]=useState<BoardVisualProfile>('chesscom-neo-green')
   const [calibrated,setCalibrated]=useState(false)
   const [fen,setFen]=useState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
   const [positionStatus,setPositionStatus]=useState('Aguardando calibração')
@@ -115,7 +116,7 @@ export default function ScreenRecognitionPanel() {
       receivedFrameCount.current+=1
       if(receivedFrameCount.current%5===0)setFrames(count=>count+5)
       const activeRect=rectRef.current
-      if(!activeRect&&autoLocateLastAttempt.current===0){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
+      if(!activeRect&&autoLocateLastAttempt.current===0){autoLocateLastAttempt.current=performance.now();const found=locateBoard(image,visualProfile);if(found){setRect(found);rectRef.current=found;setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Procurando tabuleiro automaticamente…');return}
       if(!activeRect||!recognizer.current.calibrated)return
       if(!isValidBoardRect(activeRect,image)){setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
       const processRecognition=(rawResult: import('./recognition').RecognitionResult)=>{
@@ -143,7 +144,7 @@ export default function ScreenRecognitionPanel() {
     try{await session.start()}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível iniciar a captura.')}
   }
 
-  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
+  const detectBoard=()=>{const current=latestImage.current;if(!current){setMessage('Aguardando o primeiro quadro da captura. Tente novamente em um instante.');return}autoLocateLastAttempt.current=performance.now();setMessage('Procurando o tabuleiro na captura…');window.setTimeout(()=>{const latest=latestImage.current;if(!latest)return;const found=locateBoard(latest,visualProfile);if(found){setRect(found);rectRef.current=found;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();setMessage('');setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else{setMessage('Não foi encontrado um tabuleiro com confiança suficiente. Tente compartilhar a aba/janela do tabuleiro ou marque a área manualmente.')}},0)}
 
   const pointerPoint=(event:ReactPointerEvent<HTMLCanvasElement>)=>{
     const canvas=canvasRef.current;if(!canvas)return {x:0,y:0};const bounds=canvas.getBoundingClientRect()
@@ -163,7 +164,7 @@ export default function ScreenRecognitionPanel() {
     const image=latestImage.current,activeRect=rectRef.current
     if(!image||!activeRect||!isValidBoardRect(activeRect,image)){setMessage('Compartilhe a tela e marque uma área quadrada válida do tabuleiro.');return}
     try{
-      const alignedRect=refineBoardRect(image,activeRect)
+      const alignedRect=refineBoardRect(image,activeRect,visualProfile)
       rectRef.current=alignedRect;setRect(alignedRect)
       recognizer.current.calibrateFromFen(image,alignedRect,fen,flippedRef.current)
       onnxRecognizer.current?.dispose();onnxRecognizer.current=null
@@ -210,7 +211,7 @@ export default function ScreenRecognitionPanel() {
       </div>
       {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
     </div>
-    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();temporalConsensus.current.reset();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
+    <div className="screen-recognition-controls"><label>Perfil visual<select value={visualProfile} onChange={event=>{const next=event.target.value as BoardVisualProfile;setVisualProfile(next);setCalibrated(false);recognizer.current=new BoardPieceRecognizer();temporalConsensus.current.reset();setPositionStatus('Perfil visual alterado. Detecte e calibre o tabuleiro novamente.')}}><option value="chesscom-neo-green">Chess.com · Neo + Verde padrão</option><option value="lichess-wood-standard">Lichess · Madeira + peças padrão</option></select></label><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();temporalConsensus.current.reset();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
     <div className="screen-recognition-controls screen-fen-controls"><label>FEN da posição inicial (calibração)<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Definir posição inicial</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
