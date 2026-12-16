@@ -35,6 +35,33 @@ describe('screen recognition position model', () => {
     expect(result.game.history()).toEqual(['e4', 'e5'])
   })
 
+  it.each([
+    ['castling', 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'O-O'],
+    ['en passant', '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'exd6'],
+    ['promotion', '4k3/P7/8/8/8/8/8/4K3 w - - 0 1', 'a8=Q'],
+    ['capture', '4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'exd5'],
+  ])('reconstructs a legal %s from visual board evidence', (_name, fen, san) => {
+    const game = new Chess(fen)
+    const expected = new Chess(fen)
+    expected.move(san)
+    const board = expected.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const result = advancePosition(game, board, 2)
+    expect(result.status).toBe('advanced')
+    expect(result.game.fen()).toBe(expected.fen())
+    expect(result.game.history()).toEqual([san])
+  })
+
+  it('recognizes a black-to-move position without assuming white starts', () => {
+    const game = new Chess('4k3/8/8/8/8/8/4p3/4K3 b - - 0 1')
+    const expected = new Chess(game.fen())
+    expected.move('e1=Q')
+    const board = expected.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const result = advancePosition(game, board, 1)
+    expect(result.status).toBe('advanced')
+    expect(result.game.turn()).toBe('w')
+    expect(result.game.history()).toEqual(['e1=Q'])
+  })
+
   it('refuses to invent a four-ply move order from a single final board', () => {
     const game = new Chess()
     const target = new Chess()
