@@ -52,7 +52,7 @@ export class OnnxScreenRecognizer {
     const pixels = new Uint8ClampedArray(image.data)
     return this.readyPromise.then(() => new Promise<RecognitionResult>((resolve, reject) => {
       this.pending.set(id, { resolve, reject })
-      this.worker.postMessage({ type: 'infer', id, width: image.width, height: image.height, pixels, rect, flipped }, [pixels.buffer])
+      this.worker.postMessage({ type: 'infer', id, width: image.width, height: image.height, pixels, rect, flipped }, [pixels.buffer as ArrayBuffer])
     }))
   }
 
