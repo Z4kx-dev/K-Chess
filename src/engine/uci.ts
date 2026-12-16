@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js'
 import { assertEngineIsolation } from './isolation'
 export type EngineLine =
   | { type: 'ready' }
@@ -177,7 +178,23 @@ export class UciEngine {
     this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
     return result
   }
+  analyzePgn(pgn: string, baseFen: string, budget: SearchBudget) {
+    // PGN is the source of truth for the game. Rebuild the legal move list,
+    // then send the complete UCI move sequence to Stockfish in one position command.
+    const game = new Chess(baseFen)
+    if (pgn.trim()) game.loadPgn(pgn)
+    const moves = game.history({ verbose: true }).map(move => move.from + move.to + (move.promotion ?? ''))
+    this.stop()
+    this.sideToMove = game.turn()
+    const standardStart = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const position = baseFen === standardStart
+      ? `position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`
+      : `position fen ${baseFen}${moves.length ? ' moves ' + moves.join(' ') : ''}`
+    this.send(position)
+    this.send(budget.mode === 'depth' ? `go depth ${Math.max(1, Math.min(50, budget.depth))}` : `go movetime ${Math.max(100, Math.min(10000, budget.moveTimeMs))}`)
+  }
   analyze(fen: string, budget: SearchBudget) {
+    // Compatibility for single-position consumers outside PGN-backed live analysis.
     this.stop()
     this.sideToMove = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`position fen ${fen}`)
