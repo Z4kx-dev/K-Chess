@@ -40,7 +40,7 @@ describe('interface principal', () => {
     render(<App />)
     const images = Array.from(document.querySelectorAll<HTMLImageElement>('.piece-set-neo .piece-image'))
     expect(images).toHaveLength(32)
-    expect(images.every(image => /\/neo\/300\/[wb][KQRBNP]\.png$/.test(image.src))).toBe(true)
+    expect(images.every(image => /\\/pieces\\/neo\\/[wb][kqrbnp]\\.png$/.test(image.src))).toBe(true)
   })
 
   it('mantém tabuleiro e peças Neo fixos sem seletor de tema', () => {
