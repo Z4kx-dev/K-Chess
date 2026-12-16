@@ -1,25 +1,4 @@
 let lichessCooldownUntil = 0
-let lichessLiveStreamActive = false
-let lichessRequestActive = false
-
-export function setLichessLiveStreamActive(active: boolean) {
-  lichessLiveStreamActive = active
-}
-
-export function isLichessLiveStreamActive() {
-  return lichessLiveStreamActive
-}
-
-export function acquireLichessRequest() {
-  if (lichessLiveStreamActive || lichessRequestActive) return false
-  lichessRequestActive = true
-  return true
-}
-
-export function releaseLichessRequest() {
-  lichessRequestActive = false
-}
-
 export function getLichessCooldownSeconds() {
   return Math.max(0, Math.ceil((lichessCooldownUntil - Date.now()) / 1000))
 }
@@ -88,12 +67,10 @@ export async function fetchLichessGames(input: string, signal?: AbortSignal): Pr
     const seconds = getLichessCooldownSeconds()
     throw new Error(`Aguarde ${seconds} segundos antes de consultar o Lichess novamente.`)
   }
-  if (!acquireLichessRequest()) throw new Error('Já existe uma consulta Lichess em andamento ou a Engine Live está ativa.')
-  try {
-    const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=10&moves=true`, {
-      signal,
-      headers: { Accept: 'application/x-chess-pgn' },
-    })
+  const response = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=10&moves=true`, {
+    signal,
+    headers: { Accept: 'application/x-chess-pgn' },
+  })
     if (response.status === 429) {
       registerLichessRateLimit()
       throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
