@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { advancePosition, BoardPieceRecognizer, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, refineBoardRect, type CellCode } from './recognition'
+import { advancePosition, BoardPieceRecognizer, TemporalBoardConsensus, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, refineBoardRect, type CellCode } from './recognition'
 
 describe('screen recognition position model', () => {
   it('starts from a legal standard chess position', () => {
@@ -179,6 +179,36 @@ describe('screen recognition position model', () => {
     const expected = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
     expect(result.uncertain).toHaveLength(0)
     expect(boardSignature(result.board)).toBe(boardSignature(expected))
+  })
+
+  it('requires temporal agreement before accepting a board observation', () => {
+    const game = new Chess()
+    const initial = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const after = new Chess()
+    after.move('e4')
+    const moved = after.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const consensus = new TemporalBoardConsensus(5, 3)
+    const frame = (board: CellCode[]) => ({ board, confidence: 1, uncertain: [] })
+    expect(consensus.push(frame(initial))).toBeNull()
+    expect(consensus.push(frame(moved))).toBeNull()
+    const stable = consensus.push(frame(moved))
+    expect(stable).not.toBeNull()
+    expect(boardSignature(stable!.board)).toBe(boardSignature(moved))
+    expect(stable!.uncertain).toHaveLength(0)
+  })
+
+  it('does not let a single animation frame override a stable position', () => {
+    const game = new Chess()
+    const initial = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const after = new Chess()
+    after.move('e4')
+    const moved = after.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    const consensus = new TemporalBoardConsensus(5, 3)
+    const frame = (board: CellCode[]) => ({ board, confidence: 1, uncertain: [] })
+    consensus.push(frame(initial))
+    consensus.push(frame(initial))
+    const transient = consensus.push(frame(moved))
+    expect(boardSignature(transient!.board)).toBe(boardSignature(initial))
   })
 
   it('does not treat a repeated board as a new move', () => {
