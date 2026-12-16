@@ -116,7 +116,8 @@ Falhas recuperáveis: navegador não suportado, permissão negada, captura encer
 - [x] Classificação local das peças amostradas e detecção de incerteza.
 - [x] Reconstrução legal de até dois meios-lances por atualização.
 - [x] Integração com Stockfish 20dev e linhas MultiPV.
-- [x] Setas SVG na pré-visualização capturada.\n- [x] Respeito às limitações e ao orçamento de busca configurados no Engine Lab.
+- [x] Setas SVG na pré-visualização capturada.
+- [x] Respeito às limitações e ao orçamento de busca configurados no Engine Lab.
 - [x] Testes unitários para captura, localização sintética, FEN e inferência legal.
 - [ ] GitHub Actions com TypeScript, ESLint e testes aprovados.
 - [ ] Smoke test da engine e build de produção aprovados.
