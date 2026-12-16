@@ -217,38 +217,48 @@ export class BoardPieceRecognizer {
   }
 }
 
-export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2, uncertainSquares: number[] = []) {
-  // A few low-confidence squares are common during piece animation, cursor
-  // overlap, or anti-aliased screenshots. Treat only those squares as wildcards
-  // and let legal chess moves resolve them instead of rejecting the whole frame.
+export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 4, uncertainSquares: number[] = []) {
+  // Both colors are handled by chess.js from the current FEN turn. The visual
+  // recognizer supplies a board, while the legal game state decides whose move
+  // can have produced it. This also recovers short bursts of missed frames.
   if (uncertainSquares.length > 10) return {status:'ambiguous' as const,game}
   const uncertain = new Set(uncertainSquares)
-  const matchesBoard = (position: Chess) => {
-    const board=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
-    for(let index=0;index<64;index++) {
-      if(uncertain.has(index)) continue
-      if(board[index]!==observed[index]) return false
-    }
-    return true
+  const boardOf = (position: Chess) => position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+  const mismatchCount = (position: Chess) => {
+    const current=boardOf(position)
+    let count=0
+    for(let index=0;index<64;index++) if(!uncertain.has(index)&&current[index]!==observed[index]) count++
+    return count
   }
-  if(matchesBoard(game)) return {status:'unchanged' as const,game}
-  const limit=Math.max(1,Math.min(2,maxPlies))
+  if(mismatchCount(game)===0) return {status:'unchanged' as const,game}
+  const limit=Math.max(1,Math.min(4,maxPlies))
   let frontier: {position:Chess;moves:string[]}[]=[{position:new Chess(game.fen()),moves:[]}]
   for(let ply=1;ply<=limit;ply++) {
     const matches:{position:Chess;moves:string[]}[]=[]
     const next:{position:Chess;moves:string[]}[]=[]
     for(const node of frontier) {
+      // A legal ply can alter at most four squares (castling). Prune branches
+      // that cannot possibly reach the observed board in the remaining plies.
+      if(mismatchCount(node.position)>4*(limit-ply+1)) continue
       for(const move of node.position.moves({verbose:true})) {
         const position=new Chess(node.position.fen())
         position.move({from:move.from,to:move.to,promotion:move.promotion})
         const sequence=[...node.moves,move.san]
-        if(matchesBoard(position)) matches.push({position,moves:sequence})
-        else if(ply<limit) next.push({position,moves:sequence})
+        const mismatches=mismatchCount(position)
+        if(mismatches===0) matches.push({position,moves:sequence})
+        else if(ply<limit&&mismatches<=4*(limit-ply)) next.push({position,moves:sequence})
       }
     }
-    if(matches.length===1) { const sequence=matches[0].moves; for(const san of sequence) game.move(san); return {status:'advanced' as const,game,move:sequence.join(' ')} }
+    if(matches.length===1) {
+      // Apply the entire sequence to the original object, preserving PGN history
+      // and allowing the next detected move to belong to the opposite color.
+      const sequence=matches[0].moves
+      for(const san of sequence) game.move(san)
+      return {status:'advanced' as const,game,move:sequence.join(' '),plies:sequence.length,sideToMove:game.turn()}
+    }
     if(matches.length>1) return {status:'ambiguous' as const,game}
     frontier=next
+    if(!frontier.length) break
   }
   return {status:'ambiguous' as const,game}
 }
