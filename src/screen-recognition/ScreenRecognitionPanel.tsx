@@ -6,7 +6,7 @@ import { UciEngine, type EngineLine, type SearchBudget } from '../engine/uci'
 import { loadEnginePreferences, saveEnginePreferences, type EnginePreferences } from '../engine/storage'
 import { classifyMoveDifficulty } from '../engine/move-difficulty'
 import { ScreenCaptureController, type CaptureStatus } from './capture'
-import { BoardPieceRecognizer, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
+import { BoardPieceRecognizer, TemporalBoardConsensus, advancePosition, createSeedGame, isValidBoardRect, locateBoard, type BoardRect, refineBoardRect } from './recognition'
 
 const statusLabels: Record<CaptureStatus, string> = { idle: 'Aguardando autorização', requesting: 'Aguardando seleção no navegador', capturing: 'Capturando tela', ended: 'Captura encerrada', error: 'Captura indisponível' }
 const arrowColors = ['#00D6A3','#FFB000','#4D9CFF','#C77DFF','#FF5C7A']
@@ -40,6 +40,7 @@ export default function ScreenRecognitionPanel() {
   const enginePreferencesRef=useRef<EnginePreferences>(loadEnginePreferences())
   const budgetRef=useRef<SearchBudget>({mode:'depth',depth:loadEnginePreferences().depth})
   const recognizer=useRef(new BoardPieceRecognizer())
+  const temporalConsensus=useRef(new TemporalBoardConsensus(5,3))
   const gameRef=useRef<Chess>(createSeedGame())
   const engineRef=useRef<UciEngine|null>(null)
   const engineReadyRef=useRef(false)
@@ -79,7 +80,10 @@ export default function ScreenRecognitionPanel() {
     if(key===lastPgn.current)return
     lastPgn.current=key
     setLines([])
-    void instance.analyzePgn(pgn,rootFenRef.current,budgetRef.current).catch(error=>setMessage(error instanceof Error?error.message:'Falha ao atualizar a análise da partida.'))
+    void instance.analyzePgn(pgn,rootFenRef.current,budgetRef.current).catch(error=>{
+      if(lastPgn.current===key)lastPgn.current=''
+      setMessage(error instanceof Error?error.message:'Falha ao atualizar a análise da partida.')
+    })
   }
   const prepareEngine=()=>{
     if(engineWarmupRef.current)return engineWarmupRef.current
@@ -100,8 +104,8 @@ export default function ScreenRecognitionPanel() {
   useEffect(()=>()=>{controllerRef.current?.stop();stopEngine()},[stopEngine])
 
   const start=async()=>{
-    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);receivedFrameCount.current=0;setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
-    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:180,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='capturing')void prepareEngine().catch(()=>{});if(next==='ended')stopEngine()},onFrame:({image})=>{
+    controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);receivedFrameCount.current=0;setCalibrated(false);temporalConsensus.current.reset();setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateLastAttempt.current=0;recognizer.current=new BoardPieceRecognizer()
+    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:120,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='capturing')void prepareEngine().catch(()=>{});if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
       if(canvas){if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height}
@@ -112,7 +116,9 @@ export default function ScreenRecognitionPanel() {
       if(!activeRect||!recognizer.current.calibrated)return
       if(!isValidBoardRect(activeRect,image)){setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
       try{
-        const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
+        const rawResult=recognizer.current.recognize(image,activeRect,flippedRef.current)
+        const result=temporalConsensus.current.push(rawResult)
+        if(!result){setPositionStatus('Estabilizando a leitura visual…');return}
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
         if(result.uncertain.length>10||result.confidence<0.08){setPositionStatus('Leitura visual muito incerta. Mantendo a última posição válida até a próxima leitura.');return}
         const next=advancePosition(gameRef.current,result.board,2,result.uncertain)
@@ -163,7 +169,7 @@ export default function ScreenRecognitionPanel() {
     }catch(error){setMessage(error instanceof Error?error.message:'Não foi possível calibrar as peças.')}
   }
 
-  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;rootFenRef.current=next.fen();lastPgn.current='';recognizer.current=new BoardPieceRecognizer();setCalibrated(false);setPositionStatus('FEN-base validada. Calibre novamente para iniciar um novo histórico PGN.')}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
+  const applyFen=()=>{try{const next=new Chess(fen.trim());gameRef.current=next;rootFenRef.current=next.fen();lastPgn.current='';recognizer.current=new BoardPieceRecognizer();temporalConsensus.current.reset();setCalibrated(false);setPositionStatus('FEN-base validada. Calibre novamente para iniciar um novo histórico PGN.')}catch(error){setMessage(error instanceof Error?error.message:'FEN inválida.')}}
   useEffect(()=>{
     if(!engineReady||!engineRef.current||!calibrated)return
     const settings=enginePreferencesRef.current
@@ -188,7 +194,7 @@ export default function ScreenRecognitionPanel() {
       </div>
       {!image&&<div className="screen-preview-empty"><MonitorUp size={24}/><b>Nenhuma tela compartilhada</b><span>Selecione a aba do Chess.com ou Lichess no seletor do navegador.</span></div>}
     </div>
-    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
+    <div className="screen-recognition-controls"><button className="engine-secondary" disabled={status!=='capturing'} onClick={detectBoard}><ScanEye size={14}/> Detectar automaticamente</button><button className="engine-secondary" disabled={status!=='capturing'} onClick={()=>setSelectingBoard(true)}><Crosshair size={14}/> Marcar área do tabuleiro</button><label>Orientação<select value={flipped?'black':'white'} onChange={event=>{const next=event.target.value==='black';setFlipped(next);flippedRef.current=next;setCalibrated(false);recognizer.current=new BoardPieceRecognizer();temporalConsensus.current.reset();stopEngine()}}><option value="white">Brancas embaixo</option><option value="black">Pretas embaixo</option></select></label><button className="gold-button" disabled={!image||!rect} onClick={calibrate}><ScanEye size={14}/> Calibrar posição inicial</button></div>
     {selectingBoard&&<p className="screen-instruction">Arraste sobre os quatro cantos do tabuleiro na pré-visualização para marcar uma área quadrada.</p>}
     <div className="screen-recognition-controls screen-fen-controls"><label>FEN da posição inicial (calibração)<input value={fen} onChange={event=>setFen(event.target.value)} spellCheck={false}/></label><button className="engine-secondary" onClick={applyFen}>Definir posição inicial</button></div>
     <div className="screen-recognition-status"><div><span>RECONHECIMENTO</span><b>{positionStatus}</b></div><div><span>CONFIANÇA VISUAL</span><b>{Math.round(confidence*100)}% · {uncertain} casas incertas</b></div><div><span>ENGINE</span><b>{engineReady?'Stockfish 20dev ativo':'Aguardando calibração'}</b></div></div>
