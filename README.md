@@ -8,7 +8,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 
 ## Funcionalidades atuais
 
-- Navegação por áreas: Jogar, Engine Lab, Análise, Live Chess, Leitura de tela, Academia e Conta.
+- Navegação por áreas: Jogar, Engine Lab, Análise, Live Chess, Academia e Conta.
 - Marca vetorial Korczak Chess e interface adaptada a celular e desktop.
 - Tabuleiro Standard com seleção, casas legais, toque/clique e drag-and-drop.
 - Promoção explícita de peão por qualquer método de movimento.
@@ -24,7 +24,7 @@ Plataforma web de xadrez em português brasileiro. O repositório contém o núc
 - Preferências da engine persistidas localmente.
 - Relatório pós-partida com classificação de lances, perda média e índice interno estimado (não oficial).
 - Análise de PGN/FEN, gráfico selecionável, variantes MultiPV navegáveis e classificação heurística.
-- Integração de partidas públicas Chess.com/Lichess com inspeção de PGN; visualizador Lichess TV e Engine Live com histórico de posições.
+- Integração pública Chess.com/Lichess sem login; acompanhamento de partida Lichess por usuário com atraso oficial de três lances; importação de PGN concluído para análise Stockfish; visualizador oficial Lichess TV.
 - Enciclopédia com 22 aberturas e ECO, árvore interativa com detecção de transposições, 13 linhas de estudo, repertório local, oito categorias táticas filtráveis, puzzles e Puzzle Rush.
 - Academia com oito aulas, questionários, explicações e progresso por competência.
 - Leitura de tela local com captura do navegador, calibração por FEN, reconhecimento de posição e análise Stockfish MultiPV.
