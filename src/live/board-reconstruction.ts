@@ -1,12 +1,12 @@
 import { Chess, type Square } from 'chess.js'
-import { flipPlacement } from '@scoriiu/fenshot'
 
 export const STANDARD_START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 export type ReconstructionResult =
-  | { kind: 'baseline'; fen: string; pgn: string; history: string[]; orientation: 'normal' | 'rotated' }
-  | { kind: 'move'; fen: string; pgn: string; history: string[]; move: string; san: string; orientation: 'normal' | 'rotated' }
+  | { kind: 'baseline'; fen: string; pgn: string; history: string[]; orientation: 'normal' | 'rotated'; terminal?: string; claimable?: string[] }
+  | { kind: 'move'; fen: string; pgn: string; history: string[]; move: string; san: string; orientation: 'normal' | 'rotated'; terminal?: string; claimable?: string[] }
   | { kind: 'unchanged' }
+  | { kind: 'terminal'; reason: string }
   | { kind: 'ambiguous'; candidates: string[] }
   | { kind: 'desync'; reason: string }
 
@@ -46,11 +46,60 @@ function assertRecognizedPlacement(placement: string) {
 export class BoardReconstructor {
   private readonly game: Chess
   private initialized = false
+  private readonly repetitionCounts = new Map<string, number>()
+
+  private positionKey(game: Chess) {
+    const [placement, turn, castling, ep] = game.fen().split(' ')
+    const legalEnPassant = game.moves({ verbose: true }).some(move => move.flags.includes('e'))
+    return `${placement} ${turn} ${castling} ${legalEnPassant ? ep : '-'}`
+  }
+
+  private recordPosition(game: Chess) {
+    const key = this.positionKey(game)
+    this.repetitionCounts.set(key, (this.repetitionCounts.get(key) ?? 0) + 1)
+  }
+
+  private outcome() {
+    if (this.game.isCheckmate()) {
+      this.game.setHeader('Result', this.game.turn() === 'w' ? '0-1' : '1-0')
+      return { terminal: 'Xeque-mate', claimable: [] as string[] }
+    }
+    if (this.game.isStalemate()) {
+      this.game.setHeader('Result', '1/2-1/2')
+      return { terminal: 'Afogamento', claimable: [] as string[] }
+    }
+    if (this.game.isInsufficientMaterial()) {
+      this.game.setHeader('Result', '1/2-1/2')
+      return { terminal: 'Empate por material insuficiente', claimable: [] as string[] }
+    }
+    const halfMoves = Number(this.game.fen().split(' ')[4] ?? 0)
+    const repetitions = this.repetitionCounts.get(this.positionKey(this.game)) ?? 1
+    if (halfMoves >= 150) {
+      this.game.setHeader('Result', '1/2-1/2')
+      return { terminal: 'Empate automático pela regra dos 75 lances', claimable: [] as string[] }
+    }
+    if (repetitions >= 5) {
+      this.game.setHeader('Result', '1/2-1/2')
+      return { terminal: 'Empate automático por repetição quíntupla', claimable: [] as string[] }
+    }
+    const claimable: string[] = []
+    if (halfMoves >= 100) claimable.push('Regra dos 50 lances')
+    if (repetitions >= 3) claimable.push('Repetição tripla')
+    return { terminal: undefined, claimable }
+  }
 
   constructor(seed: { fen?: string; pgn?: string }) {
     this.game = new Chess()
     if (seed.pgn?.trim()) {
       this.game.loadPgn(seed.pgn)
+      const moves = this.game.history({ verbose: true })
+      const initialFen = seed.pgn.match(/^\\[FEN\\s+"([^"]+)"\\]/mi)?.[1] ?? STANDARD_START_FEN
+      const replay = new Chess(initialFen)
+      this.recordPosition(replay)
+      for (const move of moves) {
+        replay.move({ from: move.from, to: move.to, promotion: move.promotion })
+        this.recordPosition(replay)
+      }
     } else {
       const seedFen = seed.fen?.trim() || STANDARD_START_FEN
       this.game.load(seedFen)
@@ -58,6 +107,7 @@ export class BoardReconstructor {
         this.game.setHeader('SetUp', '1')
         this.game.setHeader('FEN', seedFen)
       }
+      this.recordPosition(this.game)
     }
   }
 
@@ -70,10 +120,14 @@ export class BoardReconstructor {
       return { kind: 'desync', reason: error instanceof Error ? error.message : 'Posição visual inválida.' }
     }
 
+    if (this.initialized) {
+      const currentOutcome = this.outcome()
+      if (currentOutcome.terminal) return { kind: 'terminal', reason: currentOutcome.terminal }
+    }
     const currentPlacement = placementOf(this.game.fen())
     const orientations = [
       { placement: visualPlacement, orientation: 'normal' as const },
-      { placement: flipPlacement(visualPlacement), orientation: 'rotated' as const },
+      { placement: rotatePlacement(visualPlacement), orientation: 'rotated' as const },
     ].filter((candidate, index, all) => all.findIndex(item => item.placement === candidate.placement) === index)
 
     if (!this.initialized) {
@@ -82,7 +136,8 @@ export class BoardReconstructor {
         return { kind: 'desync', reason: 'A primeira captura não corresponde à posição-base. Informe o FEN/PGN correto antes de iniciar.' }
       }
       this.initialized = true
-      return { kind: 'baseline', fen: this.game.fen(), pgn: this.game.pgn(), history: this.game.history(), orientation: matches[0].orientation }
+      const outcome = this.outcome()
+      return { kind: 'baseline', fen: this.game.fen(), pgn: this.game.pgn(), history: this.game.history(), orientation: matches[0].orientation, terminal: outcome.terminal, claimable: outcome.claimable }
     }
 
     if (orientations.some(candidate => candidate.placement === currentPlacement)) return { kind: 'unchanged' }
@@ -109,6 +164,8 @@ export class BoardReconstructor {
     const selected = unique[0]
     const move = this.game.move({ from: selected.move.slice(0, 2) as Square, to: selected.move.slice(2, 4) as Square, promotion: selected.move[4] })
     if (!move) return { kind: 'desync', reason: 'O lance deixou de ser legal durante a reconstrução.' }
-    return { kind: 'move', fen: this.game.fen(), pgn: this.game.pgn(), history: this.game.history(), move: selected.move, san: move.san, orientation: selected.orientation }
+    this.recordPosition(this.game)
+    const outcome = this.outcome()
+    return { kind: 'move', fen: this.game.fen(), pgn: this.game.pgn(), history: this.game.history(), move: selected.move, san: move.san, orientation: selected.orientation, terminal: outcome.terminal, claimable: outcome.claimable }
   }
 }
