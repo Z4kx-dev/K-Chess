@@ -226,3 +226,9 @@
 .screen-preview-content{position:relative;display:block;width:max-content;max-width:100%;max-height:560px;margin:auto;overflow:hidden}
 .screen-preview-content canvas{display:block;width:auto;max-width:100%;height:auto;max-height:560px;touch-action:pan-y}
 .screen-preview-content .screen-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* Screen Recognition performance: native live video preview, sampled canvas only for analysis. */
+.screen-preview-content{position:relative;display:block;width:fit-content;max-width:100%;max-height:560px;margin:auto;overflow:hidden}
+.screen-preview-content .screen-live-video{display:block;width:auto;height:auto;max-width:100%;max-height:560px;object-fit:contain;background:#080a0e}
+.screen-preview-content canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;background:transparent;touch-action:pan-y}
+.screen-preview-content canvas.select-board-cursor{cursor:crosshair;touch-action:none}
