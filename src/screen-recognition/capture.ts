@@ -99,7 +99,7 @@ export class ScreenCaptureController {
     if (!width || !height) return
 
     // Downscale large desktop captures to cap memory and CPU use.
-    const scale = Math.min(1, 1280 / width, 900 / height)
+    const scale = Math.min(1, 960 / width, 675 / height)
     const targetWidth = Math.max(1, Math.round(width * scale))
     const targetHeight = Math.max(1, Math.round(height * scale))
     if (this.canvas.width !== targetWidth) this.canvas.width = targetWidth
