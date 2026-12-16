@@ -46,7 +46,7 @@ Gerencia Worker, handshake UCI, opções, fila, cancelamento e parsing. O restan
 Cada provedor possui adaptador, normalização, cache, rate limit e tratamento de falhas. Live nunca envia lances ou comandos.
 
 ### Persistência
-Repositórios isolam os mecanismos de armazenamento. A implementação atual usa localStorage para preferências e aprendizagem. IndexedDB está definido como destino para coleções maiores, com migração versionada quando esse escopo for implementado. Não se deve confundir decisão futura com recurso já entregue.
+Repositórios isolam os mecanismos de armazenamento. A implementação usa localStorage para preferências e parte do progresso, e IndexedDB para os dados do perfil/histórico da Fase 5, com fallback e backup JSON. O armazenamento permanece local ao navegador. Conta autenticada e sincronização remota exigem um backend/provedor de identidade ainda não configurado.
 
 ## 4. Contratos
 

@@ -13,9 +13,9 @@ A Fase 0 é preparação e não entra no cálculo dos 100%. As Fases 1 a 5 têm 
 | Fase 2 | 20% | Stockfish e jogo contra IA | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 3 | 20% | Análise profissional e Live Chess | **Concluída: 20/20 PE aceitos; CI e deploy aprovados** |
 | Fase 4 | 20% | Academia e conhecimento enxadrístico | **Concluída: 20/20 PE aceitos; árvore, testes, CI e deploy aprovados** |
-| Fase 5 | 20% | Conta, estatísticas e finalização | Não iniciada |
+| Fase 5 | 20% | Conta, estatísticas e finalização | **Em implementação: perfil local, histórico, estatísticas básicas e backup; autenticação remota/sincronização pendentes** |
 
-**Progresso formal aceito: 80% (Fases 1, 2, 3 e 4: 20/20 PE cada).** A Fase 5 permanece não iniciada. Nenhum peso foi transferido entre fases.
+**Progresso formal aceito: 80% (Fases 1, 2, 3 e 4: 20/20 PE cada).** A Fase 5 está em implementação, com 0/20 PE formalmente aceitos até a validação integral. Nenhum peso foi transferido entre fases.
 
 ## Fase 0 | Fundamentação
 

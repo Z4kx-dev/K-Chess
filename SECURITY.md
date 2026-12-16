@@ -19,3 +19,11 @@ Não publique detalhes de uma vulnerabilidade explorável em issue pública. Use
 ## Dados
 
 Na primeira versão, preferências e progresso serão armazenados localmente no navegador. O usuário deve poder exportar seus dados. A limpeza de dados do navegador pode remover esses registros; por isso, a documentação deverá explicar como fazer backup.
+
+## Dados locais da Fase 5
+
+- O perfil e o histórico da área Conta são locais ao navegador; não representam autenticação nem identidade verificada.
+- O banco IndexedDB possui fallback localStorage. Limpar os dados do site ou o perfil do navegador pode apagar esses registros.
+- O usuário pode exportar backup JSON, restaurá-lo após validação de schema/tamanho ou apagar os dados locais com confirmação.
+- O arquivo de backup contém nomes de exibição e PGNs. O usuário deve armazená-lo em local privado e não compartilhá-lo publicamente.
+- Nenhuma partida é enviada a um servidor pela área Conta nesta versão. Login e sincronização remotos permanecem fora do ar até existir backend e consentimento explícito.

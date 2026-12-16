@@ -170,3 +170,8 @@ Os pesos aprovados antes da execução foram mantidos. Os perfis de rating e o �
 | **Total** | **20.0/20.0** | [Workflow 49536836205](https://github.com/Z4kx-dev/K-Chess/actions/runs/49536836205) |
 
 **Progresso formal aceito: 80/100 PE.** Fases 1 a 4 aceitas com 20/20 PE cada. Fase 5 permanece com 20 PE reservados. A execução conjunta concluiu 96/96 testes em 19 arquivos, TypeScript strict, ESLint, Stockfish UCI smoke test, build de produção e deploy GitHub Pages. Nenhum peso foi movido entre fases.
+
+
+## Registro de implementação parcial da Fase 5
+
+A branch `phase-5-account-statistics-finalization` adiciona perfil local, IndexedDB com fallback, backup/restore validado, histórico de partidas encerradas e estatísticas básicas. O registro é de implementação, não de aceite de esforço: nenhum PE da Fase 5 é declarado aceito até CI, regressão e todos os critérios do inventário estarem concluídos. Cadastro/login remoto, banco multiusuário e sincronização dependem de infraestrutura de backend/identidade ainda não configurada. Consulte [FASE-5.md](FASE-5.md).
