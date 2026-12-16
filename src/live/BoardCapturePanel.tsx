@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRecognizer, type Recognizer } from '@scoriiu/fenshot'
-import { Camera, CameraOff, ImageUp, Radio, ShieldCheck } from 'lucide-react'
+import { Camera, CameraOff, ImageUp, Radio, ShieldCheck, ClipboardCopy, Download } from 'lucide-react'
 import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
 
 type CaptureUpdate = { fen: string; pgn: string; history: string[]; move: string; san: string; initial: boolean }
@@ -22,6 +22,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const [error, setError] = useState('')
   const [lastConfidence, setLastConfidence] = useState<number | null>(null)
   const [lastMove, setLastMove] = useState('')
+  const [currentPgn, setCurrentPgn] = useState('')
   const [supported, setSupported] = useState(true)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -68,12 +69,14 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const publishResult = (result: ReturnType<BoardReconstructor['accept']>) => {
     if (result.kind === 'baseline') {
       setLastMove('Posição-base sincronizada')
+      setCurrentPgn(result.pgn)
       setStatus('Tabuleiro sincronizado. Aguardando um lance legal.')
       onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: '', san: '', initial: true })
       return
     }
     if (result.kind === 'move') {
       setLastMove(`${result.san} · ${result.move}`)
+      setCurrentPgn(result.pgn)
       setStatus(`Lance validado: ${result.san}. PGN atualizado.`)
       onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: result.move, san: result.san, initial: false })
       return
@@ -135,7 +138,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
         busyRef.current = true
         try {
           const bitmap = await createImageBitmap(video)
-          let result
+          let result: Awaited<ReturnType<typeof scanSource>>
           try { result = await scanSource(bitmap) } finally { bitmap.close() }
           const placement = result.placement
           if (placement === candidateRef.current) stableCountRef.current += 1
@@ -153,7 +156,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
           stableCountRef.current = 0
         } finally {
           busyRef.current = false
-          if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, intervalMs)
+          if (activeRef.current) timerRef.current = window.setTimeout(() => { void scan() }, Math.max(0, intervalMs - 1))
         }
       }
       void scan()
@@ -204,6 +207,10 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       <video ref={videoRef} muted playsInline autoPlay aria-label="Prévia da tela compartilhada"/>
     </div>
     <div className="capture-status" role="status">{status}</div>
+    <div className="capture-pgn-actions">
+      <button type="button" onClick={() => { if (currentPgn) void navigator.clipboard.writeText(currentPgn).then(() => setStatus('PGN copiado.')).catch(() => setError('Não foi possível copiar o PGN neste navegador.')) }} disabled={!currentPgn}><ClipboardCopy size={13}/> Copiar PGN</button>
+      <button type="button" onClick={() => { if (!currentPgn) return; const url = URL.createObjectURL(new Blob([currentPgn], { type: 'application/x-chess-pgn' })); const link = document.createElement('a'); link.href = url; link.download = 'k-chess-captura.pgn'; link.click(); URL.revokeObjectURL(url) }} disabled={!currentPgn}><Download size={13}/> Baixar PGN</button>
+    </div>
     <div className="capture-metrics">
       <span><ShieldCheck size={13}/> Regras completas via chess.js</span>
       <span>Confiança mínima: {lastConfidence === null ? '—' : `${lastConfidence}%`}</span>
