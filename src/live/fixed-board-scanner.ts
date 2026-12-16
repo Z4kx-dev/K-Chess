@@ -24,7 +24,7 @@ type InferenceWorkerMessage =
 type PendingInference = { resolve: (value: Float32Array) => void; reject: (error: Error) => void; timer: number }
 
 class InferenceWorkerClient {
-  private readonly worker: Worker
+  private readonly worker: Worker | null
   private readonly ready: Promise<boolean>
   private resolveReady!: (ready: boolean) => void
   private pending = new Map<number, PendingInference>()
@@ -33,10 +33,17 @@ class InferenceWorkerClient {
 
   constructor() {
     this.ready = new Promise(resolve => { this.resolveReady = resolve })
-    this.worker = new Worker(new URL('./vision-inference.worker.ts', import.meta.url), { type: 'module' })
-    this.worker.onmessage = event => this.handleMessage(event.data as InferenceWorkerMessage)
-    this.worker.onerror = () => this.fail(new Error('Worker de inferência indisponível.'))
-    this.worker.postMessage({ type: 'init', modelUrl: MODEL_URL, wasmPaths: WASM_PATHS })
+    try {
+      const worker = new Worker(new URL('./vision-inference.worker.ts', import.meta.url), { type: 'module' })
+      this.worker = worker
+      worker.onmessage = event => this.handleMessage(event.data as InferenceWorkerMessage)
+      worker.onerror = () => this.fail(new Error('Worker de inferência indisponível.'))
+      worker.postMessage({ type: 'init', modelUrl: MODEL_URL, wasmPaths: WASM_PATHS })
+    } catch {
+      this.worker = null
+      this.failed = true
+      this.resolveReady(false)
+    }
   }
 
   private handleMessage(message: InferenceWorkerMessage) {
@@ -47,7 +54,7 @@ class InferenceWorkerClient {
     if (message.type === 'init-error') {
       this.resolveReady(false)
       this.failed = true
-      this.worker.terminate()
+      this.worker?.terminate()
       return
     }
     const pending = this.pending.get(message.id)
@@ -62,7 +69,7 @@ class InferenceWorkerClient {
     if (this.failed) return
     this.failed = true
     this.resolveReady(false)
-    this.worker.terminate()
+    this.worker?.terminate()
     for (const [id, pending] of this.pending) {
       window.clearTimeout(pending.timer)
       pending.reject(error)
@@ -71,7 +78,7 @@ class InferenceWorkerClient {
   }
 
   async infer(tiles: Float32Array): Promise<Float32Array | null> {
-    if (this.failed || !(await this.ready)) return null
+    if (this.failed || !this.worker || !(await this.ready)) return null
     const id = ++this.nextId
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => {
@@ -120,9 +127,7 @@ export class FixedBoardScanner {
   private readonly grayscale = new FrameGrayscale()
   private readonly inferenceWorker = new InferenceWorkerClient()
 
-  constructor(private readonly corners: BoardCorners) {
-    void getSession().catch(() => { sessionPromise = null })
-  }
+  constructor(private readonly corners: BoardCorners) {}
 
   scan(source: ImageBitmap) {
     return this.scanGray(this.grayscale.read(source))
