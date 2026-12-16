@@ -3,7 +3,7 @@ name: Screen Recognition Quality
 on:
   push:
     branches:
-      - feature/screen-recognition-live-analysis
+      - main\n      - feature/screen-recognition-live-analysis
   pull_request:
     branches:
       - main
