@@ -3,7 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import EnginePanel from './EnginePanel'
 import { ENGINE_PREFERENCES_KEY } from './storage'
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(window, 'crossOriginIsolated')
+})
 
 describe('Engine Lab e perfis de rating', () => {
   it('aplica uma referência Lichess e persiste as configurações', () => {
@@ -57,7 +62,10 @@ class RespondingWorker {
 }
 
 describe('fluxo de relatório após partida contra IA', () => {
-  beforeEach(() => { vi.stubGlobal('Worker', RespondingWorker) })
+  beforeEach(() => {
+    vi.stubGlobal('Worker', RespondingWorker)
+    Object.defineProperty(window, 'crossOriginIsolated', { configurable: true, value: true })
+  })
   it('encerra a partida e disponibiliza a revisão Stockfish', async () => {
     const callbacks = { onMove: () => {}, onHumanTurn: () => {}, onHumanColor: () => {} }
     const view = render(<EnginePanel fen="start" pgn="" result="*" turn="w" finished={false} {...callbacks}/>)
