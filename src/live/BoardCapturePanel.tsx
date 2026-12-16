@@ -16,7 +16,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const [mode, setMode] = useState<'fen' | 'pgn'>('fen')
   const [seedFen, setSeedFen] = useState(STANDARD_START_FEN)
   const [seedPgn, setSeedPgn] = useState('')
-  const [intervalMs, setIntervalMs] = useState(0)
+  const [intervalMs, setIntervalMs] = useState(1)
   const [capturing, setCapturing] = useState(false)
   const [status, setStatus] = useState('Configure a posição-base e inicie a captura.')
   const [error, setError] = useState('')
@@ -151,15 +151,15 @@ export default function BoardCapturePanel({ onPosition }: Props) {
         const scanStartedAt = performance.now()
         try {
           const region = boardRegionRef.current
-          const bitmap = region
-            ? await createImageBitmap(video, region.x, region.y, region.width, region.height)
-            : await createImageBitmap(video)
           let result: Awaited<ReturnType<typeof scanSource>>
-          try {
-            if (region && fixedScannerRef.current) {
-              result = await fixedScannerRef.current.scan(bitmap)
-            } else {
+          if (region && fixedScannerRef.current) {
+            result = await fixedScannerRef.current.scanVideo(video, region)
+          } else {
+            const bitmap = await createImageBitmap(video)
+            try {
               result = await scanSource(bitmap)
+            } finally {
+              bitmap.close()
             }
             if (!region && result.frame) {
               const scaleX = video.videoWidth / result.frame.width
@@ -184,7 +184,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
                 })
               }
             }
-          } finally { bitmap.close() }
+          }
           const scanDuration = Math.round(performance.now() - scanStartedAt)
           if (performance.now() - lastMetricUpdateRef.current >= 500) {
             lastMetricUpdateRef.current = performance.now()
@@ -250,7 +250,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       <small>Para partidas já iniciadas, use a FEN completa ou o PGN anterior. A imagem não revela direitos de roque, en passant nem contadores. A leitura é aceita assim que o reconhecimento confiável corresponde a um único lance legal.</small>
     </div>
     <div className="capture-actions">
-      <label>Intervalo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="0">0 ms · contínuo, sem espera</option><option value="25">25 ms</option><option value="50">50 ms</option><option value="100">100 ms</option></select></label>
+      <label>Intervalo entre leituras<select value={intervalMs} onChange={event => setIntervalMs(Number(event.target.value))} disabled={capturing}><option value="1">1 ms · mínimo</option><option value="0">0 ms · contínuo, sem espera</option><option value="25">25 ms</option><option value="50">50 ms</option><option value="100">100 ms</option></select></label>
       {!capturing
         ? <button type="button" className="gold-button" onClick={startCapture}><Camera size={14}/> Iniciar captura contínua</button>
         : <button type="button" className="engine-stop" onClick={stopCapture}><CameraOff size={14}/> Parar captura</button>}
