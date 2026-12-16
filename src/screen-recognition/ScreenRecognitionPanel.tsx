@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Chess } from 'chess.js'
 import { Activity, Crosshair, MonitorUp, ScanEye, Square, Swords } from 'lucide-react'
@@ -31,7 +31,7 @@ function squareCenter(square: string, rect: BoardRect, flipped: boolean) {
   return {x:rect.x+(col+.5)*rect.size/8,y:rect.y+(row+.5)*rect.size/8}
 }
 
-export default function ScreenRecognitionPanel() {
+function ScreenRecognitionPanel() {
   const canvasRef=useRef<HTMLCanvasElement>(null)
   const videoRef=useRef<HTMLVideoElement>(null)
   const controllerRef=useRef<ScreenCaptureController|null>(null)
@@ -227,4 +227,4 @@ export default function ScreenRecognitionPanel() {
     {message&&<div className="engine-error" role="status">{message}</div>}
     <small className="analysis-footnote">O histórico PGN é a fonte da partida. A posição inicial pode ser definida por FEN; os lances seguintes são reproduzidos e enviados ao Stockfish como sequência UCI completa. Se a leitura perder a sequência legal, a análise aguarda sincronização em vez de sobrescrever o histórico. Use apenas em estudo, análise pós-jogo ou ambientes onde assistência externa seja permitida. O Korczak Chess não executa lances nem interage com a partida.</small>
   </section>
-}
+}\nexport default memo(ScreenRecognitionPanel)\n
