@@ -52,7 +52,7 @@ describe('screen recognition position model', () => {
   })
 
   it('recognizes a black-to-move position without assuming white starts', () => {
-    const game = new Chess('4k3/8/8/8/8/8/4p3/4K3 b - - 0 1')
+    const game = new Chess('7k/8/8/8/8/8/4p3/K7 b - - 0 1')
     const expected = new Chess(game.fen())
     expected.move('e1=Q')
     const board = expected.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
