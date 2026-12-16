@@ -154,10 +154,12 @@ export class UciEngine {
   }
   async configure(settings: EngineSettings) {
     const safe = clampEngineSettings(settings)
-    const accuracyCeiling = safe.maxAccuracy ?? 100
-    const cappedSkill = Math.round(safe.skillLevel * accuracyCeiling / 100)
-    const cappedElo = 1320 + Math.round((safe.elo - 1320) * accuracyCeiling / 100)
-    const limitStrength = safe.limitStrength || accuracyCeiling < 100
+    const strengthCeiling = safe.maxAccuracy ?? 100
+    // Abaixo de 100%, ativa a limitação nativa do Stockfish e reduz os
+    // controles efetivos de força. Não representa uma taxa exata de acertos.
+    const cappedSkill = Math.round(safe.skillLevel * strengthCeiling / 100)
+    const cappedElo = 1320 + Math.round((safe.elo - 1320) * strengthCeiling / 100)
+    const limitStrength = safe.limitStrength || strengthCeiling < 100
     this.send(`setoption name Skill Level value ${cappedSkill}`)
     this.send(`setoption name UCI_LimitStrength value ${limitStrength ? 'true' : 'false'}`)
     this.send(`setoption name UCI_Elo value ${cappedElo}`)
