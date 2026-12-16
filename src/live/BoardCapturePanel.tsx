@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createRecognizer, type Recognizer } from '@scoriiu/fenshot'
+import type { Recognizer } from '@scoriiu/fenshot'
 import { Camera, CameraOff, ImageUp, Radio, ShieldCheck, ClipboardCopy, Download } from 'lucide-react'
 import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
 
@@ -27,7 +27,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<number | null>(null)
-  const recognizerRef = useRef<Recognizer | null>(null)
+  const recognizerRef = useRef<Promise<Recognizer> | null>(null)
   const reconstructorRef = useRef<BoardReconstructor | null>(null)
   const activeRef = useRef(false)
   const busyRef = useRef(false)
@@ -38,8 +38,10 @@ export default function BoardCapturePanel({ onPosition }: Props) {
 
   useEffect(() => { onPositionRef.current = onPosition }, [onPosition])
 
-  const getRecognizer = useCallback(() => {
-    if (!recognizerRef.current) recognizerRef.current = createRecognizer(recognizerOptions)
+  const getRecognizer = useCallback(async () => {
+    if (!recognizerRef.current) {
+      recognizerRef.current = import('@scoriiu/fenshot').then(({ createRecognizer }) => createRecognizer(recognizerOptions))
+    }
     return recognizerRef.current
   }, [])
 
@@ -70,15 +72,19 @@ export default function BoardCapturePanel({ onPosition }: Props) {
     if (result.kind === 'baseline') {
       setLastMove('Posição-base sincronizada')
       setCurrentPgn(result.pgn)
-      setStatus('Tabuleiro sincronizado. Aguardando um lance legal.')
+      setStatus(result.terminal ? `Partida encerrada: ${result.terminal}.` : result.claimable?.length ? `Posição sincronizada. Empate reivindicável: ${result.claimable.join(', ')}.` : 'Tabuleiro sincronizado. Aguardando um lance legal.')
       onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: '', san: '', initial: true })
       return
     }
     if (result.kind === 'move') {
       setLastMove(`${result.san} · ${result.move}`)
       setCurrentPgn(result.pgn)
-      setStatus(`Lance validado: ${result.san}. PGN atualizado.`)
+      setStatus(result.terminal ? `Partida encerrada: ${result.terminal}.` : result.claimable?.length ? `Lance ${result.san} validado. Empate reivindicável: ${result.claimable.join(', ')}.` : `Lance validado: ${result.san}. PGN atualizado.`)
       onPositionRef.current({ fen: result.fen, pgn: result.pgn, history: result.history, move: result.move, san: result.san, initial: false })
+      return
+    }
+    if (result.kind === 'terminal') {
+      setStatus(`Partida encerrada: ${result.reason}.`)
       return
     }
     if (result.kind === 'ambiguous') {
@@ -93,7 +99,8 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   }
 
   const scanSource = async (source: ImageBitmap | File) => {
-    const result = await getRecognizer().recognize(source)
+    const recognizer = await getRecognizer()
+    const result = await recognizer.recognize(source)
     if (!result) throw new Error('Nenhum tabuleiro foi encontrado na imagem.')
     setLastConfidence(Math.round(result.minConfidence * 100))
     if (!result.plausible || !result.reliable) {
@@ -113,10 +120,11 @@ export default function BoardCapturePanel({ onPosition }: Props) {
     try {
       const reconstructor = prepareReconstructor()
       reconstructorRef.current = reconstructor
+      setCurrentPgn(reconstructor.currentPgn)
       candidateRef.current = ''
       stableCountRef.current = 0
       processedRef.current = ''
-      const recognizer = getRecognizer()
+      const recognizer = await getRecognizer()
       recognizer.warmUp()
       setStatus('Solicitando permissão para compartilhar a tela…')
       const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -174,6 +182,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
     try {
       const reconstructor = prepareReconstructor()
       reconstructorRef.current = reconstructor
+      setCurrentPgn(reconstructor.currentPgn)
       const result = await scanSource(file)
       publishResult(reconstructor.accept(result.placement))
     } catch (reason) {
