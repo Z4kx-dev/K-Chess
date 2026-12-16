@@ -25,7 +25,7 @@ describe('ScreenCaptureController', () => {
     const controller = new ScreenCaptureController({ onFrame: () => {}, onStatus })
     await expect(controller.start()).rejects.toThrow('Permission denied')
     expect(getDisplayMedia).toHaveBeenCalledWith({
-      video: { frameRate: { ideal: 120, max: 120 } },
+      video: { frameRate: { ideal: 60, max: 120 } },
       audio: false,
     })
     expect(controller.active).toBe(false)
