@@ -298,3 +298,8 @@
 .capture-fairplay{display:block}
 .capture-browser-note{padding:8px;background:#302b21;border:1px solid #6b5834;border-radius:6px;color:#d9c59a}
 @media(max-width:560px){.board-capture-panel{padding:11px}.capture-actions{grid-template-columns:1fr 1fr}.capture-actions>label{grid-column:1/-1}.capture-actions button,.capture-upload{width:100%}}
+
+
+.capture-pgn-actions{display:flex;flex-wrap:wrap;gap:7px}
+.capture-pgn-actions button{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#273342;color:#d9e1ea;border:1px solid #4a5a6e;border-radius:6px;font-size:9px}
+.capture-pgn-actions button:disabled{opacity:.4;cursor:not-allowed}
