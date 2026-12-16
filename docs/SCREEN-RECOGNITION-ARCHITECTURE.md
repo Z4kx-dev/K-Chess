@@ -86,7 +86,7 @@ Implementada em `recognition.ts` e `ScreenRecognitionPanel.tsx`.
 
 - Reutiliza o adaptador UCI existente em `src/engine/uci.ts` e o mesmo build Stockfish 20dev já fixado no projeto.
 - Nenhuma segunda engine é adicionada.
-- Configura MultiPV, profundidade, hash e até duas threads.
+- Reutiliza as preferências salvas do Engine Lab: Skill Level, UCI Elo/limite de força, teto de precisão, threads, hash, MultiPV e orçamento por profundidade ou tempo. O painel permite recarregar os limites do Engine Lab.
 - Atualiza a busca quando uma nova posição legal é reconhecida.
 - Cada PV gera uma seta SVG colorida da origem ao destino do primeiro lance.
 - As setas são desenhadas sobre a pré-visualização local da captura, não dentro do site de origem. Isso evita injetar código ou alterar a partida no Chess.com/Lichess.
@@ -116,7 +116,7 @@ Falhas recuperáveis: navegador não suportado, permissão negada, captura encer
 - [x] Classificação local das peças amostradas e detecção de incerteza.
 - [x] Reconstrução legal de até dois meios-lances por atualização.
 - [x] Integração com Stockfish 20dev e linhas MultiPV.
-- [x] Setas SVG na pré-visualização capturada.
+- [x] Setas SVG na pré-visualização capturada.\n- [x] Respeito às limitações e ao orçamento de busca configurados no Engine Lab.
 - [x] Testes unitários para captura, localização sintética, FEN e inferência legal.
 - [ ] GitHub Actions com TypeScript, ESLint e testes aprovados.
 - [ ] Smoke test da engine e build de produção aprovados.
