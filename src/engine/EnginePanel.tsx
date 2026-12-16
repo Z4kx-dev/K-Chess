@@ -122,7 +122,7 @@ export default function EnginePanel({ fen, pgn, result, turn, finished, onMove, 
     if (index === 4) { setProfile(4); return }
     const chosen = profiles[index]
     setProfile(index)
-    if (index === 3) setLimitStrength(false)
+    setLimitStrength(index !== 3)
     setSkill(chosen.skill)
     setElo(chosen.elo)
     setDepth(chosen.depth)
