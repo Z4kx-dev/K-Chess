@@ -1,3 +1,5 @@
+import { getLichessCooldownSeconds, registerLichessRateLimit } from './public-games'
+
 export type LichessPlayer = {
   user?: { name?: string; id?: string; title?: string }
   name?: string
@@ -46,9 +48,14 @@ function statusName(value: unknown): string {
 }
 
 async function checkedResponse(url: string, accept: string, signal?: AbortSignal) {
+  const cooldown = getLichessCooldownSeconds()
+  if (cooldown > 0) throw new Error(`Aguarde ${cooldown} segundos antes de consultar o Lichess novamente.`)
   const response = await fetch(url, { signal, headers: { Accept: accept } })
   if (response.status === 404) throw new Error('Nenhuma partida pública encontrada para esse usuário.')
-  if (response.status === 429) throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+  if (response.status === 429) {
+    registerLichessRateLimit()
+    throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
+  }
   if (!response.ok) throw new Error(`Falha na API pública do Lichess (HTTP ${response.status}).`)
   return response
 }
