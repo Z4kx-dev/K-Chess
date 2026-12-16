@@ -198,7 +198,7 @@ export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2,
         else if(ply<limit) next.push({position,moves:sequence})
       }
     }
-    if(matches.length===1) return {status:'advanced' as const,game:matches[0].position,move:matches[0].moves.join(' ')}
+    if(matches.length===1) { const sequence=matches[0].moves; for(const san of sequence) game.move(san); return {status:'advanced' as const,game,move:sequence.join(' ')} }
     if(matches.length>1) return {status:'ambiguous' as const,game}
     frontier=next
   }
