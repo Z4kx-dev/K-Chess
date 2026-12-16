@@ -169,12 +169,24 @@ export class BoardPieceRecognizer {
   }
 }
 
-export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2) {
-  const target=boardSignature(observed)
-  const current=game.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
-  if(boardSignature(current)===target) return {status:'unchanged' as const,game}
+export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2, uncertainSquares: number[] = []) {
+  // A few low-confidence squares are common during piece animation, cursor
+  // overlap, or anti-aliased screenshots. Treat only those squares as wildcards
+  // and let legal chess moves resolve them instead of rejecting the whole frame.
+  if (uncertainSquares.length > 10) return {status:'ambiguous' as const,game}
+  const uncertain = new Set(uncertainSquares)
+  const matchesBoard = (position: Chess) => {
+    const board=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
+    for(let index=0;index<64;index++) {
+      if(uncertain.has(index)) continue
+      if(board[index]!==observed[index]) return false
+    }
+    return true
+  }
+  if(matchesBoard(game)) return {status:'unchanged' as const,game}
+  const limit=Math.max(1,Math.min(2,maxPlies))
   let frontier: {position:Chess;moves:string[]}[]=[{position:new Chess(game.fen()),moves:[]}]
-  for(let ply=1;ply<=Math.max(1,Math.min(2,maxPlies));ply++) {
+  for(let ply=1;ply<=limit;ply++) {
     const matches:{position:Chess;moves:string[]}[]=[]
     const next:{position:Chess;moves:string[]}[]=[]
     for(const node of frontier) {
@@ -182,9 +194,8 @@ export function advancePosition(game: Chess, observed: CellCode[], maxPlies = 2)
         const position=new Chess(node.position.fen())
         position.move({from:move.from,to:move.to,promotion:move.promotion})
         const sequence=[...node.moves,move.san]
-        const board=position.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
-        if(boardSignature(board)===target) matches.push({position,moves:sequence})
-        else if(ply<Math.max(1,Math.min(2,maxPlies))) next.push({position,moves:sequence})
+        if(matchesBoard(position)) matches.push({position,moves:sequence})
+        else if(ply<limit) next.push({position,moves:sequence})
       }
     }
     if(matches.length===1) return {status:'advanced' as const,game:matches[0].position,move:matches[0].moves.join(' ')}
