@@ -116,9 +116,10 @@ export class BoardPieceRecognizer {
         totalConfidence+=confidence
       }
     }
-    // Orientation parameter is used by the caller to map visual indices to chess squares.
-    void flipped
-    return {board,confidence:totalConfidence/64,uncertain}
+    // Normalize the screenshot's orientation into chess.js canonical a8..h1 order.
+    const canonical = flipped ? Array.from({length:64},(_,index)=>board[63-index]) : board
+    const canonicalUncertain = flipped ? uncertain.map(index=>63-index) : uncertain
+    return {board:canonical,confidence:totalConfidence/64,uncertain:canonicalUncertain}
   }
 }
 
