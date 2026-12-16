@@ -12,7 +12,6 @@ type BudgetMode = 'depth' | 'time'
 type StrengthMode = 'elo' | 'level'
 type InfoLine = Extract<EngineLine, { type: 'info' }>
 type LiveSnapshot = { fen: string; lastMove: string; white: string; black: string; gameId: string; url: string; source: string; status: string; pgn?: string }
-const glyph: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 const arrowColors = ['#39c978', '#54a8ff', '#f1cf48', '#f39a43', '#e65b63']
 const squareCenter = (square: string) => ({ x: (square.charCodeAt(0) - 97) * 12.5 + 6.25, y: (8 - Number(square[1])) * 12.5 + 6.25 })
 const uciMove = (move: string) => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move) ? move : ''
