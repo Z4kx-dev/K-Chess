@@ -18,7 +18,7 @@ const files = 'abcdefgh'
 export default function App() {
   const [activePage, setActivePage] = useState<Page>(() => (['engine','analysis','live','academy','account'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'play') as Page)
   const navigate = (page: Page) => { setActivePage(page); window.history.pushState(null, '', page === 'play' ? '#play' : '#'+page); window.scrollTo({ top: 0, behavior: 'auto' }) }
-  useEffect(() => { const sync = () => { const hash = window.location.hash.slice(1); setActivePage((['engine','analysis','live','screen-recognition','academy','account'].includes(hash) ? hash : 'play') as Page) }; window.addEventListener('popstate', sync); window.addEventListener('hashchange', sync); return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync) } }, [])
+  useEffect(() => { const sync = () => { const hash = window.location.hash.slice(1); setActivePage((['engine','analysis','live','academy','account'].includes(hash) ? hash : 'play') as Page) }; window.addEventListener('popstate', sync); window.addEventListener('hashchange', sync); return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync) } }, [])
   const [game,setGame] = useState(() => new Chess())
   const [apiImportedPgn, setApiImportedPgn] = useState('')
   const [selected,setSelected] = useState<Square|null>(null)
