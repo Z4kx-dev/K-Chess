@@ -17,6 +17,7 @@ function squareCenter(square: string, rect: BoardRect, flipped: boolean) {
 
 export default function ScreenRecognitionPanel() {
   const canvasRef=useRef<HTMLCanvasElement>(null)
+  const videoRef=useRef<HTMLVideoElement>(null)
   const controllerRef=useRef<ScreenCaptureController|null>(null)
   const latestImage=useRef<ImageData|null>(null)
   const rectRef=useRef<BoardRect|null>(null)
@@ -55,10 +56,10 @@ export default function ScreenRecognitionPanel() {
 
   const start=async()=>{
     controllerRef.current?.stop();stopEngine();setMessage('');setFrames(0);setCalibrated(false);setRect(null);rectRef.current=null;latestImage.current=null;const oldCanvas=canvasRef.current;if(oldCanvas)oldCanvas.getContext('2d')?.clearRect(0,0,oldCanvas.width,oldCanvas.height);setSelectingBoard(false);setConfidence(0);setUncertain(0);autoLocateAttempted.current=false;recognizer.current=new BoardPieceRecognizer()
-    const session=new ScreenCaptureController({intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
+    const session=new ScreenCaptureController({previewVideo:videoRef.current??undefined,intervalMs:250,onStatus:(next,detail)=>{setStatus(next);if(detail)setMessage(detail);if(next==='ended')stopEngine()},onFrame:({image})=>{
       latestImage.current=image
       const canvas=canvasRef.current
-      if(canvas){canvas.width=image.width;canvas.height=image.height;canvas.getContext('2d')?.putImageData(image,0,0)}
+      if(canvas){if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height}
       setFrames(count=>count+1)
       const activeRect=rectRef.current
       if(!activeRect&&!autoLocateAttempted.current){autoLocateAttempted.current=true;const found=locateBoard(image);if(found){setRect(found);setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Não foi possível localizar automaticamente. Marque a área do tabuleiro manualmente.');return}
@@ -127,7 +128,8 @@ export default function ScreenRecognitionPanel() {
     <div className="screen-capture-actions">{status==='capturing'||status==='requesting'?<button className="engine-stop" onClick={()=>{controllerRef.current?.stop();controllerRef.current=null;stopEngine()}}><Square size={14}/> Encerrar captura</button>:<button className="gold-button engine-start" onClick={()=>void start()}><MonitorUp size={16}/> Selecionar tela ou aba</button>}<span>{frames.toLocaleString('pt-BR')} quadros recebidos</span></div>
     <div className="screen-preview">
       <div className="screen-preview-content">
-      <canvas ref={canvasRef} aria-label="Pré-visualização local da tela compartilhada" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
+      <video ref={videoRef} className="screen-live-video" aria-label="Pré-visualização ao vivo da tela compartilhada" muted playsInline autoPlay/>
+      <canvas ref={canvasRef} aria-label="Camada de seleção e setas da captura" className={selectingBoard?'select-board-cursor':''} onPointerDown={pointerDown} onPointerUp={pointerUp}/>
       {image&&rect&&<svg className="screen-overlay" viewBox={'0 0 '+image.width+' '+image.height} preserveAspectRatio="none" aria-hidden="true">
         <rect x={rect.x} y={rect.y} width={rect.size} height={rect.size} fill="none" stroke="#f0c45c" strokeWidth={Math.max(2,rect.size/180)}/>
         {arrows.map((line,index)=>{const from=squareCenter(line.pv[0].slice(0,2),rect,flipped),to=squareCenter(line.pv[0].slice(2,4),rect,flipped);return <g key={line.multipv} opacity={1-index*.16}><defs><marker id={'screen-arrow-'+index} markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5 Z" fill={arrowColors[index%arrowColors.length]}/></marker></defs><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={arrowColors[index%arrowColors.length]} strokeWidth={Math.max(5,rect.size/45)} strokeLinecap="round" markerEnd={'url(#screen-arrow-'+index+')'}/></g>})}
