@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { advancePosition, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, type CellCode } from './recognition'
+import { advancePosition, BoardPieceRecognizer, boardSignature, boardToFenPlacement, createSeedGame, locateBoard, type CellCode } from './recognition'
 
 describe('screen recognition position model', () => {
   it('starts from a legal standard chess position', () => {
@@ -58,6 +58,47 @@ describe('screen recognition position model', () => {
     expect(Math.abs((found?.x ?? 0) - originX)).toBeLessThan(20)
     expect(Math.abs((found?.y ?? 0) - originY)).toBeLessThan(20)
     expect(Math.abs((found?.size ?? 0) - boardSize)).toBeLessThan(20)
+  })
+
+  it('calibrates and recognizes all pieces from a FEN-matched synthetic board', () => {
+    const image = { width: 256, height: 256, data: new Uint8ClampedArray(256 * 256 * 4) } as ImageData
+    const game = new Chess()
+    const masks: Record<string, string[]> = {
+      p: ['000000','001100','011110','011110','001100','000000'],
+      n: ['100000','110000','101000','100100','100010','111111'],
+      b: ['000001','000010','000100','001000','010000','100000'],
+      r: ['111111','100001','100001','100001','100001','111111'],
+      q: ['001100','001100','111111','001100','001100','000000'],
+      k: ['100001','010010','001100','111111','001100','010010'],
+    }
+    const board = game.board()
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+      const light = (row + col) % 2 === 0
+      const background = light ? 225 : 65
+      const piece = board[row][col]
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const offset = ((row * 32 + y) * 256 + col * 32 + x) * 4
+        image.data[offset] = background; image.data[offset + 1] = background; image.data[offset + 2] = background; image.data[offset + 3] = 255
+      }
+      if (!piece) continue
+      const mask = masks[piece.type]
+      const value = piece.color === 'w' ? 250 : 5
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
+        if (mask[y][x] !== '1') continue
+        for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
+          const px = col * 32 + 7 + x * 3 + dx
+          const py = row * 32 + 7 + y * 3 + dy
+          const offset = (py * 256 + px) * 4
+          image.data[offset] = value; image.data[offset + 1] = value; image.data[offset + 2] = value; image.data[offset + 3] = 255
+        }
+      }
+    }
+    const recognizer = new BoardPieceRecognizer()
+    recognizer.calibrateFromFen(image, { x: 0, y: 0, size: 256 }, game.fen())
+    const result = recognizer.recognize(image, { x: 0, y: 0, size: 256 })
+    const expected = game.board().flat().map(piece => piece ? piece.color === 'w' ? piece.type.toUpperCase() : piece.type : null) as CellCode[]
+    expect(result.uncertain).toHaveLength(0)
+    expect(boardSignature(result.board)).toBe(boardSignature(expected))
   })
 
   it('does not treat a repeated board as a new move', () => {
