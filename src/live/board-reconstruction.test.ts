@@ -85,6 +85,6 @@ describe('BoardReconstructor', () => {
     const fen = 'k6r/8/8/8/8/8/8/R3K2R w KQ - 0 1'
     const reader = new BoardReconstructor({ fen })
     reader.accept(fen.split(' ')[0])
-    expect(reader.accept(after(fen, 'e1g1'))).toMatchObject({ kind: 'move', move: 'e1g1', san: 'O-O' })
+    expect(reader.accept(after(fen, 'e1g1'))).toMatchObject({ kind: 'move', move: 'e1g1', san: 'O-O+' })
   })
 })
