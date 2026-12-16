@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Activity, Play, Square } from 'lucide-react'
 import { fetchLichessCurrentGame, fetchLichessGamePgn, streamLichessGame, type LichessCurrentGame, type LichessPlayer, type LichessPositionUpdate } from './lichess-api'
@@ -29,6 +29,11 @@ export default function PublicGameMonitor({ onAnalyzePgn }: Props) {
   const [pgn, setPgn] = useState('')
   const [loading, setLoading] = useState(false)
   const controllerRef = useRef<AbortController | null>(null)
+
+  useEffect(() => () => {
+    controllerRef.current?.abort()
+    controllerRef.current = null
+  }, [])
 
   const stop = () => {
     controllerRef.current?.abort()
