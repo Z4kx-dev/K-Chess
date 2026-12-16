@@ -152,7 +152,7 @@ export class BoardPieceRecognizer {
       const ranked=this.templates.map(template=>({code:template.code,score:similarity(patch,energy,template.values,template.norm)})).sort((a,b)=>b.score-a.score)
       const best=ranked[0]
       const margin=best.score-(ranked[1]?.score??-1)
-      const confidence=Math.max(0,Math.min(1,(best.score+1)/2))*Math.min(1,margin*5)
+      const confidence=Math.max(0,Math.min(1,(best.score-.45)/.45))*Math.max(0,Math.min(1,margin/.08))
       if(best.score < 0.58 || margin < 0.035) {
         board.push(null)
         uncertain.push(row*8+col)
