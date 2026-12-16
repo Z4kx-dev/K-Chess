@@ -21,7 +21,6 @@ export default function ScreenRecognitionPanel() {
   const latestImage=useRef<ImageData|null>(null)
   const rectRef=useRef<BoardRect|null>(null)
   const flippedRef=useRef(false)
-  const depthRef=useRef(loadEnginePreferences().depth)
   const enginePreferencesRef=useRef<EnginePreferences>(loadEnginePreferences())
   const budgetRef=useRef<SearchBudget>({mode:'depth',depth:loadEnginePreferences().depth})
   const recognizer=useRef(new BoardPieceRecognizer())
@@ -48,7 +47,7 @@ export default function ScreenRecognitionPanel() {
   const [multiPv,setMultiPv]=useState(()=>loadEnginePreferences().multiPv)
   const [budgetMode,setBudgetMode]=useState<'depth'|'time'>(()=>loadEnginePreferences().budgetMode)
   const [moveTime,setMoveTime]=useState(()=>loadEnginePreferences().moveTime)
-  rectRef.current=rect; flippedRef.current=flipped; depthRef.current=depth
+  rectRef.current=rect; flippedRef.current=flipped
   budgetRef.current=budgetMode==='time'?{mode:'time',moveTimeMs:moveTime}:{mode:'depth',depth}
 
   const stopEngine=useCallback(()=>{engineRef.current?.dispose();engineRef.current=null;engineReadyRef.current=false;setEngineReady(false);setLines([])},[])
@@ -74,7 +73,7 @@ export default function ScreenRecognitionPanel() {
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
           if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,budgetRef.current)}
-        }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,{mode:'depth',depth:depthRef.current})}}
+        }else{setPositionStatus('Posição reconhecida e sincronizada.');const currentFen=gameRef.current.fen();if(currentFen!==lastFen.current&&engineReadyRef.current){lastFen.current=currentFen;engineRef.current?.analyze(currentFen,budgetRef.current)}}
       }catch(error){setPositionStatus(error instanceof Error?error.message:'Falha no reconhecimento visual.')}
     }})
     controllerRef.current=session
