@@ -68,6 +68,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const [accuracy, setAccuracy] = useState<number | null>(null)
   const [accuracyLabel, setAccuracyLabel] = useState('Aguardando próximo lance')
   const engineRef = useRef<UciEngine | null>(null)
+  const engineInitPromiseRef = useRef<Promise<void> | null>(null)
   const streamRef = useRef<AbortController | null>(null)
   const previousScoreRef = useRef<number | null>(null)
   const fenRef = useRef('')
@@ -109,6 +110,21 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
     setAccuracy(null)
     setAccuracyLabel(nextMove ? 'Calculando precisão do lance recebido' : 'Aguardando próximo lance')
   }, [])
+
+  useEffect(() => {
+    if (!fen || engineRef.current || engineLoading) return
+    const engine = new UciEngine()
+    engineRef.current = engine
+    const initialization = engine.initialize()
+    engineInitPromiseRef.current = initialization
+    initialization.catch(() => {
+      if (engineRef.current === engine && !engineReady) {
+        engine.dispose()
+        engineRef.current = null
+        engineInitPromiseRef.current = null
+      }
+    })
+  }, [fen, engineLoading, engineReady])
 
   useEffect(() => {
     if (!engineReady || !engineRef.current || !fen) return
@@ -212,7 +228,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
     if (engineLoading || engineReady || !fen) return
     setEngineLoading(true); setError('')
     try {
-      const engine = new UciEngine()
+      const engine = engineRef.current ?? new UciEngine()
       engineRef.current = engine
       engine.onLine(line => {
         if (!mountedRef.current) return
@@ -232,13 +248,14 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
         }
         if (line.type === 'error') setError(line.message)
       })
-      await engine.initialize()
+      if (!engineInitPromiseRef.current) engineInitPromiseRef.current = engine.initialize()
+      await engineInitPromiseRef.current
       await engine.configure({ skillLevel: strengthMode === 'level' ? skill : 20, limitStrength: strengthMode === 'elo', elo, hashMb: hash, multiPv, threads: 1, maxAccuracy })
       if (!mountedRef.current) { engine.dispose(); return }
       setEngineReady(true)
       setLines([])
     } catch (reason) {
-      engineRef.current?.dispose(); engineRef.current = null
+      engineRef.current?.dispose(); engineRef.current = null; engineInitPromiseRef.current = null
       setError(reason instanceof Error ? reason.message : 'Não foi possível iniciar Stockfish 20dev.')
     } finally { if (mountedRef.current) setEngineLoading(false) }
   }
