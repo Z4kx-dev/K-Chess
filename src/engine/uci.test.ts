@@ -57,6 +57,7 @@ describe('ciclo de vida do Worker UCI', () => {
   beforeEach(() => {
     FakeWorker.instances = []
     vi.stubGlobal('Worker', FakeWorker)
+    Object.defineProperty(window, 'crossOriginIsolated', { configurable: true, value: true })
   })
   afterEach(() => vi.unstubAllGlobals())
 
