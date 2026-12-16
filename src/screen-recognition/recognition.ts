@@ -1,6 +1,14 @@
 import { Chess, type Square } from 'chess.js'
 
 export type BoardRect = { x: number; y: number; size: number }
+export type BoardVisualProfile = 'chesscom-neo-green' | 'lichess-wood-standard'
+
+// Platform presets are detection hints, not hard-coded piece templates. The
+// actual piece silhouettes are learned from the live board during FEN calibration.
+const BOARD_PALETTES: Record<BoardVisualProfile, { light: [number,number,number]; dark: [number,number,number] }> = {
+  'chesscom-neo-green': { light: [238,238,210], dark: [118,150,86] },
+  'lichess-wood-standard': { light: [232,205,168], dark: [181,136,99] },
+}
 export type PieceCode = 'P'|'N'|'B'|'R'|'Q'|'K'|'p'|'n'|'b'|'r'|'q'|'k'
 export type CellCode = PieceCode | null
 export type SquareEvidence = Partial<Record<PieceCode | 'empty', number>>
@@ -51,7 +59,7 @@ function indexToSquare(index: number, flipped: boolean): Square {
   return (FILES[file] + rank) as Square
 }
 
-function gridScore(image: ImageData, x: number, y: number, size: number, scale = 1) {
+function gridScore(image: ImageData, x: number, y: number, size: number, scale = 1, profile?: BoardVisualProfile) {
   const luminance=(workingX:number,workingY:number)=>{
     const px=Math.min(image.width-1,Math.max(0,Math.floor(workingX/scale)))
     const py=Math.min(image.height-1,Math.max(0,Math.floor(workingY/scale)))
@@ -75,13 +83,33 @@ function gridScore(image: ImageData, x: number, y: number, size: number, scale =
     }
   }
   const evenMean=even/32,oddMean=odd/32
+  let paletteScore = 0
+  if (profile) {
+    const palette = BOARD_PALETTES[profile]
+    let error = 0
+    for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
+      const cx=x+(col+.5)*cell, cy=y+(row+.5)*cell
+      let rgb=[0,0,0]
+      for (const [dx,dy] of [[-.08,-.08],[.08,-.08],[-.08,.08],[.08,.08]] as const) {
+        const px=Math.min(image.width-1,Math.max(0,Math.floor((cx+dx*cell)/scale)))
+        const py=Math.min(image.height-1,Math.max(0,Math.floor((cy+dy*cell)/scale)))
+        const offset=(py*image.width+px)*4
+        rgb[0]+=image.data[offset]/4;rgb[1]+=image.data[offset+1]/4;rgb[2]+=image.data[offset+2]/4
+      }
+      const expected=(row+col)%2===0?palette.light:palette.dark
+      const distance=Math.sqrt((rgb[0]-expected[0])**2+(rgb[1]-expected[1])**2+(rgb[2]-expected[2])**2)/441.7
+      error+=Math.min(1,distance)
+    }
+    // Keep palette as a gentle preference: themes, overlays and display tint vary.
+    paletteScore = Math.max(-.12, .12 - error/64*.3)
+  }
   const contrast=Math.abs(evenMean-oddMean)
   const variance=Math.sqrt(Math.max(0,evenSq/32-evenMean*evenMean))+Math.sqrt(Math.max(0,oddSq/32-oddMean*oddMean))
   const edgeAlignment=edge/Math.max(1,edgeCount)
-  return {score:contrast-.2*variance+edgeAlignment*.9,contrast:Math.max(contrast,edgeAlignment)}
+  return {score:contrast-.2*variance+edgeAlignment*.9+paletteScore,contrast:Math.max(contrast,edgeAlignment)}
 }
 
-export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
+export function refineBoardRect(image: ImageData, rough: BoardRect, profile?: BoardVisualProfile): BoardRect {
   const step=1
   const originRange=rough.size*.12,sizeRange=rough.size*.1
   let best:{rect:BoardRect;score:number;contrast:number}|null=null
@@ -91,7 +119,7 @@ export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
   for(let size=minSize;size<=maxSize;size+=step) {
     for(let y=minY;y+size<=image.height&&y<=maxY;y+=step) {
       for(let x=minX;x+size<=image.width&&x<=maxX;x+=step) {
-        const result=gridScore(image,x,y,size)
+        const result=gridScore(image,x,y,size,1,profile)
         if(!best||result.score>best.score)best={rect:{x,y,size},score:result.score,contrast:result.contrast}
       }
     }
@@ -100,7 +128,7 @@ export function refineBoardRect(image: ImageData, rough: BoardRect): BoardRect {
   return best.rect
 }
 
-export function locateBoard(image: ImageData): BoardRect | null {
+export function locateBoard(image: ImageData, profile?: BoardVisualProfile): BoardRect | null {
   // Coarse scan finds a neighborhood. A second, fine scan aligns the 8x8 grid;
   // the coarse position alone can be off by an entire square on large boards.
   const scale=Math.min(1,640/image.width,450/image.height)
@@ -112,7 +140,7 @@ export function locateBoard(image: ImageData): BoardRect | null {
   for(let size=minSize;size<=maxSize;size+=Math.max(4,Math.floor(size/16))) {
     const positionStep=Math.max(8,Math.floor(size/4))
     for(let y=0;y+size<=height;y+=positionStep) for(let x=0;x+size<=width;x+=positionStep) {
-      const result=gridScore(image,x,y,size,scale)
+      const result=gridScore(image,x,y,size,scale,profile)
       if(!best||result.score>best.score)best={rect:{x,y,size},score:result.score,contrast:result.contrast,sizeStep:Math.max(4,Math.floor(size/16)),positionStep}
     }
   }
@@ -126,7 +154,7 @@ export function locateBoard(image: ImageData): BoardRect | null {
   for(let size=fineMinSize;size<=fineMaxSize;size+=fineStep) {
     for(let y=fineMinY;y+size<=height&&y<=fineMaxY;y+=fineStep) {
       for(let x=fineMinX;x+size<=width&&x<=fineMaxX;x+=fineStep) {
-        const result=gridScore(image,x,y,size,scale)
+        const result=gridScore(image,x,y,size,scale,profile)
         if(result.score>refined.score)refined={...refined,rect:{x,y,size},score:result.score,contrast:result.contrast}
       }
     }
