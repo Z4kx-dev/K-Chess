@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Recognizer } from '@scoriiu/fenshot'
+import { FixedBoardScanner } from './fixed-board-scanner'
 import { Camera, CameraOff, ImageUp, Radio, ShieldCheck, ClipboardCopy, Download } from 'lucide-react'
 import { BoardReconstructor, STANDARD_START_FEN } from './board-reconstruction'
 
@@ -35,6 +36,8 @@ export default function BoardCapturePanel({ onPosition }: Props) {
   const candidateRef = useRef('')
   const processedRef = useRef('')
   const boardRegionRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
+  const fixedScannerRef = useRef<FixedBoardScanner | null>(null)
+  const lastMetricUpdateRef = useRef(0)
   const onPositionRef = useRef(onPosition)
 
   useEffect(() => { onPositionRef.current = onPosition }, [onPosition])
@@ -125,6 +128,7 @@ export default function BoardCapturePanel({ onPosition }: Props) {
       candidateRef.current = ''
       processedRef.current = ''
       boardRegionRef.current = null
+      fixedScannerRef.current = null
       const recognizer = await getRecognizer()
       recognizer.warmUp()
       setStatus('Solicitando permissão para compartilhar a tela…')
@@ -153,7 +157,11 @@ export default function BoardCapturePanel({ onPosition }: Props) {
             : await createImageBitmap(video)
           let result: Awaited<ReturnType<typeof scanSource>>
           try {
-            result = await scanSource(bitmap)
+            if (region && fixedScannerRef.current) {
+              result = await fixedScannerRef.current.scan(bitmap)
+            } else {
+              result = await scanSource(bitmap)
+            }
             if (!region && result.frame) {
               const scaleX = video.videoWidth / result.frame.width
               const scaleY = video.videoHeight / result.frame.height
@@ -163,11 +171,25 @@ export default function BoardCapturePanel({ onPosition }: Props) {
               const y = Math.max(0, Math.floor(result.corners.y0 * scaleY) - marginY)
               const right = Math.min(video.videoWidth, Math.ceil(result.corners.x1 * scaleX) + marginX)
               const bottom = Math.min(video.videoHeight, Math.ceil(result.corners.y1 * scaleY) + marginY)
-              if (right > x && bottom > y) boardRegionRef.current = { x, y, width: right - x, height: bottom - y }
+              if (right > x && bottom > y) {
+                const nextRegion = { x, y, width: right - x, height: bottom - y }
+                boardRegionRef.current = nextRegion
+                const cropScaleX = Math.min(1, 1600 / Math.max(nextRegion.width, nextRegion.height))
+                const cropScaleY = cropScaleX
+                fixedScannerRef.current = new FixedBoardScanner({
+                  x0: result.corners.x0 * scaleX * cropScaleX - x * cropScaleX,
+                  y0: result.corners.y0 * scaleY * cropScaleY - y * cropScaleY,
+                  x1: result.corners.x1 * scaleX * cropScaleX - x * cropScaleX,
+                  y1: result.corners.y1 * scaleY * cropScaleY - y * cropScaleY,
+                })
+              }
             }
           } finally { bitmap.close() }
           const scanDuration = Math.round(performance.now() - scanStartedAt)
-          if (scanDuration >= 0 && Math.floor(performance.now() / 500) !== Math.floor(scanStartedAt / 500)) setLastScanMs(scanDuration)
+          if (performance.now() - lastMetricUpdateRef.current >= 500) {
+            lastMetricUpdateRef.current = performance.now()
+            setLastScanMs(scanDuration)
+          }
           const placement = result.placement
           if (processedRef.current !== placement && candidateRef.current !== placement) {
             candidateRef.current = placement
