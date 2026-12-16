@@ -122,7 +122,7 @@ Testes automatizados adicionados/expandidos para:
 - Chess.com PubAPI é leitura de dados publicados e não oferece atualização em tempo real das partidas.
 - Chess.com PubAPI não fornece feed público da partida atual; seus arquivos publicados podem levar até 12 horas para atualizar.\n- O monitor Lichess usa atraso de três lances e não oferece análise Stockfish durante a partida.
 - Ratings e avaliações exibidos são dados do provedor ou cálculos locais, não certificações oficiais do K-Chess.
-- A qualidade e latência da Engine Live dependem do dispositivo, do navegador e do feed externo.
+- A atualização do monitor depende da disponibilidade e da latência da API pública Lichess.
 
 
 **Commit validado:** `02bbeeffa15b78d54804a884acf902dc584193da`. A mesma execução validou a integração final da Fase 3 com a Fase 4.
