@@ -51,7 +51,7 @@ async function checkedResponse(url: string, accept: string, signal?: AbortSignal
   const cooldown = getLichessCooldownSeconds()
   if (cooldown > 0) throw new Error(`Aguarde ${cooldown} segundos antes de consultar o Lichess novamente.`)
   const response = await fetch(url, { signal, headers: { Accept: accept } })
-  if (response.status === 404) throw new Error('Nenhuma partida pública encontrada para esse usuário.')
+  if (response.status === 404) throw new Error('Nenhuma partida pública encontrada para esse usuário (HTTP 404).')
   if (response.status === 429) {
     registerLichessRateLimit()
     throw new Error('O Lichess limitou as consultas. Aguarde um minuto antes de tentar novamente.')
