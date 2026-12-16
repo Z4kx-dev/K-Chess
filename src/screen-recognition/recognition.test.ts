@@ -33,7 +33,7 @@ describe('screen recognition position model', () => {
   it('refuses to guess when a frame jumps beyond the supported inference window', () => {
     const game=new Chess()
     const later=new Chess()
-    later.move('e4'); later.move('e5')
+    later.move('e4'); later.move('e5'); later.move('Nf3')
     const board=later.board().flat().map(piece=>piece?piece.color==='w'?piece.type.toUpperCase():piece.type:null) as CellCode[]
     expect(advancePosition(game,board).status).toBe('ambiguous')
   })
