@@ -57,13 +57,14 @@ export default function ScreenRecognitionPanel() {
       setFrames(count=>count+1)
       const activeRect=rectRef.current
       if(!activeRect&&!autoLocateAttempted.current){autoLocateAttempted.current=true;const found=locateBoard(image);if(found){setRect(found);setPositionStatus('Tabuleiro localizado automaticamente. Confira o contorno e calibre.')}else setPositionStatus('Não foi possível localizar automaticamente. Marque a área do tabuleiro manualmente.');return}
-      if(!activeRect||!recognizer.current.calibrated||!isValidBoardRect(activeRect,image))return
+      if(!activeRect||!recognizer.current.calibrated)return
+      if(!isValidBoardRect(activeRect,image)){setLines([]);engineRef.current?.stop();setPositionStatus('A área calibrada não corresponde ao tamanho atual da captura. Detecte o tabuleiro novamente.');return}
       try{
         const result=recognizer.current.recognize(image,activeRect,flippedRef.current)
         setConfidence(result.confidence);setUncertain(result.uncertain.length)
-        if(result.uncertain.length){setPositionStatus('Peças não reconhecidas. Ajuste a captura ou refaça a calibração.');return}
+        if(result.uncertain.length||result.confidence<0.12){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Peças não reconhecidas com confiança suficiente. Ajuste a captura ou refaça a calibração.');return}
         const next=advancePosition(gameRef.current,result.board)
-        if(next.status==='ambiguous'){setPositionStatus('Mudança ambígua: mais de um lance entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
+        if(next.status==='ambiguous'){setLines([]);engineRef.current?.stop();lastFen.current='';setPositionStatus('Mudança ambígua: mais de dois meios-lances entre quadros ou FEN-base incorreta. Informe o FEN atual.');return}
         if(next.status==='advanced'){
           gameRef.current=next.game;const nextFen=next.game.fen();setFen(nextFen);setPositionStatus('Lance detectado: '+next.move)
           if(nextFen!==lastFen.current){lastFen.current=nextFen;setLines([]);if(engineReadyRef.current)engineRef.current?.analyze(nextFen,{mode:'depth',depth:depthRef.current})}
@@ -115,7 +116,7 @@ export default function ScreenRecognitionPanel() {
   const arrows=lines.filter(line=>line.pv.length>0&&rect).slice(0,multiPv)
   return <section className="screen-recognition-panel" id="screen-recognition" aria-labelledby="screen-recognition-title">
     <div className="analysis-heading"><div><span className="engine-kicker"><ScanEye size={14}/> SCREEN RECOGNITION · LOCAL</span><h2 id="screen-recognition-title">Análise por leitura de tela</h2></div><span className={status==='capturing'?'screen-capture-state active':'screen-capture-state'}>{statusLabels[status]}</span></div>
-    <p className="analysis-description">Compartilhe uma aba ou janela e marque o tabuleiro. A calibração visual usa o FEN informado para aprender as peças visíveis no tabuleiro atual. Imagens e posições permanecem no dispositivo.</p>
+    <p className="analysis-description">Compartilhe uma aba ou janela e detecte ou marque o tabuleiro. A calibração visual usa o FEN informado para aprender as peças visíveis no tabuleiro atual. Imagens e posições permanecem no dispositivo.</p>
     <div className="screen-capture-actions">{status==='capturing'||status==='requesting'?<button className="engine-stop" onClick={()=>{controllerRef.current?.stop();controllerRef.current=null;stopEngine()}}><Square size={14}/> Encerrar captura</button>:<button className="gold-button engine-start" onClick={()=>void start()}><MonitorUp size={16}/> Selecionar tela ou aba</button>}<span>{frames.toLocaleString('pt-BR')} quadros recebidos</span></div>
     <div className="screen-preview">
       <div className="screen-preview-content">
