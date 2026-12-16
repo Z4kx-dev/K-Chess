@@ -5,19 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run prepare:engine && tsc -b && vite build",
+    "build": "npm run prepare:engine && npm run prepare:vision && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepare:engine": "node scripts/copy-engine.mjs"
+    "prepare:engine": "node scripts/copy-engine.mjs",
+    "prepare:vision": "node scripts/copy-vision-assets.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "@scoriiu/fenshot": "0.1.8",
+    "onnxruntime-web": "1.26.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
