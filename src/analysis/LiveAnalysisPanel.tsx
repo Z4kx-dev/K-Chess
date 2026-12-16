@@ -69,6 +69,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const [accuracyLabel, setAccuracyLabel] = useState('Aguardando próximo lance')
   const engineRef = useRef<UciEngine | null>(null)
   const engineInitPromiseRef = useRef<Promise<void> | null>(null)
+  const enginePrewarmAttemptedRef = useRef(false)
   const streamRef = useRef<AbortController | null>(null)
   const previousScoreRef = useRef<number | null>(null)
   const fenRef = useRef('')
@@ -83,6 +84,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
       streamRef.current?.abort()
       engineRef.current?.dispose()
       engineRef.current = null
+      engineInitPromiseRef.current = null
     }
   }, [])
 
@@ -95,6 +97,7 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   const stopEngine = useCallback(() => {
     engineRef.current?.dispose()
     engineRef.current = null
+    engineInitPromiseRef.current = null
     setEngineReady(false)
     setEngineLoading(false)
     setLines([])
@@ -112,7 +115,8 @@ export default function LiveAnalysisPanel({ onPgnChange }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!fen || engineRef.current || engineLoading) return
+    if (!fen || engineRef.current || engineLoading || enginePrewarmAttemptedRef.current) return
+    enginePrewarmAttemptedRef.current = true
     const engine = new UciEngine()
     engineRef.current = engine
     const initialization = engine.initialize()
